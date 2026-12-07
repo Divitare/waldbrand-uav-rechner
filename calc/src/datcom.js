@@ -398,7 +398,23 @@ function dcmGeoStep(ext, C) {
   if (!w) throw new Error('In der STEP-Datei wurde kein Flügel erkannt – Rollen der Bauteile prüfen.');
   if (!(w.b > 0.3 && w.S > 0.02 && w.mac > 0.02 && w.mac < w.b)) throw new Error('Flügel aus der STEP-Datei unplausibel (Spannweite, Fläche oder Flügeltiefe).');
   const hin = [], dx = w.xMac - g.xmac, dz = w.zLE0 - R.fluegel.zLE0;
-  const ru = ext.rumpf && ext.rumpf.st && ext.rumpf.st.length >= 3 ? ext.rumpf : null;
+  // größte halbe Breite eines Körpers (Stationen xs, Rs) zwischen x0 und x1, nur wo er liegt (ohne Verlängerung über Nase und Ende
+  // hinaus); 0, wenn er dort nicht liegt
+  const breiteZwischen = (xs, Rs, x0, x1) => {
+    const p = xs.map((x, i) => ({ x, y: Rs[i] })).filter(q => fin(q.x) && fin(q.y)).sort((a, b) => a.x - b.x);
+    const a = p.length ? Math.max(x0, p[0].x) : NaN, b = p.length ? Math.min(x1, p[p.length - 1].x) : NaN;
+    if (p.length < 2 || !(b >= a)) return 0;
+    const bei = x => { for (let i = 1; i < p.length; i++) if (x <= p[i].x) { const d = p[i].x - p[i - 1].x; return d > 0 ? p[i - 1].y + (p[i].y - p[i - 1].y) * (x - p[i - 1].x) / d : Math.max(p[i - 1].y, p[i].y); } return p[p.length - 1].y; };
+    return Math.max(bei(a), bei(b), ...p.filter(q => q.x > a && q.x < b).map(q => q.y));
+  };
+  // Rumpf aus der STEP-Datei nur, wenn er unter der Flügelwurzel liegt: unter mindestens der halben Wurzeltiefe, mit einer halben Breite
+  // über 1 mm. Sonst ist es z. B. nur der Leitwerksträger (v3 mit den Rumpfteilen auf „nicht für DATCOM“: Rohr ab 7 mm hinter der
+  // Hinterkante der Wurzel) oder nur die Nase. DATCOM nähme ihn als Rumpf, SSPNE gehörte zu keinem Körper am Flügel: C_nβ doppelt so
+  // groß wie die Formel, Spirale Level 2 (Schlussprüfung 2, Gegenprüfung zu SC1). Dann wie ohne Rumpf in der STEP-Datei: Rumpf aus dem Rechner
+  const ruM = ext.rumpf && ext.rumpf.st && ext.rumpf.st.length >= 3 ? ext.rumpf : null;
+  const cW = fin(w.cr) && w.cr > 0 ? w.cr : w.mac, ruX = ruM ? ruM.st.map(s => s.x).filter(fin) : [];
+  const ruUnter = ruX.length ? Math.min(w.xLE0 + cW, Math.max(...ruX)) - Math.max(w.xLE0, Math.min(...ruX)) : -1;
+  const ru = ruM && ruUnter >= 0.5 * cW && breiteZwischen(ruM.st.map(s => s.x), ruM.st.map(s => s.R), w.xLE0, w.xLE0 + cW) > 1e-3 ? ruM : null;
   let o = { x: dx, z: dz };
   if (ru) {
     const zA = fin(ru.achseZ) ? ru.achseZ : dcmStepAchse(ru.st);
@@ -459,7 +475,8 @@ function dcmGeoStep(ext, C) {
     if (!stetig) { rumpf.ZU = null; rumpf.ZL = null; hin.push('Rumpf: Mittellinie springt (z. B. am Übergang Gondel → Träger) – ohne Wölbung (ZU/ZL) an DATCOM.'); }
   } else {
     rumpf = { ...R.rumpf, x: R.rumpf.x.map(v => v + dx - o.x), ZU: R.rumpf.ZU && R.rumpf.ZU.map(v => v + dz - o.z), ZL: R.rumpf.ZL && R.rumpf.ZL.map(v => v + dz - o.z) };
-    hin.push('Kein Rumpf in der STEP-Datei erkannt: Rumpf aus dem Rechner, an die Lage des CATIA-Flügels geschoben.');
+    hin.push(ruM ? `Rumpf aus der STEP-Datei liegt nicht unter der Flügelwurzel (erkannter Körper x = ${dcmTxtZahl(Math.min(...ruX) * 1000, 0)} bis ${dcmTxtZahl(Math.max(...ruX) * 1000, 0)} mm, Wurzel x = ${dcmTxtZahl(w.xLE0 * 1000, 0)} bis ${dcmTxtZahl((w.xLE0 + cW) * 1000, 0)} mm; z. B. nur der Leitwerksträger, wenn die Rumpfteile auf „nicht für DATCOM“ stehen). Er geht nicht an DATCOM: Rumpf aus dem Rechner, an die Lage des CATIA-Flügels geschoben.`
+      : 'Kein Rumpf in der STEP-Datei erkannt: Rumpf aus dem Rechner, an die Lage des CATIA-Flügels geschoben.');
   }
   // Freiliegende Halbspannweite passend zum Rumpf, der an DATCOM geht: DATCOM nimmt SSPN − SSPNE als halbe Rumpfbreite am Flügel; mit
   // SSPNE = SSPN wird C_Yβ von Flügel und Rumpf unendlich und jeder Lauf NaN (Schlussprüfung 2, SC1: 0 von 11 Läufen). Gemessen ist
