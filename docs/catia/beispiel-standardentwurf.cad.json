@@ -1345,7 +1345,7 @@
    0,
    -140
   ],
-  "note": "Schienenanfang rail_start_height über Grund; cradle_min: Kufe bzw. Rumpfboden mindestens so hoch über der Schienenoberkante, damit der Propellerkreis mit dem radialen Mindestabstand frei bleibt (0: frei), sonst Motor erst nach der Schiene starten. Haken: Masse und Lage wie im Rechner (Lage im Massenposten Landung, Zuglinie offen)."
+  "note": "Schienenanfang rail_start_height über Grund; cradle_min: Kufe bzw. Rumpfboden mindestens so hoch über der Schienenoberkante, damit der Propellerkreis mit dem radialen Mindestabstand frei bleibt (0: frei), sonst Motor erst nach der Schiene starten. Haken: Masse und Lage wie im Rechner (Lage im Massenposten Landung, bei Kufe unter t/4 der Flügelwurzel, wandert mit dem Flügel; Zuglinie offen)."
  },
  "solar": {
   "mount": "bent",
@@ -1618,7 +1618,7 @@
    "about": "Schwerpunkt",
    "note": "Achsen parallel zu x, y, z des Exports; Ixz = Σm·(x − x_S)·(z − z_S) (Deviationsprodukt, Vorzeichen wie Etkin; CATIA zeigt in der Trägheitsmatrix −Ixz)"
   },
-  "items_note": "y > 0: Masse je zur Hälfte bei +y und −y (beide Flügelhälften bzw. Träger); Lage (x, y, z) mit y = mittleres |y|. grp: wing = wandert mit Flügel und Leitwerk, pod = bleibt in der Gondel. inertia_own = [Ixx, Iyy, Izz, Ixz] in kg·m² um den Schwerpunkt des Postens (Paare: auf y = 0); Σ(inertia_own + Steiner zum Gesamtschwerpunkt) = inertia. box_mm = Hüllquader L × B × H der Einbauten (box_estimated: aus der Masse bei 1 g/cm³ bzw. als 21700-Akkublock geschätzt; outside: außen angebaut).",
+  "items_note": "y > 0: Masse je zur Hälfte bei +y und −y (beide Flügelhälften bzw. Träger); Lage (x, y, z) mit y = mittleres |y|. grp: wing = wandert mit Flügel und Leitwerk (auch die Kufe unter t/4 der Flügelwurzel und Komponenten am Flügel), pod = bleibt in der Gondel. inertia_own = [Ixx, Iyy, Izz, Ixz] in kg·m² um den Schwerpunkt des Postens (Paare: auf y = 0); Σ(inertia_own + Steiner zum Gesamtschwerpunkt) = inertia. box_mm = Hüllquader L × B × H der Einbauten (box_estimated: aus der Masse bei 1 g/cm³ bzw. als 21700-Akkublock geschätzt; outside: außen angebaut).",
   "items": [
    {
     "key": "wingstruct",
@@ -1768,7 +1768,7 @@
     "key": "land",
     "name": "Landekufe",
     "cat": "struct",
-    "grp": "pod",
+    "grp": "wing",
     "m": 176.7,
     "x": 576.8,
     "y": 0,
