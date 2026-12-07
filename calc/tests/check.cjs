@@ -1572,6 +1572,20 @@ const t0 = Date.now();
       const gR = U.dcmGeoStep({ fluegel: flg(hb, 0), hlw: null, slw: null, rumpf: rumpfC }, C0), gM = U.dcmGeoStep({ fluegel: flg(hb - 0.03, 0), hlw: null, slw: null, rumpf: rumpfC }, C0);
       tt('SC1 CATIA-Rumpf, aber kein Rumpfanschluss gemessen: SSPNE = b/2 − größte halbe Breite unter der Wurzeltiefe (Gondel 80 mm); gemessenes s_e bleibt',
         () => Math.abs(gR.fluegel.sse - (hb - std.P.fusD / 2)) < 1e-9 && Math.abs(gM.fluegel.sse - (hb - 0.03)) < 1e-12, () => `${gR.fluegel.sse} / ${gM.fluegel.sse}`);
+      // SC1, Gegenprüfung: CATIA-Rumpf nur aus dem Leitwerksträger (v3 mit den Rumpfteilen auf „nicht für DATCOM“: 5 Stationen, R 15 mm, ab 7 mm
+      // hinter der Hinterkante der Wurzel), Flügel ohne Rumpfanschluss (s_e = b/2). Früher ging der Träger allein als Rumpf an DATCOM, SSPNE gehörte
+      // zu keinem Körper am Flügel: hier C_nβ 1,8-mal die Formel (Vorderende offen: SSPNE = b/2 − 15 mm; geschlossen wie v3: SSPNE aus dem Rechner,
+      // v3 0,1016 statt 0,0526), Spirale Level 2. Jetzt wie ohne Rumpf in der STEP-Datei: Rumpf samt Träger aus dem Rechner, SSPNE = b/2 − d_F/2,
+      // Hinweis; ebenso ein Körper nur vor der Wurzel (Nase). Die Gondel aus CATIA unter der Wurzel zählt weiter
+      const rb = std.P.boomD / 2, xT0 = R.fluegel.xLE0 + pf.cr + 0.007, xT1 = g.xTail;
+      const traeger = r0 => ({ st: [0, 0.25, 0.5, 0.75, 1].map((f, i) => { const x = xT0 + f * (xT1 - xT0), z = g.zBoomAt(x), r = i ? rb : r0; return { x: x + dX, S: Math.PI * r * r, P: 2 * Math.PI * r, R: r, zu: z + r + dZ, zl: z - r + dZ }; }) });
+      const nase = { st: rumpfC.st.filter(s => s.x < R.fluegel.xLE0 + dX - 0.02) }, ohneHin = G => JSON.stringify({ ...G, hinweise: null }), geoMit = ru => U.dcmGeoStep({ fluegel: flg(hb, 0), hlw: null, slw: null, rumpf: ru }, C0);
+      const cT = rechneC({ fluegel: flg(hb, 0), hlw: null, slw: null, rumpf: traeger(0) }), g0 = geoMit(null), fCnb = std.st.d.Cnb;
+      tt(`SC1 CATIA-Rumpf nur aus dem Leitwerksträger hinter der Flügelhinterkante (s_e = b/2): Rumpf samt Träger aus dem Rechner, SSPNE = b/2 − d_F/2, Hinweis, C_nβ DATCOM ${U.dcmTxtZahl(cT.k ? cT.k.Cnb : NaN, 4)} = ${U.dcmTxtZahl(cT.k ? cT.k.Cnb / fCnb : NaN, 2)}·Formel (höchstens 1,3); Geometrie wie ohne CATIA-Rumpf, auch mit offenem Trägerende und nur mit der Nase; CATIA-Gondel zählt weiter`,
+        () => cT.geo.rumpf.q === 'r' && cT.geo.rumpf.traeger === true && Math.abs(cT.geo.fluegel.sse - (hb - std.P.fusD / 2)) < 1e-12 && cT.geo.hinweise.some(h => /^Rumpf aus der STEP-Datei liegt nicht unter der Flügelwurzel \(erkannter Körper x = /.test(h))
+          && Object.values(cT.res.laeufe).every(l => l.ok) && U.dcmStatus(cT.dc, std.P) === 'aktiv' && cT.k.Cnb > 0 && cT.k.Cnb <= 1.3 * fCnb
+          && nase.st.length >= 3 && [traeger(0), traeger(rb), nase].every(ru => ohneHin(geoMit(ru)) === ohneHin(g0)) && gR.rumpf.q === 'c' && gR.rumpf.x.length > nase.st.length,
+        () => `q ${cT.geo.rumpf.q}, SSPNE ${cT.geo.fluegel.sse}, C_nβ ${cT.k && cT.k.Cnb} / ${fCnb}, Nase ${nase.st.length} Stationen, ${[traeger(0), traeger(rb), nase].map(ru => ohneHin(geoMit(ru)) === ohneHin(g0)).join()}`);
       const gV = U.dcmGeoStep({ fluegel: flg(R.fluegel.sse, -1), hlw: null, slw: null, rumpf: rumpfC }, C0), fw = rechne({ sweep: -2 });
       tt('SC2/N18 CATIA-Weg: t/4-Pfeilung −0,006° (Messrauschen) zählt als 0, C_lr aus DATCOM ohne Hinweis; echte Vorwärtspfeilung (−1°) bleibt',
         () => c1.geo.fluegel.tanL === 0 && Number.isFinite(c1.k.Clr) && !c1.res.hinweise.some(h => /^C_lr:/.test(h)) && gV.fluegel.tanL < -0.017, () => `tan Λ ${c1.geo.fluegel.tanL}, C_lr ${c1.k && c1.k.Clr}`);

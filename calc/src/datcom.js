@@ -410,7 +410,8 @@ function dcmGeoStep(ext, C) {
   // Rumpf aus der STEP-Datei nur, wenn er unter der Flügelwurzel liegt: unter mindestens der halben Wurzeltiefe, mit einer halben Breite
   // über 1 mm. Sonst ist es z. B. nur der Leitwerksträger (v3 mit den Rumpfteilen auf „nicht für DATCOM“: Rohr ab 7 mm hinter der
   // Hinterkante der Wurzel) oder nur die Nase. DATCOM nähme ihn als Rumpf, SSPNE gehörte zu keinem Körper am Flügel: C_nβ doppelt so
-  // groß wie die Formel, Spirale Level 2 (Schlussprüfung 2, Gegenprüfung zu SC1). Dann wie ohne Rumpf in der STEP-Datei: Rumpf aus dem Rechner
+  // groß wie die Formel, Spirale Level 2 (Schlussprüfung 2, Gegenprüfung zu SC1). Dann wie ohne Rumpf in der STEP-Datei: Rumpf samt
+  // Träger aus dem Rechner, SSPNE = b/2 − d_F/2 (unten), mit Hinweis
   const ruM = ext.rumpf && ext.rumpf.st && ext.rumpf.st.length >= 3 ? ext.rumpf : null;
   const cW = fin(w.cr) && w.cr > 0 ? w.cr : w.mac, ruX = ruM ? ruM.st.map(s => s.x).filter(fin) : [];
   const ruUnter = ruX.length ? Math.min(w.xLE0 + cW, Math.max(...ruX)) - Math.max(w.xLE0, Math.min(...ruX)) : -1;
@@ -485,8 +486,9 @@ function dcmGeoStep(ext, C) {
   {
     let rW = R.fluegel.b / 2 - R.fluegel.sse, wo = 'halber Rumpfdurchmesser des Rechners, wie im Rechner-Weg';
     if (ru) {
-      // halbe Breite an Vorder- und Hinterkante der Wurzel (innerhalb des Rumpfes, nicht verlängert) und an den Stationen dazwischen
-      const pts = rumpf.x.map((x, i) => ({ x, y: rumpf.R[i] })), x0 = fluegel.xLE0, x1 = fluegel.xLE0 + w.cr, imRumpf = x => clamp(x, rumpf.x[0], rumpf.x[rumpf.x.length - 1]);
+      // halbe Breite an Vorder- und Hinterkante der Wurzel (innerhalb des Rumpfes, nicht verlängert) und an den Stationen dazwischen;
+      // Wurzeltiefe cW wie bei der Wahl des Rumpfes oben
+      const pts = rumpf.x.map((x, i) => ({ x, y: rumpf.R[i] })), x0 = fluegel.xLE0, x1 = fluegel.xLE0 + cW, imRumpf = x => clamp(x, rumpf.x[0], rumpf.x[rumpf.x.length - 1]);
       const r = Math.max(dcmInterp(pts, imRumpf(x0)), dcmInterp(pts, imRumpf(x1)), ...pts.filter(p => p.x > x0 && p.x < x1).map(p => p.y));
       if (fin(r) && r > 1e-3) { rW = r; wo = 'größte halbe Breite des CATIA-Rumpfes unter der Flügelwurzel'; }
     }
