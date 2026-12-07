@@ -216,16 +216,26 @@ function dcmGeoRechner(C) {
 // mit den gemessenen (früher auch dort die des Rechners: Das Ergebnis hing über die Reynoldszahl an Flügelmaßen, die der Fingerabdruck
 // im CATIA-Modus nicht enthält; Schlussprüfung 2, N25). C.foil: mit ebenen Modulen das Facettenprofil. Auftriebsanstieg je Grad mit
 // denselben Grenzen wie in den Formeln (foilSlope: Flügel 5,2…7,0, Leitwerke 5,0…6,8 je rad); ungeklemmt bekam DATCOM z. B. für S1223
-// 14,4/rad: C_Lα ×1,8, Neutralpunkt 14 % MAC zu weit vorn, α-Tabelle zu kurz (Schlussprüfung 2, DK1)
+// 14,4/rad: C_Lα ×1,8, Neutralpunkt 14 % MAC zu weit vorn, α-Tabelle zu kurz (Schlussprüfung 2, DK1). Die Grenze trifft auch
+// verlässliche Polaren (AtlantikSolar, MH 139F: 7,97/rad bei Konfidenz 1,00 → 7,0; siehe core.js foilSlope). klemme: nur wenn die
+// Grenzen die Steigung im Reiseflug ändern, je Fläche (w, h, v) die Steigung der Polare und die an DATCOM je rad mit der Konfidenz der
+// Anpassung (Hinweis in der Ansicht DATCOM); sonst fehlt das Feld, die Geometrie bleibt wie bisher
 function dcmSektion(C, fl, cW, cH, cV) {
   const sekt = (f, mode, c) => fl.v.map(v => foilMeta(f, mode, v * c / C.nu));
   const sw = sekt(C.foil, C.mode, cW), sh = sekt(C.tfoil, 'free', cH), sv = sekt(C.tfoil, 'free', cV);
-  return {
+  const sek = {
     q: 'p',
     w: { clalpa: sw.map(m => foilSlope(m, 'wing') * DEG), clmax: sw.map(m => m.clmax), cmo: sw[fl.iReise].cm, a0: sw[fl.iReise].a0 },
     h: { clalpa: sh.map(m => foilSlope(m, 'tail') * DEG), clmax: sh.map(m => m.clmax) },
     v: { clalpa: sv.map(m => foilSlope(m, 'tail') * DEG) }
   };
+  const klemme = {};
+  for (const [k, s, art] of [['w', sw, 'wing'], ['h', sh, 'tail'], ['v', sv, 'tail']]) {
+    const m = s[fl.iReise], an = m ? foilSlope(m, art) : NaN;
+    if (m && fin(m.slope) && fin(an) && an !== m.slope) klemme[k] = { polare: m.slope, an, konf: m.conf };
+  }
+  if (Object.keys(klemme).length) sek.klemme = klemme;
+  return sek;
 }
 // NACA-Bezeichnung für die DATCOM-Steuerkarte (nur vierstellige Profile der Datenbank)
 function dcmNaca(f) { const m = f && /^naca(\d{4})$/.exec(f.key || ''); return m ? m[1] : null; }

@@ -271,6 +271,13 @@ RENDER.datcom = (R) => {
     const rey = L.filter(([, l]) => (l.warnungen || []).some(w => /REYNOLDS NUMBER TOO LOW/i.test(w))).map(([k]) => k);
     if (rey.length) flags.push(rey.every(k => k === 'voll_rein') ? pill('info', 'Vergleichslauf „voll_rein“: DATCOMs Profilmodul liegt unter Re 2,7·10⁵ außerhalb seines Bereichs (DATCOM rechnet dort mit 2,7·10⁵). Deshalb gehen die Profilwerte aus den Polaren des Rechners an DATCOM; der Lauf dient nur dem Vergleich.')
       : pill('warn', `Profilmodul: Reynoldszahl unter 2,7·10⁵ (außerhalb des DATCOM-Bereichs) in den Läufen ${rey.join(', ')}`));
+    // Profil-c_lα an DATCOM begrenzt wie in den Formeln (datcom.js dcmSektion, klemme): auch bei verlässlicher Polare, z. B. AtlantikSolar
+    // (MH 139F, 7,97/rad bei Konfidenz 1,00; Folge von DK1). Das Feld kann aus Datei oder Team kommen: nur geprüfte Zahlen zeigen
+    const kl = d.geo && dcmObj(d.geo.sektion) && dcmObj(d.geo.sektion.klemme) ? d.geo.sektion.klemme : null;
+    const klT = kl ? [['w', 'Flügel'], ['h', 'Höhenleitwerk'], ['v', 'Seitenleitwerk']].filter(([k]) => dcmObj(kl[k]) && fin(kl[k].polare) && fin(kl[k].an))
+      .map(([k, n]) => `${n} ${nf(kl[k].polare, 2)} → ${nf(kl[k].an, 2)}/rad${fin(kl[k].konf) ? ` (Konfidenz der Polare ${nf(kl[k].konf, 2)})` : ''}`) : [];
+    const lim = g => g.map(v => nf(v, 1)).join('…');
+    if (klT.length) flags.push(pill('info', `Profilsteigung c_lα für DATCOM begrenzt wie in den Formeln (Flügel ${lim(FOIL_SLOPE_LIM.wing)}, Leitwerke ${lim(FOIL_SLOPE_LIM.tail)} je rad): ${klT.join('; ')}. Die Grenze gilt auch bei verlässlicher Polare; DATCOM rechnet dann mit der Grenze.`));
   }
   $('#dc-sub').textContent = 'USAF Stability and Control Digital DATCOM (AFFDL-TR-79-3032, PDAS-Fassung) als WebAssembly im Browser: rechnet aus der Geometrie Auftrieb, Momente, Stabilitäts- und Dämpfungsbeiwerte, Abwind und Ruderwirkung.';
   // Teile der Ansicht einzeln: ein beschädigter Teil des Ergebnisses verdeckt nicht den Rest

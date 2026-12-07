@@ -1471,6 +1471,14 @@ const t0 = Date.now();
       const rH = rechne({}, { geoMod: G => { G.hlw.ih = -14; } });
       t('Höhenleitwerk allein ohne Nullauftrieb in der α-Tabelle: C_lp aus der Formel mit Hinweis, C_np und C_Yp weiter aus DATCOM', !Number.isFinite(rH.k.Clp) && rH.res.hinweise.some(h => /Höhenleitwerk allein hat in der α-Tabelle/.test(h)) && rH.fd.d.src.Clp !== 'd' && rH.fd.d.src.Cnp === 'd' && rH.fd.d.src.CYp === 'd', `C_lp ${rH.k.Clp}`);
       t('Grenzen für c_lα an einer Stelle (foilSlope): keine eigenen Zahlen mehr in core.js, aeroel.js, vib.js, layout.js, datcom.js', !['core.js', 'aeroel.js', 'vib.js', 'layout.js', 'datcom.js'].some(f => /slope,\s*5\.[02],\s*[67]\.[08]\)|slope \* DEG/.test(quelle(f))) && U.FOIL_SLOPE_LIM.wing.join() === '5.2,7' && U.FOIL_SLOPE_LIM.tail.join() === '5,6.8');
+      // Folge von DK1 (Gegenprüfung, Regression 2): die Grenze trifft auch verlässliche Polaren – AtlantikSolar (MH 139F) geht im Reiseflug mit
+      // 7,0 statt 7,97/rad bei Konfidenz 1,00 an DATCOM. Die Geometrie vermerkt das (sektion.klemme, Hinweis in der Ansicht DATCOM), nur wo
+      // begrenzt wurde: der Standardentwurf (SD7032, 6,21/rad) bleibt ohne das Feld, seine Geometrie wie bisher
+      const At = U.REFS.atlantik, Ga = U.dcmGeoRechner(U.buildCase({ ...U.DEFAULT_PARAMS, ...At.params }, At.comps.map(c => ({ ...c })))), ka = Ga.sektion.klemme;
+      t('Folge von DK1: AtlantikSolar (MH 139F, Konfidenz 1,00) im Reiseflug mit 7,0 statt 7,97/rad an DATCOM, vermerkt in sektion.klemme; Standardentwurf ohne, S1223 mit; Formelkatalog dc-deck nennt die Folge',
+        !!ka && !!ka.w && Math.abs(ka.w.polare - 7.965) < 0.005 && ka.w.an === 7 && ka.w.konf > 0.99 && Math.abs(Ga.sektion.w.clalpa[Ga.flug.iReise] / DEG - 7) < 1e-12 && !ka.h && !ka.v
+          && !('klemme' in std.geo.sektion) && prof.s1223.geo.sektion.klemme.w.polare > 14 && /Die Vorlage AtlantikSolar \(MH 139F, 7,97\/rad bei Konfidenz 1,00\) geht mit 7,0\/rad an DATCOM/.test(U.FORMULA_BY_ID['dc-deck'].v),
+        JSON.stringify(ka));
     }
     // DK2: C_Lα, Neutralpunkt, dε/dα und c_A,max aus DATCOM nur, wenn plausibel (gegen die Formel starr und ohne Antrieb), dazu die
     // Pfeilungsgrenze Streckung·tan|Λ_VK| ≤ 4. Früher mit Vorrang: Pfeilung 25° Schwerpunkt 28 mm, 30° 117 mm zu weit vorn; 9 m/s
@@ -1666,6 +1674,14 @@ const t0 = Date.now();
           zeige({ params: fw.P, comps, dc: fw.dc });
           return /<td>C_lr<br><span class="small muted">DATCOM ohne Wert \(NDM, keine Methode für Vorwärtspfeilung\) – im Rechner gilt die Formel/.test($('#tbl-dc-cmp').innerHTML) && /C_lr: DATCOM hat für einen Flügel mit Vorwärtspfeilung/.test($('#dc-cmp-notes').innerHTML) && !/<td>C_lr<br>/.test(notes);
         });
+        // Folge von DK1: begrenzte Profilsteigung als Hinweis; das Feld kann aus Datei oder Team kommen – unsinnige Werte werden nicht gezeigt
+        let klF = '';
+        tt('Folge von DK1 Ansicht DATCOM: begrenzte Profilsteigung als Hinweis (Flügel 7,97 → 7,00/rad, Konfidenz 1,00); ohne Feld kein Hinweis, unsinnige Werte aus Datei oder Team nicht', () => {
+          const mitK = kl => ({ ...std.dc, geo: { ...std.dc.geo, sektion: { ...std.dc.geo.sektion, klemme: kl } } }), fl = dc => { zeige({ params: P, comps, dc }); return $('#dc-flags').innerHTML; };
+          klF = fl(mitK({ w: { polare: 7.965046, an: 7, konf: 1 } }));
+          const ohne = fl(std.dc), kaputt = fl(mitK({ w: { polare: '<b>x</b>', an: 7 }, h: 'x', v: null }));
+          return /pill info">Profilsteigung c_lα für DATCOM begrenzt wie in den Formeln \(Flügel 5,2…7,0, Leitwerke 5,0…6,8 je rad\): Flügel 7,97 → 7,00\/rad \(Konfidenz der Polare 1,00\)\./.test(klF) && !/Profilsteigung c_lα/.test(ohne) && !/Profilsteigung c_lα/.test(kaputt) && !/<b>x/.test(kaputt);
+        }, () => klF.slice(0, 600));
         // N2: Wahl der Gelenkmomente je Fassung des Ergebnisses (Kurzfassung im Protokoll mit rv); N3: Werte der Komponentenfelder lesbar
         const hv = (use, r) => T.histVal('dc', { _big: true, n: 46000, modus: 'rechner', on: true, at: std.dc.at, use, ...(r ? { rv: r } : {}) });
         tt('N2 Teamverlauf: Gelenkmomente auf „Rechner“ bei einem Ergebnis der Fassung 1 sichtbar (Vorgabe dort wie die Höhenruderwirkung), bei Fassung 3 Vorgabe; Eintrag ohne Fassung: jede eigene Wahl; Kurzfassung mit Fassung', () => {

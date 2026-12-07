@@ -66,7 +66,13 @@ function foilMeta(f, mode, Re) {
 // Auftriebsanstieg des Profils (je rad) aus den Polaren, begrenzt: Flügel 5,2…7,0, Leitwerke 5,0…6,8. Bei stark gewölbten Profilen
 // passt die Anpassung der Polare schlecht (Konfidenz unter 0,5) und liefert unbrauchbare Steigungen aus dem Bereich kleiner c_a
 // (S1223 14,4/rad, S1210 12,0/rad, E423 3,2/rad); im Arbeitsbereich liegen sie bei 5–9/rad. Dieselben Grenzen gelten in allen
-// Formeln (Wirbelgitter, Neutralpunkt, Flattern) und für die Eingabe an DATCOM (Schlussprüfung 2, Befund DK1)
+// Formeln (Wirbelgitter, Neutralpunkt, Flattern) und für die Eingabe an DATCOM (Schlussprüfung 2, Befund DK1).
+// Folge: Die Grenze trifft auch verlässliche Polaren (Konfidenz ≥ 0,9) mit mehr als 7,0/rad – die Vorlage AtlantikSolar (MH 139F,
+// 7,97/rad bei Konfidenz 1,00 und Re 1,6·10⁵), bei der Reynoldszahl des Standardentwurfs auch FX 63-137 (7,42), S7075 (7,10) und
+// E214 (7,01). Ohne DATCOM ändert das nichts (die Formeln hatten diese Grenzen schon). Mit DATCOM-Vorrang rechnet AtlantikSolar
+// mit C_Lα 6,63 statt 7,08/rad, Schwerpunkt 15 mm weiter vorn, Excess Time 7,13 statt 7,05 h (Spirale T₂ 12,1 statt 12,6 s, Level 2
+// wie vorher). Der Standardentwurf (SD7032, 6,21/rad) ist nicht betroffen. Ob DATCOM bei verlässlicher Polare die ungeklemmte
+// Steigung bekommt, ist offen (Teamentscheidung); die Ansicht DATCOM zeigt, wo begrenzt wurde (datcom.js dcmSektion, klemme)
 const FOIL_SLOPE_LIM = { wing: [5.2, 7.0], tail: [5.0, 6.8] };
 const foilSlope = (meta, art) => { const g = FOIL_SLOPE_LIM[art] || FOIL_SLOPE_LIM.wing; return clamp(meta.slope, g[0], g[1]); };
 // Bester Gleitwinkel des Profils und cl dazu bei gegebener Re (für Profilvergleiche)
