@@ -1,5 +1,7 @@
 /* ===================================================================
-   Standardwerte: Auslegung Waldbrand-UAV, Komponenten, Referenzflugzeuge
+   Standardwerte: Auslegung Waldbrand-UAV, Komponenten, Referenzflugzeuge;
+   Regeln für gespeicherte Stände (docInputs: Laden im Rechner und
+   CAD-Export ohne Browser)
    =================================================================== */
 const DEFAULT_PARAMS = {
   // Flügel und Leitwerk
@@ -52,8 +54,22 @@ const DEFAULT_PARAMS = {
   // SORA 2.5
   density: '50', m1a: 0, m1b: 0, m1c: 0, m2: -1, aec: 10, arcStrat: 0, opsRadius: 10
 };
+// Ältere Stände (bis Version 6): vier Motoranordnungen und Trägerzahl auf die neuen Varianten abbilden (gilt beim Laden im Rechner und
+// im CAD-Export ohne Browser, docInputs)
+function migrateParams(p) {
+  const o = { ...p };
+  if (o.fusType === undefined && Number(o.nBooms) >= 2) o.fusType = 'twin';
+  if (o.motorPos === 'pod') o.motorPos = 'pusher';
+  else if (o.motorPos === 'tail') o.motorPos = 'fin';
+  else if (o.motorPos === 'wing') o.motorPos = 'nose';
+  if (o.mGear !== undefined && o.landGear === undefined) o.landGear = Number(o.mGear) > 0 ? 'skid' : 'belly';
+  // bis Version 8: halbe und Viertelzellen sowie AZUR-Rechteckzellen → ganze C60; eigene Rechteckzelle → Quadrat mit der längeren Kante
+  if (CELL_OLD[o.cellType]) o.cellType = 'c60';
+  if (o.cellType === 'custom' && o.cellB !== undefined && o.cellD === undefined) { o.cellA = Math.max(Number(o.cellA) || 125, Number(o.cellB) || 125); o.cellD = 0; }
+  return o;
+}
 // Gespeicherte Stände ohne neuere Eingaben (p: gespeicherte Eingaben, v: Version des Stands, fehlt bei sehr alten Ständen): Werte, mit
-// denen sie damals gerechnet wurden, statt der Vorgaben. Gemeinsame Regel für sanitize() und tools/cad_export.cjs
+// denen sie damals gerechnet wurden, statt der Vorgaben. Gemeinsame Regel für sanitize() und tools/cad_export.cjs (beide über docInputs)
 //   bis Version 7: Zellfläche frei eingegeben (solarMode 'area')
 //   Kufenhöhe (Fehlerliste L4): bis dahin fest 5 cm unter dem Rumpf
 //   bis Version 8: weder Spannungswandler (η_Bus 100 %) noch Leerlauf des Motorreglers (0 W); die Grundlast p0 der Komponenten bleibt 0
@@ -99,6 +115,45 @@ const DEFAULT_COMPS = [
   { id: 'pol', name: 'Polarisationskamera', group: 'mar', m: 100, p: 3, d: 100, on: false, sched: 'day', cda: 5, x: 0.2, y: 0, z: -0.05 },
   { id: 'sdr', name: 'SDR-Spektrummonitor', group: 'mar', m: 120, p: 4, d: 100, on: false, sched: 'mission', cda: 2, x: 0.8, y: 0, z: 0 }
 ];
+// Längslage einer Komponente ohne gespeicherte Lage (ältere Stände): Vorgabe aus der Standardliste; der Fahrtmesser lag damals in der
+// Nase (ohne gespeicherte Lage dort lassen, die Seitenlage fehlt ebenso)
+const COMP_POS_OLD = { pitot: { x: 0.05, z: 0 } };
+function compX(id) { const d = COMP_POS_OLD[id] || DEFAULT_COMPS.find(c => c.id === id); return d && fin(d.x) ? d.x : 0.5; }
+function compZ(id) { const d = COMP_POS_OLD[id] || DEFAULT_COMPS.find(c => c.id === id); return d && fin(d.z) ? d.z : 0; }
+// Komponente aus einem gespeicherten Stand oder einer Teamänderung: bekannte Felder mit gültigem Typ und Bereich, fehlende Lage aus der Vorgabe
+function sanitizeComp(c) {
+  const o = {
+    id: String(c.id || 'own-' + Math.random().toString(36).slice(2, 8)).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 60) || 'own-' + Math.random().toString(36).slice(2, 8), name: String(c.name || 'Komponente').slice(0, 120), group: GROUPS.some(g => g[0] === c.group) ? c.group : 'own',
+    m: fin(Number(c.m)) ? Number(c.m) : 0, p: fin(Number(c.p)) ? Number(c.p) : 0, p0: fin(Number(c.p0)) ? clamp(Number(c.p0), 0, Math.max(0, Number(c.p) || 0)) : 0, d: fin(Number(c.d)) ? clamp(Number(c.d), 0, 100) : 100, on: c.on !== false,
+    sched: SCHED.some(x => x[0] === c.sched) ? c.sched : 'always', cda: fin(Number(c.cda)) ? Number(c.cda) : 0,
+    x: fin(Number(c.x)) ? clamp(Number(c.x), -0.5, 6) : compX(c.id), y: fin(Number(c.y)) ? Number(c.y) : 0, z: fin(Number(c.z)) ? clamp(Number(c.z), -0.5, 1) : compZ(c.id)
+  };
+  if (typeof c.note === 'string' && c.note) o.note = c.note.slice(0, 1000);
+  // Hüllmaß L × B × H in mm (Einbauprüfung in Gondel bzw. Rumpf; fehlt es, gilt ein Würfel aus der Masse) und außen angebaut
+  if (Array.isArray(c.box) && c.box.length === 3 && c.box.every(v => fin(Number(v)) && Number(v) >= 0)) o.box = c.box.map(v => Math.min(5000, Number(v)));
+  if (c.ext === true) o.ext = true;
+  return o;
+}
+// Eingaben und Komponenten eines gespeicherten Stands (doc: { v, params, comps }) nach einer Regel für das Laden im Rechner (ui-base.js
+// sanitize) und den CAD-Export ohne Browser (tools/cad_export.cjs): ältere Schlüssel umstellen (migrateParams), nur bekannte Eingaben mit
+// dem Typ der Vorgabe (Zahl nur, wenn endlich; Wahrheitswert; sonst Text), Eingaben, die es damals noch nicht gab, wie damals gerechnet
+// (paramsOld mit der Version doc.v), unbekanntes Profil → Vorgabe; Komponenten bereinigt (sanitizeComp), ohne Liste null (dann gilt die
+// Vorgabe). raw: die umgestellten gespeicherten Eingaben (für Fragen wie „fehlt η_Bus?“)
+function docInputs(doc) {
+  const p = migrateParams((doc && doc.params) || {}), params = { ...DEFAULT_PARAMS };
+  for (const k of Object.keys(DEFAULT_PARAMS)) {
+    const d = DEFAULT_PARAMS[k], v = p[k];
+    if (v === undefined || v === null) continue;
+    if (typeof d === 'number') { const x = Number(v); if (fin(x)) params[k] = x; }
+    else if (typeof d === 'boolean') params[k] = !!v;
+    else params[k] = String(v);
+  }
+  Object.assign(params, paramsOld(p, doc && doc.v));
+  if (!AF.map.has(params.airfoil)) params.airfoil = DEFAULT_PARAMS.airfoil;
+  if (!AF.map.has(params.tailAirfoil)) params.tailAirfoil = DEFAULT_PARAMS.tailAirfoil;
+  const comps = doc && Array.isArray(doc.comps) ? doc.comps.filter(c => c && typeof c === 'object').map(sanitizeComp) : null;
+  return { params, comps, raw: p };
+}
 
 // Solarmodule wie AtlantikSolar: Werte für den Knopf „Moduldaten wie AtlantikSolar“ (gleiche Quelle wie oben)
 const ATLANTIK_MODULES = { cellType: 'e60', modType: 'strip', modCells: 6, modMin: 1, modEdge: 2, modGap: 3, cellGap: 2, cellEff: 23.7, laminateLoss: 0, solarAreal: 0.59, tempCoef: 0.3, cellHeat: 0.012, mpptEff: 97, solarGeom: 'profil' };

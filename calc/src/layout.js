@@ -228,7 +228,8 @@ const SPINNER_SK = { d: 0.07, l: 0.035 };
 // an der Station, an der die elliptische Nase den Durchmesser d hat: x = n1·(1 − √(1 − (d/D)²))
 const spinnerOf = (g, P) => { const D = g.fus.D, d = Math.min(SPINNER_SK.d, 0.95 * D); return { d, xTip: g.xProp - 0.3 * d, xBase: g.fus.n1 * (1 - Math.sqrt(1 - (d / D) ** 2)) }; };
 const skidSketch = (g, P) => [[g.xSkid - 0.24, -P.fusD / 2], [g.xSkid - 0.14, g.zLow], [g.xSkid, g.zLow]];
-// Lage [x, z] des Massenpostens Landekufe bzw. Rumpfboden; dort sitzt auch der Katapulthaken (ground.js HOOK_M, CAD-Export launch.hook)
+// Lage [x, z] des Massenpostens Landekufe bzw. Rumpfboden; dort sitzt auch der Katapulthaken (ground.js HOOK_M, CAD-Export launch.hook).
+// Die Kufe liegt unter t/4 der Flügelwurzel und wandert mit dem Flügel (massItems: Gruppe wing), der Rumpfboden bleibt (pod)
 const landItemAt = (g, P) => (P.landGear === 'skid' ? [g.xSkid, g.zLow + 0.02] : [0.45 * P.fusL, -P.fusD / 2]);
 
 /* ---------- Neutralpunkt ----------
@@ -311,7 +312,8 @@ function massItems(C, g, xBatt, ballast, xBal) {
     add('fusfix', 'Rumpf-Einbauten', 'pod', 'struct', P.mFusFix * kR, 0.5 * P.fusL);
     if (pp.fair > 0 && g.fair) add('fair', 'Rückenhutze (Gondel – Träger)', 'pod', 'struct', pp.fair * kR, g.fair.xc, 0, g.fair.zc);
     if (pp.tmount > 0 && g.tmount) add('tmount', g.tmount.n > 1 ? 'Leitwerksböcke (2, geschätzt)' : 'Leitwerksbock (geschätzt)', 'wing', 'struct', pp.tmount * kR, g.tmount.xc, g.yB, g.tmount.zc);
-    if (pp.land > 0) { const lp = landItemAt(g, P); add('land', P.landGear === 'skid' ? 'Landekufe' : 'Verstärkter Rumpfboden', 'pod', 'struct', pp.land * kR, lp[0], 0, lp[1]); }
+    // Landekufe (mit Katapulthaken) unter t/4 der Flügelwurzel: wandert mit dem Flügel (Gruppe wing); der verstärkte Rumpfboden bleibt
+    if (pp.land > 0) { const lp = landItemAt(g, P), sk = P.landGear === 'skid'; add('land', sk ? 'Landekufe' : 'Verstärkter Rumpfboden', sk ? 'wing' : 'pod', 'struct', pp.land * kR, lp[0], 0, lp[1]); }
     // Pylon und Motorgondel wandern mit dem Flügel bzw. Leitwerk (ihre Lage folgt der Flügelendleiste bzw. dem Seitenleitwerk)
     if (pp.pylon > 0 && g.pyl) add('pylon', 'Motorpylon', 'wing', 'struct', pp.pylon * kR, (g.pyl.x0 + g.pyl.x1) / 2, 0, (g.pyl.z0 + g.pyl.z1) / 2);
     if (pp.nacelle > 0 && g.nac) add('nacelle', 'Motorgondel', 'wing', 'struct', pp.nacelle * kR, (g.nac.x0 + g.nac.x1) / 2, 0, g.nac.z);

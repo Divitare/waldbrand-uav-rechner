@@ -1,5 +1,8 @@
 // Kopie von werkzeuge/datcom/step_geometrie.js im Projektordner (übernommen mit werkzeuge/datcom/uebernehmen.cjs,
 // hier ohne den module.exports-Block). Änderungen bitte dort machen und neu übernehmen.
+// Für calc/src/step.js im Rechner gilt: die Quelle (step_geometrie.js), uebernehmen.cjs und step_pruefen.cjs liegen im
+// Projektordner des Teams, nicht im Rechner-Repository. calc/src/step.js nicht von Hand ändern; Herkunft siehe
+// calc/data/LICENSE-DATCOM.txt.
 /* step_geometrie.js – STEP-Leser (ISO 10303-21, AP203/AP214) für die aerodynamische Geometrie (Eingabe für DATCOM).
  *
  * Ohne Abhängigkeiten, läuft im Browser und in Node. Alle Funktionen beginnen mit "stp".
@@ -36,8 +39,9 @@
  *    Doppelträgers zählen weder als Rumpfquerschnitt noch als Rumpf an der Wurzel von Flügel und Höhenleitwerk.
  *  - Abmessungen der Teile (Anzeige, Zuordnung nach Geometrie): Hüllquader aus einer groben Abtastung (stpBodyBoxes).
  *
- * Genauigkeit (werkzeuge/datcom/step_pruefen.cjs an vier CATIA-Modellen): Lagen und Tiefen der Schnitte auf 0,01–0,05 mm,
- * Winkel auf 0,005–0,02°, Fläche auf 0,03 %, Profilkontur auf 0,03 mm; Abweichungen darüber stammen aus der CAD-Fläche selbst.
+ * Genauigkeit (step_pruefen.cjs im Projektordner an vier CATIA-Modellen, beide nicht im Rechner-Repository): Lagen und
+ * Tiefen der Schnitte auf 0,01–0,05 mm, Winkel auf 0,005–0,02°, Fläche auf 0,03 %, Profilkontur auf 0,03 mm; Abweichungen
+ * darüber stammen aus der CAD-Fläche selbst.
  */
 'use strict';
 

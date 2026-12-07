@@ -93,7 +93,7 @@ const PM = {};
   ['motorPos', 'Motoranordnung', '', 0, 0, 0, 'motorPos'], ['fusType', 'Rumpfform', '', 0, 0, 0, 'fusType'], ['tailType', 'Leitwerksform', '', 0, 0, 0, 'tailType'],
   ['coneD', 'Rumpfröhre am Leitwerk Durchmesser', 'm', 0.005, 0.015, 0.3], ['wCone', 'Rumpfröhre Mindest-Flächengewicht', 'kg/m²', 0.01, 0.1, 3, null, 'Schale aus CFK-Gewebe mit Harz. Wird auf Festigkeit und Beulen nachgerechnet und bei Bedarf verstärkt.'],
   ['zBatt', 'Akku Höhe über Rumpfachse', 'm', 0.01, -0.3, 0.3],
-  ['battL', 'Akku Länge (Hüllmaß)', 'mm', 1, 0, 1000, null, 'Nur für die Einbauprüfung in der Gondel. 0 bei Länge, Breite oder Höhe: Block aus 6S6P-21700-Zellen (235 × 72 × 92 mm), mit der Akkumasse skaliert.'],
+  ['battL', 'Akku Länge (Hüllmaß)', 'mm', 1, 0, 1000, null, 'Nur für die Einbauprüfung in Gondel bzw. Rumpf. 0 bei Länge, Breite oder Höhe: Block aus 6S6P-21700-Zellen (235 × 72 × 92 mm), mit der Akkumasse skaliert.'],
   ['battW', 'Akku Breite (Hüllmaß)', 'mm', 1, 0, 500], ['battH', 'Akku Höhe (Hüllmaß)', 'mm', 1, 0, 500],
   ['trimMode', 'Schwerpunkt einstellen über', '', 0, 0, 0, 'trimMode'], ['smTarget', 'Ziel-Stabilitätsmaß', '% MAC', 1, 2, 30, null, 'Abstand Schwerpunkt vor Neutralpunkt. Segler und Solarflugzeuge: 8–15 %. Weniger spart Trimmwiderstand, mehr macht ruhiger.'],
   ['payloadExtra', 'Zusätzliche Nutzlast', 'kg', 0.05, 0, 20, null, 'Reserve für weitere Sensorik. Sitzt im Schwerpunkt der eingeschalteten Sensorik und braucht keinen Strom. Die Entwurfsvorschläge können sie maximieren.'],
@@ -387,52 +387,19 @@ function sanitizeWx(w) {
   const n = x => (fin(Number(x)) ? Number(x) : 0);
   return { key: 'upload', name: TXT(w.name, 160) || 'Eigene Datei', lat: n(w.lat), lon: n(w.lon), elev: n(w.elev), utc: n(w.utc), tc: fin(Number(w.tc)) ? Number(w.tc) : 0.5, src: TXT(w.src, 160), data: w.data };
 }
-// Ältere Stände (bis Version 6): vier Motoranordnungen und Trägerzahl auf die neuen Varianten abbilden
-function migrateParams(p) {
-  const o = { ...p };
-  if (o.fusType === undefined && Number(o.nBooms) >= 2) o.fusType = 'twin';
-  if (o.motorPos === 'pod') o.motorPos = 'pusher';
-  else if (o.motorPos === 'tail') o.motorPos = 'fin';
-  else if (o.motorPos === 'wing') o.motorPos = 'nose';
-  if (o.mGear !== undefined && o.landGear === undefined) o.landGear = Number(o.mGear) > 0 ? 'skid' : 'belly';
-  // bis Version 8: halbe und Viertelzellen sowie AZUR-Rechteckzellen → ganze C60; eigene Rechteckzelle → Quadrat mit der längeren Kante
-  if (CELL_OLD[o.cellType]) o.cellType = 'c60';
-  if (o.cellType === 'custom' && o.cellB !== undefined && o.cellD === undefined) { o.cellA = Math.max(Number(o.cellA) || 125, Number(o.cellB) || 125); o.cellD = 0; }
-  return o;
-}
-function sanitizeComp(c) {
-  const o = {
-    id: String(c.id || 'own-' + Math.random().toString(36).slice(2, 8)).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 60) || 'own-' + Math.random().toString(36).slice(2, 8), name: String(c.name || 'Komponente').slice(0, 120), group: GROUPS.some(g => g[0] === c.group) ? c.group : 'own',
-    m: fin(Number(c.m)) ? Number(c.m) : 0, p: fin(Number(c.p)) ? Number(c.p) : 0, p0: fin(Number(c.p0)) ? clamp(Number(c.p0), 0, Math.max(0, Number(c.p) || 0)) : 0, d: fin(Number(c.d)) ? clamp(Number(c.d), 0, 100) : 100, on: c.on !== false,
-    sched: SCHED.some(x => x[0] === c.sched) ? c.sched : 'always', cda: fin(Number(c.cda)) ? Number(c.cda) : 0,
-    x: fin(Number(c.x)) ? clamp(Number(c.x), -0.5, 6) : compX(c.id), y: fin(Number(c.y)) ? Number(c.y) : 0, z: fin(Number(c.z)) ? clamp(Number(c.z), -0.5, 1) : compZ(c.id)
-  };
-  if (typeof c.note === 'string' && c.note) o.note = c.note.slice(0, 1000);
-  // Hüllmaß L × B × H in mm (Einbauprüfung in der Gondel; fehlt es, gilt ein Würfel aus der Masse) und außen angebaut
-  if (Array.isArray(c.box) && c.box.length === 3 && c.box.every(v => fin(Number(v)) && Number(v) >= 0)) o.box = c.box.map(v => Math.min(5000, Number(v)));
-  if (c.ext === true) o.ext = true;
-  return o;
-}
 function sanitize(raw) {
   const s = defaultState();
   if (!raw || typeof raw !== 'object') return s;
-  const p = migrateParams(raw.params || {});
-  for (const k of Object.keys(DEFAULT_PARAMS)) {
-    const d = DEFAULT_PARAMS[k], v = p[k];
-    if (v === undefined || v === null) continue;
-    if (typeof d === 'number') { const x = Number(v); if (fin(x)) s.params[k] = x; }
-    else if (typeof d === 'boolean') s.params[k] = !!v;
-    else s.params[k] = String(v);
-  }
-  if (Array.isArray(raw.comps)) s.comps = raw.comps.filter(c => c && typeof c === 'object').map(sanitizeComp);
+  // Eingaben und Komponenten nach derselben Regel wie der CAD-Export ohne Browser (defaults.js docInputs): ältere Schlüssel umstellen
+  // (migrateParams), Typ wie die Vorgabe, Eingaben, die es damals noch nicht gab, wie damals gerechnet, damit sich die Ergebnisse alter
+  // Stände nicht ändern (paramsOld mit raw.v: frei eingegebene Zellfläche bis Version 7, Kufe fest 5 cm unter dem Rumpf, ohne
+  // Wandlerverluste und Reglerleerlauf bis Version 8), unbekanntes Profil → Vorgabe, Komponenten bereinigt (sanitizeComp)
+  const inp = docInputs(raw), p = inp.raw;
+  s.params = inp.params;
+  if (inp.comps) s.comps = inp.comps;
   s.wx = sanitizeWx(raw.wx); s.req = sanitizeReq(raw.req); s.notes = sanitizeNotes(raw.notes); s.dc = sanitizeDc(raw.dc);
   if (raw.meta && typeof raw.meta === 'object') s.meta = { name: TXT(raw.meta.name, 120), knapp: fin(Number(raw.meta.knapp)) ? clamp(Number(raw.meta.knapp), 0.5, 50) : 5 };
   if (raw.gen && Array.isArray(raw.gen.months) && raw.gen.months.length === 12) s.gen = { src: String(raw.gen.src || ''), months: raw.gen.months.map(m => ({ kt: clamp(Number(m.kt) || 0.4, 0.05, 0.8), T: Number(m.T) || 10, amp: Number(m.amp) || 8, ws: Number(m.ws) || 2 })) };
-  // Eingaben, die es damals noch nicht gab, wie damals gerechnet, damit sich die Ergebnisse alter Stände nicht ändern (defaults.js
-  // paramsOld: frei eingegebene Zellfläche bis Version 7, Kufe fest 5 cm unter dem Rumpf, ohne Wandlerverluste und Reglerleerlauf bis Version 8)
-  Object.assign(s.params, paramsOld(p, raw.v));
-  if (!AF.map.has(s.params.airfoil)) s.params.airfoil = DEFAULT_PARAMS.airfoil;
-  if (!AF.map.has(s.params.tailAirfoil)) s.params.tailAirfoil = DEFAULT_PARAMS.tailAirfoil;
   s.preset = typeof raw.preset === 'string' ? raw.preset : '';
   // Vorlage eines Stands aus einer früheren Version (vor Version 9 gab es η_Bus nicht): er rechnet weiter wie gespeichert, ist aber nicht
   // mehr die heutige Vorlage (Antrieb, Kufe, Bordnetz). Vorlage leeren; altPreset merkt sie für den Hinweis in der Übersicht (wird nicht
@@ -440,11 +407,6 @@ function sanitize(raw) {
   if (s.preset && p.etaBus == null) { s.altPreset = s.preset; s.preset = ''; }
   return s;
 }
-// Längslage einer Komponente ohne gespeicherte Lage (ältere Stände): Vorgabe aus der Standardliste; der Fahrtmesser lag damals in der
-// Nase (ohne gespeicherte Lage dort lassen, die Seitenlage fehlt ebenso)
-const COMP_POS_OLD = { pitot: { x: 0.05, z: 0 } };
-function compX(id) { const d = COMP_POS_OLD[id] || DEFAULT_COMPS.find(c => c.id === id); return d && fin(d.x) ? d.x : 0.5; }
-function compZ(id) { const d = COMP_POS_OLD[id] || DEFAULT_COMPS.find(c => c.id === id); return d && fin(d.z) ? d.z : 0; }
 // Übernahme aus der Vorgängerversion des Rechners (gleiche Grundgrößen)
 function migrateOld(o) {
   const s = defaultState(), p = o.params || {};

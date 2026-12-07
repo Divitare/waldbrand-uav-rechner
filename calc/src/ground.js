@@ -48,8 +48,9 @@ function groundLine(C, g, th, comp) {
   const v0 = v(xB, zB) + (comp ? (P.landGear === 'skid' ? Math.max(0, P.skidStroke) * c : Math.max(0, P.bellyStroke)) : 0);
   return (x, z) => v(x, z) - v0;
 }
-// Angelegtes Klappblatt (wie werkzeuge/prototyp/klappblatt_p1.py): Gerade vom Gelenk (Blattebene, Radius r_G) mit der Länge
-// R − r_G, nach hinten an die Kontur dahinter gelegt: Tangente vom Gelenk an Rumpfnase + halbe Blattdicke, Winkel w zur Achse.
+// Angelegtes Klappblatt (wie im Prototyp-Skript klappblatt_p1.py des Teams, nicht in diesem Repository): Gerade vom Gelenk
+// (Blattebene, Radius r_G) mit der Länge R − r_G, nach hinten an die Kontur dahinter gelegt: Tangente vom Gelenk an Rumpfnase + halbe
+// Blattdicke, Winkel w zur Achse.
 // Zugpropeller am Leitwerk: entlang der Motorgondel; Druckpropeller: nichts dahinter, die Blätter stehen gerade nach hinten
 function foldedBlade(C, g) {
   const rG = SPIN_R, L = Math.max(0, g.R - rG), xg = g.xProp;

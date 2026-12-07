@@ -24,7 +24,8 @@
      auf dem Rumpf, die gebaute Flügelwurzel (Einstellwinkel, Flügelsitz)
      schneidet weder Gondel noch Träger; Höhenleitwerk hinter dem Flügel.
    - Masse und Schwerpunkt endlich (sonst nicht baubar). Warnungen: Einbauten
-     in der Gondel, Komponenten am Flügel außerhalb der örtlichen Flügeltiefe.
+     in der Gondel bzw. im Seglerrumpf, Komponenten am Flügel außerhalb der
+     örtlichen Flügeltiefe oder in der Höhe neben der Flügelsehne.
    Jede Verletzung geht als bezogener Abstand in die Grundbedingung
    „baubar“ der Entwurfsvorschläge ein.
    =================================================================== */
@@ -197,26 +198,30 @@ function bauraum(C, g) {
   if (g.fair) add('fair', 'Rückenhutze Gondel – Träger', 'info', `${cm(g.fair.h1)} hoch`, '', `Rohrunterseite verlässt die Gondel bei x = ${fmtDe(g.fair.x0 * 100, 1)} cm: Verkleidung bis zum Gondelende, hinten ${cm(g.fair.h1)} hoch, ${fmtDe(g.fair.Swet * 1e4, 0)} cm² benetzt (Masse und Widerstand gerechnet)`);
   if (g.pylon > 0) add('pyl', 'Pylon', 'info', cm(g.pylon), '', `Pylon ${cm(g.pylon)} hoch: Propellerkreis ${cm(cl.r)} + 1,5 cm über Rumpf bzw. Rohr`);
   if (cf.fus === 'twin' && cf.mot === 'pusher') add('twin', 'Abstand der Träger', 'info', cm(2 * g.yB), '', `Träger ${cm(g.yB)} neben der Propellerachse`);
-  // 8) Einbau in der Gondel: Hüllquader der Einbauten gegen die Rumpfkontur (3 mm Wand) und gegeneinander. Nur Warnungen:
-  // geschätzte Würfel und die runde Kontur sind grob, „baubar“ bleibt davon unberührt
-  const boxes = fitBoxes(C, g), inPod = boxes.filter(b => b.chk), mmT = v => fmtDe(v * 1000, 0) + ' mm';
-  for (const b of inPod) if (b.margin < 0) add('fit-' + b.key, `Einbau: ${b.name}`, 'warn', `${mmT(-b.margin)} hinaus`, '≥ 0 (3 mm Wand)', `${b.name} ragt ${mmT(-b.margin)} aus der Gondel${b.est ? ' (Hülle als Würfel aus der Masse geschätzt)' : ''}`);
+  // 8) Einbau in der Gondel (beim Seglerrumpf im Rumpf): Hüllquader der Einbauten gegen die Rumpfkontur (3 mm Wand) und gegeneinander.
+  // Nur Warnungen: geschätzte Würfel und die runde Kontur sind grob, „baubar“ bleibt davon unberührt
+  const boxes = fitBoxes(C, g), inPod = boxes.filter(b => b.chk), mmT = v => fmtDe(v * 1000, 0) + ' mm', gl = cf.fus === 'glider';
+  for (const b of inPod) if (b.margin < 0) add('fit-' + b.key, `Einbau: ${b.name}`, 'warn', `${mmT(-b.margin)} hinaus`, '≥ 0 (3 mm Wand)', `${b.name} ragt ${mmT(-b.margin)} ${gl ? 'aus dem Rumpf' : 'aus der Gondel'}${b.est ? ' (Hülle als Würfel aus der Masse geschätzt)' : ''}`);
   const ovl = [];
   for (let i = 0; i < inPod.length; i++) for (let j = i + 1; j < inPod.length; j++) { const V = boxOverlap(inPod[i], inPod[j]); if (V > 0) ovl.push([inPod[i], inPod[j], V]); }
   if (ovl.length) { ovl.sort((p, q) => q[2] - p[2]); add('fit-overlap', 'Einbauten überlappen', 'warn', `${ovl.length} Paare`, 'keine', `Hüllquader überlappen, am meisten ${ovl.slice(0, 3).map(o => `${o[0].name} / ${o[1].name} ${fmtDe(o[2] * 1e6, 0)} cm³`).join('; ')}`); }
-  if (inPod.length) { const V = inPod.reduce((s, b) => s + b.l * b.w * b.h, 0), nE = inPod.filter(b => b.est).length; add('fit-vol', 'Einbauten in der Gondel', 'info', fmtDe(V / Math.max(1e-9, fu.Vol) * 100, 0) + ' %', '', `Hüllquader zusammen ${fmtDe(V * 1000, 1)} l von ${fmtDe(fu.Vol * 1000, 1)} l Rumpfvolumen${nE ? ` (${nE} Hüllen aus der Masse geschätzt: Hüllmaß in der Komponentenliste eintragen)` : ''}`); }
-  // 8b) Komponenten am Flügel (|y| > 0,3 m, z. B. Fahrtmesser, Lichter): Längslage in der örtlichen Flügeltiefe (vib.js wingCompOff). Sie wandern
-  // bei der Trimmung über den Flügel mit, nicht aber, wenn die Flügelvorderkante x_VK verschoben wird. Nur Warnung
+  if (inPod.length) { const V = inPod.reduce((s, b) => s + b.l * b.w * b.h, 0), nE = inPod.filter(b => b.est).length; add('fit-vol', gl ? 'Einbauten im Rumpf' : 'Einbauten in der Gondel', 'info', fmtDe(V / Math.max(1e-9, fu.Vol) * 100, 0) + ' %', '', `Hüllquader zusammen ${fmtDe(V * 1000, 1)} l von ${fmtDe(fu.Vol * 1000, 1)} l Rumpfvolumen${nE ? ` (${nE} Hüllen aus der Masse geschätzt: Hüllmaß in der Komponentenliste eintragen)` : ''}`); }
+  // 8b) Komponenten am Flügel (|y| > 0,3 m, z. B. Fahrtmesser, Lichter): Längslage in der örtlichen Flügeltiefe und Höhe an der Flügelsehne
+  // (vib.js wingCompOff). Sie wandern bei der Trimmung über den Flügel mit, nicht aber, wenn die Flügelvorderkante x_VK verschoben wird oder
+  // sich V-Form, Grundriss oder Knicklage ändern. Nur Warnung (die Entwurfssuche zeigt sie im Vorschlag, ui-opt.js)
   for (const o of wingCompOff(C, g)) {
-    add('wingcomp-' + o.id, `Am Flügel: ${o.name}`, 'warn', o.beyond ? `y ${fmtDe(Math.abs(o.y), 2)} m` : `x ${fmtDe(o.x, 2)} m`, o.beyond ? `|y| ≤ ${fmtDe(pf.b / 2, 2)} m` : `${fmtDe(o.xLE, 2)} … ${fmtDe(o.xTE, 2)} m`,
-      (o.beyond ? `${o.name}: außerhalb der Spannweite (y = ${fmtDe(o.y, 2)} m)` : `${o.name}: ${o.x < o.xLE ? cm(o.xLE - o.x) + ' vor der Flügelvorderkante' : cm(o.x - o.xTE) + ' hinter der Flügelendleiste'} (x = ${fmtDe(o.x, 2)} m, der Flügel reicht dort von ${fmtDe(o.xLE, 2)} bis ${fmtDe(o.xTE, 2)} m)`) + '. Lage in der Komponentenliste anpassen');
+    add('wingcomp-' + o.id, `Am Flügel: ${o.name}`, 'warn', o.beyond ? `y ${fmtDe(Math.abs(o.y), 2)} m` : o.offZ ? `z ${fmtDe(o.z, 2)} m` : `x ${fmtDe(o.x, 2)} m`,
+      o.beyond ? `|y| ≤ ${fmtDe(pf.b / 2, 2)} m` : o.offZ ? `${fmtDe(o.zW - o.tolZ, 2)} … ${fmtDe(o.zW + o.tolZ, 2)} m` : `${fmtDe(o.xLE, 2)} … ${fmtDe(o.xTE, 2)} m`,
+      (o.beyond ? `${o.name}: außerhalb der Spannweite (y = ${fmtDe(o.y, 2)} m)`
+        : o.offZ ? `${o.name}: ${cm(Math.abs(o.z - o.zW))} ${o.z < o.zW ? 'unter' : 'über'} der Flügelsehne (z = ${fmtDe(o.z, 2)} m, die Sehne liegt dort bei ${fmtDe(o.zW, 2)} m)`
+        : `${o.name}: ${o.x < o.xLE ? cm(o.xLE - o.x) + ' vor der Flügelvorderkante' : cm(o.x - o.xTE) + ' hinter der Flügelendleiste'} (x = ${fmtDe(o.x, 2)} m, der Flügel reicht dort von ${fmtDe(o.xLE, 2)} bis ${fmtDe(o.xTE, 2)} m)`) + '. Lage in der Komponentenliste anpassen');
   }
   const crit = items.filter(i => i.sev === 'crit');
   return { ok: crit.length === 0, viol, items, crit, zone, pc, under, rail, cl, hx: cl.e + cl.a, Rz: cl.R + cl.r, boxes };
 }
 // Hüllquader der Einbauten (Länge l in x, Breite w in y, Höhe h in z; m): Komponente mit Hüllmaß box [L, B, H] in mm, sonst
 // Würfel aus der Masse bei 1 g/cm³ (geschätzt); Akku mit battL/battW/battH, sonst 6S6P-Block aus 21700-Zellen (235 × 72 × 92 mm)
-// mit ∛(m/3 kg) skaliert. chk: liegt in der Gondel (|y| ≤ 0,3 m, auf der Rumpflänge, nicht außen angebaut, keine Servos).
+// mit ∛(m/3 kg) skaliert. chk: liegt in der Gondel bzw. im Rumpf (|y| ≤ 0,3 m, auf der Rumpflänge, nicht außen angebaut, keine Servos).
 // Die zusätzliche Nutzlast (payloadExtra) ist nur eine gedachte Masse im Schwerpunkt der Sensorik ohne eigene Hülle: nicht prüfen
 const BOX_WALL = 0.003, BOX_RHO = 1000, BATT_BOX = [0.235, 0.072, 0.092];
 function compBox(c) {

@@ -86,7 +86,7 @@ function sideViewSVG(el, C) {
   svg.addEventListener('pointerout', ev => { if (!ev.relatedTarget || !ev.relatedTarget.closest || !ev.relatedTarget.closest('.lolli')) tip.hidden = true; });
   // Ziehen
   let drag = null;
-  // Flügel ziehen (x_VK): Flügel, Leitwerk, Träger und Servos wandern mit; Komponenten am Flügel (Gruppe Flügel) behalten ihre eingegebene Lage
+  // Flügel ziehen (x_VK): Flügel, Leitwerk, Träger, Servos und Kufe (Gruppe wing) wandern mit; Komponenten am Flügel behalten ihre eingegebene Lage
   const wingMove = (grp, key) => grp === 'wing' && !(key.startsWith('comp:') && !key.startsWith('comp:servo'));
   const M = mi.M, Mx = mi.M * mi.xcg, mWing = items.filter(i => wingMove(i.grp, i.key)).reduce((a, i) => a + i.m, 0);
   const moved = (key, dx) => {
@@ -153,8 +153,9 @@ function htStudy(P, comps, ov) {
     return { h, lab, C, area: C.htSolarArea, mSol: C.mass.solarHT, eS, dE: eS - e0, shade: g0 > 0 ? 1 - g1 / g0 : 0, ballast: C.bal.ballast, xBatt: C.bal.xBatt, m: C.m, per, mis };
   });
 }
-// Hinweis für Komponenten, die nicht mehr am Flügel liegen (vib.js · wingCompOff)
-const wingCompMsg = o => `${o.name} (y = ${nf(o.y, 2)} m): ${o.beyond ? 'außerhalb der Spannweite' : `Längslage x = ${nf(o.x, 2)} m, der Flügel reicht dort von ${nf(o.xLE, 2)} bis ${nf(o.xTE, 2)} m`}. Lage anpassen; Massen, Schwerpunkt und Flattern rechnen mit der eingegebenen Lage.`;
+// Hinweis für Komponenten, die nicht mehr am Flügel liegen (vib.js · wingCompOff): außerhalb der Spannweite, vor oder hinter der Flügeltiefe
+// oder in der Höhe neben der Flügelsehne
+const wingCompMsg = o => `${o.name} (y = ${nf(o.y, 2)} m): ${o.beyond ? 'außerhalb der Spannweite' : o.offZ ? `Höhe z = ${nf(o.z, 2)} m, die Flügelsehne liegt dort bei ${nf(o.zW, 2)} m` : `Längslage x = ${nf(o.x, 2)} m, der Flügel reicht dort von ${nf(o.xLE, 2)} bis ${nf(o.xTE, 2)} m`}. Lage anpassen; Massen, Schwerpunkt und Flattern rechnen mit der eingegebenen Lage.`;
 RENDER.schwerpunkt = (R) => {
   const { C, P } = R, bal = C.bal, ti = trimInfo(C), pf = C.pf, mac = pf.mac, mi = bal.mi;
   sideViewSVG($('#svg-side'), C);

@@ -5,14 +5,57 @@ datcom.wasm ist USAF Stability and Control Digital DATCOM, übersetzt nach WebAs
 Der Rechner führt die Datei im Browser aus (calc/src/datcom_wasi.js); die Ein- und Ausgabe ist unverändert
 die von Digital DATCOM (Namelist-Deck rein, Druckausgabe datcom.out raus).
 
-Bauweg (Werkzeuge im Projektordner, werkzeuge/datcom/bauen.cjs):
-  datcom.f (PDAS, Stand 2022) -> wenige F90-Stellen auf FORTRAN 77 umgestellt (f77_vorbereiten.cjs)
-  -> f2c (netlib, als WebAssembly unter Node) -> C -> zig cc -target wasm32-wasi (Zig 0.17.1)
-  gebunden mit libf2c (netlib, für wasm32-wasi übersetzt) und wasi-libc (mit Zig geliefert).
-  Einzige Änderung an libf2c: rdfmt.c liest Inf/NaN (DATCOM schreibt sie bei PRINT EXTRAP in eine Hilfsdatei
-  und liest sie wieder; gfortran kann das, libf2c brach dort ab).
-Geprüft in calc/tests/check.cjs: Beispielfälle 2 bis 8 aus AFFDL-TR-79-3032 gegen die mitgelieferten
+  datcom.wasm  1104612 Bytes, sha256 6e29e7c7c98cf48633db0bdf376669c1a948d679b3153309528c7a79be8ac8f5
+
+Bauweg. Die Bauwerkzeuge liegen nicht im Repository (Node-Skripte im Projektordner des Teams, werkzeuge/datcom/).
+Die Schritte stehen deshalb hier, damit sich Herkunft und Inhalt der Datei nachvollziehen lassen:
+  1. Quelle: datcom.f aus dem Paket von Public Domain Aeronautical Software (PDAS, https://www.pdas.com/datcom.html,
+     Stand 2022), 2056970 Bytes, sha256 03eb47b94bdcb3aa0865b34fd496c67d4b65bec4ee6e4635ae3cb2c3de8d1a88.
+  2. Auf reines FORTRAN 77 umgestellt, ohne die Rechnung zu ändern: Zeilenenden, F90-Kommentare und Fortsetzungs-
+     zeilen, END DO und Schleifen ohne Marke, END SUBROUTINE/PROGRAM; Konsolenausgabe auf Einheit 0 (stderr); feste
+     Dateinamen statt der Abfrage im Hauptprogramm (for005.dat ein, datcom.out aus, for013.dat, for014.dat, sonst
+     SCRATCH); OUTPT4/ALDLPR ohne F90-Sprachmittel; Anführungszeichen als Apostrophe; Hollerith-Konstanten in
+     Aufrufen als DATA-Variablen; Formatwörter an SWRITE mit dem Typ, den die Aufrufer übergeben.
+  3. f2c (netlib, Fassung 20240504, selbst als WebAssembly unter Node ausgeführt), Optionen -!bs -Nx1000, zwei Läufe:
+     erst die Prototypen aller Routinen (-P), dann der C-Text mit diesen Prototypen.
+  4. C übersetzt mit zig cc -target wasm32-wasi (Zig 0.17.1): -std=gnu17 -O2 -g0 -fno-strict-aliasing -fwrapv
+     -ffp-contract=off -ffp-eval-method=double. Gebunden mit libf2c (netlib, LIBF77 20051004, LIBI77 20030321;
+     für wasm32-wasi übersetzt mit -DWANT_LEAD_0, main.c und sig_die.c mit -D_WASI_EMULATED_SIGNAL, open.c mit
+     -DNON_ANSI_STDIO) und wasi-libc (mit Zig geliefert), Stapel 1 MiB; danach die DWARF-Abschnitte entfernt.
+  5. Ergänzung zu libf2c in einer eigenen Datei (wasi_ergaenzung.c): mktemp für SCRATCH-Dateien (wasi-libc hat
+     keins; laufende Nummer) und der Adapter s_copy_f2c, weil f2c s_copy als int-Funktion ruft, libf2c es aber als
+     void definiert (in WebAssembly zwei verschiedene Signaturen).
+  6. Einzige Änderung an einer libf2c-Datei: rdfmt.c liest in rd_F auch Inf und NaN, so wie wref.c sie schreibt
+     (DATCOM schreibt sie bei PRINT EXTRAP in eine Hilfsdatei und liest sie wieder; gfortran kann das, libf2c brach
+     dort ab). Die Änderung wörtlich (Tabulatoren wie in der Datei):
+
+--- libf2c/rdfmt.c (netlib, sha256 ed26ccd8fc3b77f761c40901e7be48832a1dcbee40128efb5051b8f413adf180)
++++ libf2c/rdfmt.c (so übersetzt)
+@@ -256,6 +256,16 @@ rd_F
+ 			--w;
+ 			GET(ch);
+ 		}
++	/* Ergaenzung (werkzeuge/datcom/bauen.cjs): Inf und NaN lesen, wie wref.c sie schreibt */
++	if (ch == 'I' || ch == 'i' || ch == 'N' || ch == 'n') {
++		if (ch == 'N' || ch == 'n')
++			x = __builtin_nan("");
++		else
++			x = sp > s ? -__builtin_inf() : __builtin_inf();
++		while(w-- > 0)
++			GET(ch);
++		goto zero;
++		}
+ 	while(ch == ' ') {
+ blankdrop:
+ 		if (!w--) goto zero; GET(ch); }
+
+Geprüft in calc/tests/check.cjs: alle 11 Beispielfälle (1 bis 11) aus AFFDL-TR-79-3032 gegen die mitgelieferten
 Sollausgaben (calc/tests/fixtures/datcom), gleiche Zeilen, Zahlen bis auf Rundung der letzten Stelle.
+
+calc/src/datcom_wasi.js (WASI-Laufzeit im Browser) und calc/src/step.js (STEP-Leser für das CATIA-Modell) sind
+eigene Quelltexte dieses Projekts. Sie werden außerhalb des Repositorys gepflegt (werkzeuge/datcom/datcom_lauf.js
+und step_geometrie.js im Projektordner) und mit uebernehmen.cjs übernommen: zwei Kopfzeilen davor, der Exportteil
+für Node weggelassen, sonst unverändert. Änderungen deshalb dort, nicht hier.
 
 
 1. Digital DATCOM (Programm und Beispielfälle)

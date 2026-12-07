@@ -19,19 +19,20 @@ Was es schon gibt, was am Rechner vorhanden ist und wie man vorgehen sollte.
 |---|---|
 | CATIA | **V5-6R2012** (= V5R22), Hochschulversion „CATIA V5 für Hochschulen“, deutsche Oberfläche, `C:\Program Files\Dassault Systemes\B22\win_b64\code\bin\CNEXT.exe` |
 | Lizenz | läuft; neues Part angelegt, **Generative Shape Design** geladen (Menü Einfügen zeigt Drahtmodell, Flächen, Volumen, Operationen) |
-| Python | **3.14.3** (64 bit) unter `C:\Users\maxim\AppData\Local\Programs\Python\Python314\`; zusätzlich 3.15 installiert, das **nicht** verwenden |
+| Python | **3.14.3** (64 bit) unter `%LOCALAPPDATA%\Programs\Python\Python314\`; zusätzlich 3.15 installiert, das **nicht** verwenden |
 | Pakete | `pywin32` und `pycatia` sind **nicht** installiert |
 | Verhalten | CATIA hängt beim Laden einer Arbeitsumgebung oder eines neuen Dokuments 10–30 s („Keine Rückmeldung“); Dialoge öffnen sich teils am Bildschirmrand |
 
 Der Nutzer möchte, dass nur freigegebene Ordner benutzt werden (kein Vollzugriff auf Explorer). Vorschlag:
-ein Arbeitsordner, z. B. `C:\Users\maxim\Documents\UAV-CATIA\`, darin `skripte\`, `eingabe\` (JSON aus dem
+ein Arbeitsordner, z. B. `%USERPROFILE%\Documents\UAV-CATIA\`, darin `skripte\`, `eingabe\` (JSON aus dem
 Rechner), `modelle\` (CATParts), `bilder\`, `berichte\`.
 
 ## 3. Einrichten
 
 ```powershell
-py -3.14 -m venv C:\Users\maxim\Documents\UAV-CATIA\.venv
-C:\Users\maxim\Documents\UAV-CATIA\.venv\Scripts\python -m pip install pywin32 pycatia
+cd $env:USERPROFILE\Documents\UAV-CATIA      # Arbeitsordner aus Abschnitt 2 (%USERPROFILE% heißt in PowerShell $env:USERPROFILE)
+py -3.14 -m venv .venv
+.venv\Scripts\python -m pip install pywin32 pycatia
 ```
 
 Erster Test bei laufendem CATIA (Verbindung über COM):
@@ -61,7 +62,8 @@ Zwei Wege:
 1. Im Rechner: Knopf **Datei** → „CAD-Geometrie für CATIA“ → „Geometrie herunterladen (.json)“.
 2. Ohne Browser aus einer Modelldatei (Export „Datei herunterladen“, `*.uav.json`), mit Node.js ab 20 und dem Repository:
    `node calc/tools/cad_export.cjs modell.uav.json eingabe\entwurf.cad.json`
-   (ohne Modelldatei: Standardentwurf). Beispiel: `docs/catia/beispiel-standardentwurf.cad.json`.
+   (ohne Modelldatei: Standardentwurf). Die Modelldatei wird wie beim Laden im Rechner gelesen, auch ältere Stände
+   (gleiche Regel, `calc/src/defaults.js` `docInputs`). Beispiel: `docs/catia/beispiel-standardentwurf.cad.json`.
 
 Der Export wird in `calc/src/cad.js` erzeugt (Formel und Erklärung auch in `docs/BERECHNUNGEN.md`,
 Eintrag „CAD-Export der Geometrie“).
@@ -84,21 +86,21 @@ Eintrag „CAD-Export der Geometrie“).
 |---|---|
 | `airfoils.wing`, `airfoils.tail` | Profilname, Dicke `t`, `coords` [[x, z], …] |
 | `wing.sections[]` | `eta`, `label` (Wurzel, Knick, Querruder innen/außen, Teilung, Spitze), `y`, `chord`, `le`, `te`, `twist_deg`; bei ebenen Modulen `facets` [[x/c vorn, x/c hinten], …] je Modulreihe an diesem Schnitt |
-| `wing.incidence_deg` | Einstellwinkel (Anstellwinkel der Wurzelsehne im Reiseflug, Rumpf liegt dann in Flugrichtung); ist in `twist_deg` schon enthalten. `incidence_basis`: Zustand, für den er gilt (Fahrt, Dichte, c_A, Höhe, Temperatur) |
-| `wing.seat` | Flügelsitz: Verschiebung `dx`, `dz` nach der Drehung um t/4, damit die Wurzel-Hinterkante (negativer Winkel: Vorderkante) auf der Gondeloberkante bleibt; in `le`/`te` schon enthalten |
+| `wing.incidence_deg` | Einstellwinkel (Anstellwinkel der Wurzelsehne im Reiseflug, Rumpf liegt dann in Flugrichtung); ist in `twist_deg` schon enthalten. `incidence_basis`: Zustand, für den er gilt (Fahrt `v`, Dichte `rho`, c_A `CL`, Höhe `h_m`, Temperatur `T_C`) |
+| `wing.seat` | Flügelsitz: Drehpunkt `pivot` (als Text: Hinterkante der Wurzel, bei negativem Einstellwinkel Vorderkante der Wurzel), Verschiebung `dx`, `dz` nach der Drehung um t/4, damit dieser Punkt auf der Gondeloberkante bleibt; in `le`/`te` schon enthalten |
 | `wing.dihedral` | V-Form `deg` ab `from_y` (in den `le`-Höhen schon enthalten) |
 | `wing.spar` | Holmart, Lage `x_c`, je Schnitt `height` = Abstand der Gurtschwerpunkte (Hebelarm, aus der Profildicke am Holm) und `depth` = Profildicke am Holm |
 | `wing.ailerons` | `eta0`, `eta1`, Anzahl Segmente, Segmentgrenzen `segment_eta`, Drehachse `hinge_x_c`, `hinge_line` (nur Anfang und Ende), `hinge_polyline` mit `hinge_polyline_eta` (Linienzug durch Knick, Teilungen und Segmentgrenzen, so bauen), Ausschlag; Werte wie in der Ruderrechnung begrenzt |
 | `wing.splits` | Flügelteilungen (`eta`, `y`) |
-| `htail` | Spannweite, Tiefe, `x_le`, `z` (vor der Drehung um t/4, `pivot_x_c`), `sections` (Vorder- und Hinterkante nach der Drehung), `layout` (`conventional` = Normalleitwerk, `T`; `layout_key` ist der Schlüssel im Rechner), `incidence_deg` (unbelastet, so bauen) und `incidence_loaded_deg` (im Reiseflug, Träger durch die Leitwerkslast gebogen), Höhenruder bzw. Pendelruder mit Aussparung `cutout_halfwidth` um Seitenleitwerk bzw. Träger |
+| `htail` | Spannweite, Tiefe, `x_le`, `z` (vor der Drehung um t/4, `pivot_x_c`), `sections` (Vorder- und Hinterkante nach der Drehung), `layout` (`conventional` = Normalleitwerk, `T`; `layout_key` ist der Schlüssel im Rechner), `incidence_deg` (unbelastet, so bauen) und `incidence_loaded_deg` (im Reiseflug, Träger durch die Leitwerkslast gebogen), `incidence_basis` wie beim Flügel, Höhenruder bzw. Pendelruder mit Aussparung ±`cutout_halfwidth` um y = 0 (`cutout_at` = `mitte`: Seitenleitwerk bzw. Träger in der Mitte) bzw. um y = ±`vtail.y` an den Trägern (`cutout_at` = `träger`, Doppelträger) |
 | `vtail` | Anzahl, `y`, Höhe, Wurzel-/Spitzentiefe (flächentreues Trapez, Spitze 62 %), `x_le_root`/`x_le_tip`, `z_root`/`z_tip`, Seitenruderachse, Seitenruder ab `z_from` (bzw. bis `z_to` beim T-Leitwerk) über dem Fuß |
-| `fuselage` | Typ, Länge, Durchmesser, `contour` (Konturgesetz: elliptische Nase bis `n1`, Zylinder bis `t0`, Heck), `stations` [{x, z, d}] (Kreise mit Mittelpunkt z; Nase verdichtet, Knicke als Stationen), `boom` (Rohr von `start` nach `end`, Durchmesser `d`, bei Doppelträger y = ±`y`; `fairing`: Rückenhutze zwischen Gondel und Rohr), `tail_mount` (Leitwerksbock zwischen Träger und waagerechtem Leitwerksfuß; Bauform offen) |
+| `fuselage` | Typ, Länge, Durchmesser, `contour` (Konturgesetz: elliptische Nase bis `n1`, Zylinder bis `t0`, Heck ab `t0`: die Gondel läuft bis zum Ende auf `d_end` = D/4 aus; Seglerrumpf: Schale bis `l_pod`, dahinter die Röhre mit dem Durchmesser `d_end` am Ende, Oberkante am Ende auf `z_top_end`; die Formel steht als Text in `law`), `stations` [{x, z, d}] (Kreise mit Mittelpunkt z; Nase verdichtet, Knicke als Stationen), `boom` (Rohr von `start` nach `end`, Durchmesser `d`, bei Doppelträger y = ±`y`; `fairing`: Rückenhutze zwischen Gondel und Rohr von `x0` bis `x1`, Breite `width`, Höhe am Ende `height_end`, `profile` [x, z Gondeloberkante, z Rohrunterseite]), `tail_mount` (Leitwerksbock zwischen Träger und waagerechtem Leitwerksfuß in Höhe `z_top`, von `x0` bis `x1`, Breite `width`, Anzahl `count`, Höhe an der Vorderkante `gap_front`, `profile` [x, z Unterkante = Trägeroberkante]; Bauform offen) |
 | `propulsion` | Anordnung, Propellerdurchmesser, Propellerebene `prop_plane_x`, Nabe `hub_z`, `hub_r`, Blattlänge `blade_len`, Motor, Gondel, Pylon; Zugpropeller in der Nase: `spinner` (Ø `d` von `x_tip` bis `x_base`) und Motorspant `firewall_x` (Skizze) |
-| `landing` | Kufe oder Bauchlandung: Bodenpunkt `x`, `z` in der Landelage `pitch_deg` (Kufe: unbelastete Sohle, `height` unter der Rumpfunterkante; Bauchlandung: tiefster Punkt der Unterseite), Federweg `stroke`, `clearance` (tiefster Punkt von Unterseite, Trägeranfang und Heck über Grund, unbelastet und voll eingefedert, Ort `at_x`, Teil `part`) |
-| `launch` | Katapult: Schiene `rail`, Neigung, Schienenanfang `rail_start_height` über Grund, `cradle_min` (Lagerhöhe über der Schienenoberkante, damit der Propellerkreis frei bleibt; 0 = frei), Haken `hook` und `hook_mass_g` (Lage wie der Massenposten Landung); Handstart: Abwurfhöhe und Bahnwinkel |
+| `landing` | Kufe oder Bauchlandung: Bodenpunkt `x`, `z` in der Landelage `pitch_deg` (Kufe: unbelastete Sohle, `height` unter der Rumpfunterkante; Bauchlandung: tiefster Punkt der Unterseite), Federweg `stroke`, `clearance` (tiefster Punkt von Unterseite, Trägeranfang und Heck über Grund, `unloaded` unbelastet und `compressed` voll eingefedert, Ort `at_x`, Teil `part`) |
+| `launch` | Katapult: Schiene `rail`, Neigung, Schienenanfang `rail_start_height` über Grund, `cradle_min` (Lagerhöhe über der Schienenoberkante, damit der Propellerkreis frei bleibt; 0 = frei), Haken `hook` und `hook_mass_g` (Lage wie der Massenposten Landung; bei Kufe unter t/4 der Flügelwurzel, wandert mit dem Flügel); Handstart: Abwurfhöhe und Bahnwinkel |
 | `solar` | `mount` (`bent` gebogen / `flat` eben), Zelle, Modulformat (`module.rows` = `cells_deep` = Zellen in der Tiefe je Modul, `depth` = abgewickelte Modultiefe inkl. Rand), bei eben `facet` (größte Abweichung, Knicke, Umschlag, Flächenanteil); `wing_modules[]` und `ht_modules[]`: je belegte Modulreihe `corners` = vier 3D-Ecken auf der Oberseite (vorn innen, vorn außen, hinten außen, hinten innen), `module_row` (Reihe in Flugrichtung, wie `row`), `cells_span` Zellen in Spannweitenrichtung × `cells_deep` in der Tiefe, davon `cells` belegt (bei fester Zellzahl endet die Reihe hinter ihrer letzten belegten Zelle); Zellen entlang der Spannweite nach `cells_span`, nicht nach `cells`. Gedrehte Module (gepfeiltes Zellband) sind Rechtecke |
-| `mass` | Gesamtmasse, Schwerpunkt `cg`, `inertia` (Ixx, Iyy, Izz, Ixz um den Schwerpunkt, Achsen wie der Export; CATIA zeigt −Ixz), `items[]` mit Lage, Gruppe `grp` (`wing` wandert mit dem Flügel, auch Komponenten am Flügel wie Fahrtmesser und Lichter; `pod` bleibt), Eigenträgheit `inertia_own` [Ixx, Iyy, Izz, Ixz] um den Schwerpunkt des Postens (Paare mit y > 0: Schwerpunkt des Postens auf y = 0, die Anteile m·y² beider Hälften stecken schon in `inertia_own`; Steiner zum Gesamtschwerpunkt deshalb nur mit x und z) und bei Einbauten Hüllquader `box_mm` (`box_estimated`: aus der Masse geschätzt); Σ(inertia_own + Steiner) = inertia; Servos einzeln je Querrudersegment, Höhen- und Seitenruder. **y > 0 heißt: je zur Hälfte bei +y und −y** |
-| `zusatz` | ab Version 2, gleiche Schlüssel wie die frühere `*.zusatz.json` aus `skripte/rechner_zusatz.cjs`: Eingaben, Flugzustand, Neutralpunkt, Propellerblatt mit Nabe, Sperrzylinder und Landefreigang (offen und als angelegtes Klappblatt mit Spitze `gefaltet_spitze_x_r`, je unbelastet und eingefedert; `gefaltet` ist der tiefere von Gelenk und Spitze, `gefaltet_gelenk` der frühere Prüfpunkt 35 mm unter der Nabe), Landung mit Kufenskizze (hinteres Ende = Bodenpunkt) und Bodenfreiheit der Unterseite, Start, Bauraumprüfung (mit Werten), Servos, bemessene Struktur (Holmstationen mit Gurtquerschnitt und -dicke, Steckungen, Träger), Lasten (Böe bei V_B und V_max) und Solar (Module, Bandkanten, Stränge); bei fester Strukturmasse `struktur` und `lasten` = null |
+| `mass` | Gesamtmasse, Schwerpunkt `cg`, `inertia` (Ixx, Iyy, Izz, Ixz um den Schwerpunkt, Achsen wie der Export; CATIA zeigt −Ixz), `items[]` mit Lage, Gruppe `grp` (`wing` wandert mit dem Flügel, auch Komponenten am Flügel wie Fahrtmesser und Lichter sowie die Kufe; `pod` bleibt), Eigenträgheit `inertia_own` [Ixx, Iyy, Izz, Ixz] um den Schwerpunkt des Postens (Paare mit y > 0: Schwerpunkt des Postens auf y = 0, die Anteile m·y² beider Hälften stecken schon in `inertia_own`; Steiner zum Gesamtschwerpunkt deshalb nur mit x und z) und bei Einbauten Hüllquader `box_mm` (`box_estimated`: aus der Masse geschätzt; `outside`: true, wenn außen angebaut); Σ(inertia_own + Steiner) = inertia; Servos einzeln je Querrudersegment, Höhen- und Seitenruder. **y > 0 heißt: je zur Hälfte bei +y und −y** |
+| `zusatz` | ab Version 2, gleiche Schlüssel wie die frühere `*.zusatz.json` aus `skripte/rechner_zusatz.cjs` im Arbeitsordner (nicht im Repository): Eingaben, Flugzustand, Neutralpunkt, Propellerblatt mit Nabe, Sperrzylinder und Landefreigang (offen und als angelegtes Klappblatt mit Spitze `gefaltet_spitze_x_r`, je unbelastet und eingefedert; `gefaltet` ist der tiefere von Gelenk und Spitze, `gefaltet_gelenk` der frühere Prüfpunkt 35 mm unter der Nabe), Landung mit Kufenskizze (hinteres Ende = Bodenpunkt) und Bodenfreiheit der Unterseite, Start, Bauraumprüfung (mit Werten), Servos, bemessene Struktur (Holmstationen mit Gurtquerschnitt und -dicke, Steckungen, Träger), Lasten (Böe bei V_B und V_max) und Solar (Module, Bandkanten, Stränge); bei fester Strukturmasse `struktur` und `lasten` = null |
 
 Geprüft: Fläche aus den Schnitten = `wing.area_mm2`; Modulecken höchstens 0,3 mm neben der Profiloberseite
 (zwischen den Schnitten linear).

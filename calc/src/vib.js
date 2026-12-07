@@ -59,15 +59,19 @@ function wingPointMasses(C, g) {
   return out;
 }
 // Masse und Momente des Flügelbalkens (beide Hälften) samt Punktmassen
-// Komponenten am Flügel (|y| > 0,3 m) mit fester Längslage: liegt eine vor der Vorderkante oder hinter der Endleiste der örtlichen Flügeltiefe
-// (z. B. nach Ändern der Pfeilung oder Verschieben der Flügelvorderkante x_VK), passt die Eingabe nicht mehr zur Geometrie. Bei der Trimmung
-// über den Flügel wandern sie mit (layout.js massItems): verglichen wird mit dem Flügel an der eingegebenen Vorderkante (ohne Verschiebung s)
+// Komponenten am Flügel (|y| > 0,3 m) mit fester Lage: liegt eine vor der Vorderkante oder hinter der Endleiste der örtlichen Flügeltiefe
+// (z. B. nach Ändern der Pfeilung oder Verschieben der Flügelvorderkante x_VK) oder in der Höhe mehr als die halbe Profildicke + 3 cm neben
+// der Flügelsehne an ihrer Stelle (z. B. nach Ändern von V-Form, Grundriss oder Knicklage), passt die Eingabe nicht mehr zur Geometrie. Bei der
+// Trimmung über den Flügel wandern sie in x mit (layout.js massItems): verglichen wird mit dem Flügel an der eingegebenen Vorderkante (ohne
+// Verschiebung s); die Höhe der Sehne hängt nicht von s ab. Meldung in dieser Reihenfolge: außerhalb der Spannweite, Längslage, Höhe
 function wingCompOff(C, g) {
   g = g || C.bal.g;
-  const pf = C.pf, h = pf.b / 2, out = [], s = g.s || 0;
+  const pf = C.pf, h = pf.b / 2, out = [], s = g.s || 0, tF = (C.foil0 || C.foil || {}).t || 0.12;
   for (const c of C.comps) if (c.on && c.id !== 'servo' && c.m > 0 && Math.abs(c.y || 0) > 0.3 && c.x != null) {
     const y = Math.min(h, Math.abs(c.y)), xLE = g.xLE0 - s + pf.xLE(y / h), ch = pf.chordAt(y / h);
-    if (c.x < xLE - 1e-3 || c.x > xLE + ch + 1e-3 || Math.abs(c.y) > h + 0.05) out.push({ id: c.id, name: c.name, y: c.y, x: c.x, xLE, xTE: xLE + ch, beyond: Math.abs(c.y) > h + 0.05 });
+    const beyond = Math.abs(c.y) > h + 0.05, offX = c.x < xLE - 1e-3 || c.x > xLE + ch + 1e-3;
+    const zW = wingPt(C, g, y, clamp((c.x - xLE) / ch, 0, 1), 0)[2], tolZ = 0.5 * tF * ch + 0.03, offZ = c.z != null && Math.abs(c.z - zW) > tolZ;
+    if (beyond || offX || offZ) out.push({ id: c.id, name: c.name, y: c.y, x: c.x, xLE, xTE: xLE + ch, beyond, offX, z: c.z, zW, tolZ, offZ: offZ && !beyond && !offX });
   }
   return out;
 }

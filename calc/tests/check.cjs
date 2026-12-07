@@ -30,7 +30,7 @@ const t0 = Date.now();
 // Propeller nahe am Stand (Fehlerliste L20): Gleichgewicht in Geschwindigkeitsform ohne Begrenzung der Induktion, Abriss-
 // verzögerung nach Snel. APC 10x7E bei 9200 U/min gegen die Messung bei J = 0,063 (früher C_T −23 %, C_Q −41 %). Kennlinie bis
 // J = 0; Gütegrad FM = C_T^1,5/(√(π/2)·C_P) des P1-Propellers 23,5 × 15,4″ zwischen 0,5 und 0,8 (früher 0,97, fast verlustfrei).
-// Stand mit T-Motor MN501-S (Kv 240, 0,085 Ω, 0,9 A, 25 A) an 6S bei ρ 1,2 wie werkzeuge/prototyp/antrieb_pruefen.cjs: früher 4174 U/min
+// Stand mit T-Motor MN501-S (Kv 240, 0,085 Ω, 0,9 A, 25 A) an 6S bei ρ 1,2 wie das Prototyp-Skript antrieb_pruefen.cjs (nicht in diesem Repository): früher 4174 U/min
 {
   const g = U.propGeometry({ propGeom: 'apc10x7', propFoil: 'qprop' }), n = 9200 / 60, a = U.bemt(g, 0.0628 * n * 0.254, n, 1.225, 1.46e-5), s = U.bemt(g, 0, n, 1.225, 1.46e-5);
   chk('APC 10x7E nahe am Stand: C_T bei J = 0,063 (Messung)', a.CT, 0.1201, 0.05);
@@ -40,7 +40,7 @@ const t0 = Date.now();
   chk('P1-Propeller im Stand: Gütegrad (0,5 … 0,8)', p0.CT ** 1.5 / (Math.sqrt(Math.PI / 2) * p0.CP), 0.65, 0.2308);
   chk('P1 im Stand mit MN501-S, 25 A, ρ 1,2 (U/min)', U.propMaxThrust(C, 0, 1.2).rpm, 2958, 0.03);
 }
-// Kaufteile (Fehlerliste L16): Klapppropeller aus der Liste, Motorwerte wie Datenblätter. Wie werkzeuge/prototyp/antrieb_pruefen.cjs
+// Kaufteile (Fehlerliste L16): Klapppropeller aus der Liste, Motorwerte wie Datenblätter. Wie das Prototyp-Skript antrieb_pruefen.cjs (nicht in diesem Repository)
 // (P1 bei 13 m/s, Schub 2,66 N, ρ 1,2, Kennfeld bei 55/25 °C): MN501-S mit GM 22 × 14″ 65,3 W und 2023 U/min, der frühere Idealmotor
 // (Kv 140, 0,1 Ω, 0,3 A) mit 24 × 17,7″ 56,0 W. Vorgabe nach der Teamentscheidung vom 02.12.2026: MN501-S an 23,5 × 15,4″, Antriebs-
 // modell weiter die Wirkungsgradkette; sie liegt über 5 % neben Kennfeld und Motor (Warnung). Kennfeld mit zu kleinem Höchststrom:
@@ -124,7 +124,7 @@ const t0 = Date.now();
   const g0 = U.gustLoad({ ...P, gustFracD: 0 }, pf, 8.7385, { clmax: 1.46 }, 1.225);
   chk('Ohne Böe bei V_max: wie bisher (n = n_B, V·U bei V_B)', g0.n === g0.B.n && g0.VU === 18 * 15.24 ? 1 : 0, 1, 0);
 }
-// Druckgurt: Knittern auf Schaum (Hoff & Mautner), Plattenbeulen im Kasten mit Bettung; Werte wie werkzeuge/prototyp/holm_p1.cjs
+// Druckgurt: Knittern auf Schaum (Hoff & Mautner), Plattenbeulen im Kasten mit Bettung; Werte wie das Prototyp-Skript holm_p1.cjs (nicht in diesem Repository)
 {
   const m115 = { E: 115, E2: 8, G: 4 }, xps = U.CAP_CORE.xps, comps = U.DEFAULT_COMPS.map(c => ({ ...c }));
   chk('Kastengurt 1,4 × 25 mm, h 26 mm, XPS: σ_kr (MPa)', U.capCrit('box', 1.4, 25, 26, m115, xps), 381, 0.003);
@@ -288,7 +288,7 @@ const t0 = Date.now();
   const b = mi.items.find(i => i.key === 'boom'), g = C.bal.g, Lb = g.lBoom, ux = (g.boom1 - g.boom0) / Lb, uz = (g.zB1 - g.zB0) / Lb;
   chk('Schräger Träger: Deviationsprodukt m·l²/12·u_x·u_z (kg·m²)', b.Ixz0, b.m * Lb * Lb / 12 * ux * uz, 1e-12);
   chk('CAD: Normalleitwerk conventional (Schlüssel cross), T-Leitwerk T', o.htail.layout === 'conventional' && o.htail.layout_key === 'cross' && U.cadExport(U.buildCase({ ...U.DEFAULT_PARAMS, tailType: 'T' }, comps), {}).htail.layout === 'T' ? 1 : 0, 1, 0);
-  // Zusatzdaten im Export (früher skripte/rechner_zusatz.cjs): Servos, Neutralpunkt, Propeller, Holmstationen, Bauraum mit Werten, Stränge.
+  // Zusatzdaten im Export (früher skripte/rechner_zusatz.cjs im CATIA-Arbeitsordner, nicht in diesem Repository): Servos, Neutralpunkt, Propeller, Holmstationen, Bauraum mit Werten, Stränge.
   // Propeller der Vorgabe 23,5 × 15,4″ (Fehlerliste L16, Teamentscheidung 02.12.): R 299 mm, Nabe 0,08·R = 23,92 mm
   const z = o.zusatz, s0 = z.servos[0], cw = z.solar.straenge.reduce((q, s) => q + s.zellen, 0);
   chk('CAD Version 2 mit Zusatz: Servos, Neutralpunkt, Propeller, Holm', o.version === 2 && z.servos.length === 6 && Math.abs(s0.x - 682.63) < 0.01 && Math.abs(s0.y - 1684.38) < 0.01 &&
@@ -619,7 +619,7 @@ const t0 = Date.now();
   // A5: eine Regel für alte Stände in sanitize() und tools/cad_export.cjs (paramsOld mit Version)
   t('Alte Stände: bis Version 8 ohne Wandler und Reglerleerlauf, bis 7 Fläche frei', U.paramsOld({ landGear: 'skid' }, 8).etaBus === 100 && U.paramsOld({}, 8).pEscIdle === 0 && U.paramsOld({ etaBus: 90, pEscIdle: 1 }, 8).etaBus === undefined
     && U.paramsOld({}, 9).etaBus === undefined && U.paramsOld({}, 7).solarMode === 'area' && U.paramsOld({}, 8).solarMode === undefined && U.paramsOld({ solarMode: 'fill' }).solarMode === undefined);
-  t('cad_export.cjs nutzt paramsOld mit der Version des Stands', /U\.paramsOld\(params, ver\)/.test(fs.readFileSync(path.join(__dirname, '..', 'tools', 'cad_export.cjs'), 'utf8')));
+  t('cad_export.cjs nutzt paramsOld mit der Version des Stands', /U\.docInputs\(doc\)/.test(fs.readFileSync(path.join(__dirname, '..', 'tools', 'cad_export.cjs'), 'utf8')) && /paramsOld\(p, doc && doc\.v\)/.test(U.docInputs.toString()));
   // A6, A5: sanitize() der Oberfläche (ui-base.js mit Stummeln für die Seite): gespeicherter Standard aus Version 8 rechnet weiter wie damals,
   // trägt aber nicht mehr die Vorlage; Teamräume (Version 8 mit allen Eingaben) behalten sie
   { const vm = require('vm'), SRC = path.join(__dirname, '..', 'src'), mods = [...JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'tools', 'modules.json'), 'utf8')).model, 'ui-base.js'];
@@ -675,6 +675,84 @@ const t0 = Date.now();
   chk('DATCOM-Vorrang: C_nβ auf den neuen Schwerpunkt umgerechnet + Zuschläge (Propeller, Träger, Strahl)', fd.d.Cnb, 0.06 + ((C.bal.xcg - C.bal.g.xmac) - (C0.bal.xcg - g0.xmac)) / C0.pf.b * k.CYb + fd.d.CnbP + fd.d.CnbV * (1 - 1 / ((C.pw ? C.pw.etaV : 1) * fd.d.kFlexV)), 1e-6);
   chk('DATCOM-Vorrang: geänderte Spannweite → nicht verwendet', U.buildCase({ ...P, span: P.span + 0.1 }, comps, undefined, ov).ov ? 0 : 1, 1, 0);
   chk('DATCOM-Vorrang: Wahl „Rechner“ für den Neutralpunkt', U.buildCase(P, comps, undefined, U.dcmOverride({ ...dc, use: { np: 'f', cla: 'f', deda: 'f', deriv: 'f' } })).np.xnp, C0.np.xnp, 1e-9);
+}
+// Schlussprüfung 2 Gruppe G: Komponenten am Flügel auch in der Höhe gegen die Flügelsehne, Warnungen im Entwurfsvorschlag (GA1), Kufe
+// wandert mit dem Flügel (GA2), Seglerrumpf in der Einbauprüfung (GA3), neue Exportfelder in der Übergabe (GA4), alte Modelldatei im
+// CAD-Export ohne Browser wie beim Laden im Rechner (N28), Herkunft von datcom.wasm und Verweise auf Skripte außerhalb des Repositorys
+// (V3, V6), keine lokalen Pfade mit Benutzernamen (V7)
+{
+  const t = (name, cond, info) => { if (!cond) bad++; console.log(`${cond ? 'ok    ' : 'FEHLER'} ${name}${!cond && info ? ' – ' + info : ''}`); };
+  const P0 = U.DEFAULT_PARAMS, comps = () => U.DEFAULT_COMPS.map(c => ({ ...c })), rdC = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+  const wc = C => C.bau.items.filter(i => i.k.startsWith('wingcomp')).map(i => i.k);
+  const C0 = U.buildCase({ ...P0 }, comps()), C8 = U.buildCase({ ...P0, dihedral: 8 }, comps());
+  // GA1: V-Form 8°: die Lichter (z = 0,15 m) hängen 10,5 cm unter der Flügelsehne (vorher ohne Hinweis); nur Warnung, Masse und Schwerpunkt bleiben
+  { const w8 = C8.bau.items.find(i => i.k === 'wingcomp-lights');
+    t('GA1 V-Form 8°: Lichter 10,5 cm unter der Flügelsehne (Warnung, baubar bleibt)', !!w8 && w8.sev === 'warn' && /^Positions- und Blitzlichter: 10,5 cm unter der Flügelsehne/.test(w8.txt) && C8.bau.ok && wc(C8).join() === 'wingcomp-lights' && wc(C0).length === 0, w8 && w8.txt);
+    const ok18 = ['pod', 'twin', 'glider'].every(fusType => ['nose', 'pusher', 'fin'].every(motorPos => ['cross', 'T'].every(tailType => wc(U.buildCase({ ...P0, fusType, motorPos, tailType }, comps())).length === 0)));
+    t('GA1 Standard, 18 Grundanordnungen und beide Vorlagen ohne Warnung zu Komponenten am Flügel', ok18 && Object.values(U.REFS).every(r => wc(U.buildCase({ ...P0, ...r.params }, r.comps.map(c => ({ ...c })))).length === 0));
+    // Grenze: halbe Profildicke + 3 cm um die Flügelsehne an der Stelle (x, y) der Komponente, darüber und darunter
+    const g = C0.bal.g, pf = C0.pf, h = pf.b / 2, L = C0.comps.find(c => c.id === 'lights'), y = Math.min(h, L.y), xLE = g.xLE0 - g.s + pf.xLE(y / h), ch = pf.chordAt(y / h);
+    const zW = U.wingPt(C0, g, y, (L.x - xLE) / ch, 0)[2], tol = 0.5 * (C0.foil0 || C0.foil).t * ch + 0.03;
+    const off = dz => U.wingCompOff(U.buildCase({ ...P0 }, comps().map(c => (c.id === 'lights' ? { ...c, z: zW + dz } : c))));
+    const one = (o, up) => o.length === 1 && o[0].offZ && !o[0].offX && !o[0].beyond && (o[0].z > o[0].zW) === up;
+    t('GA1 Grenze der Höhe: halbe Profildicke + 3 cm über und unter der Sehne (± 2 mm)', off(tol - 0.002).length === 0 && off(0.002 - tol).length === 0 && one(off(tol + 0.002), true) && one(off(-tol - 0.002), false));
+    // Entwurfssuche: die Vorschlagskarte zeigt Warnungen, die der jetzige Entwurf nicht hat (ui-opt.js optWarnNeu)
+    const m = rdC('src/ui-opt.js').match(/^const optWarnNeu = (.*);$/m), f = m ? new Function(`return ${m[1]}`)() : null;
+    t('GA1 Entwurfssuche: Vorschlag zeigt neue Warnungen (V-Form 8°: Lichter), sonst keine', !!f && f(C8, C0).map(i => i.k).join() === 'wingcomp-lights' && f(C0, C0).length === 0 && f(C8, C8).length === 0 && f(C0, C8).length === 0); }
+  // GA2: die Kufe sitzt unter t/4 der Flügelwurzel und wandert mit dem Flügel (Gruppe wing, auch im Export); der Rumpfboden bleibt (pod)
+  { const a = U.buildCase({ ...P0, trimMode: 'wing', xBatt: 0.3 }, comps()), b = U.buildCase({ ...P0, trimMode: 'wing', xBatt: 0.45 }, comps());
+    const la = a.bal.mi.items.find(i => i.key === 'land'), lb = b.bal.mi.items.find(i => i.key === 'land'), lr = U.buildCase({ ...P0, landGear: 'belly' }, comps()).bal.mi.items.find(i => i.key === 'land');
+    t('GA2 Kufe in Gruppe wing, wandert um s mit (Δx = Δs ≈ 8,3 cm), im Export wing; Rumpfboden pod', la.grp === 'wing' && lb.grp === 'wing' && Math.abs((lb.x - la.x) - (b.bal.s - a.bal.s)) < 1e-9 && b.bal.s - a.bal.s > 0.08 && U.cadExport(a, { name: 'x', date: 'd' }).mass.items.find(i => i.key === 'land').grp === 'wing' && lr.grp === 'pod');
+    chk('GA2 Trimmung über den Flügel: Stabilitätsmaß wie verlangt (%)', a.bal.sm * 100, P0.smTarget, 1e-5);
+    // Vorschau beim Ziehen des Flügels in der Seitenansicht (ui-views3.js wingMove, Massen der Gruppe wing): vorher 2,1 mm neben der Rechnung
+    const m = rdC('src/ui-views3.js').match(/^\s*const wingMove = (.*);$/m), wm = m ? new Function(`return ${m[1]}`)() : null;
+    const Cn = U.buildCase({ ...P0, trimMode: 'none' }, comps()), mi = Cn.bal.mi, dx = 0.1, C1 = U.buildCase({ ...P0, trimMode: 'none', xWingLE: P0.xWingLE + dx }, comps());
+    chk('GA2 Seitenansicht: Vorschau x_S beim Ziehen des Flügels um 10 cm (m)', (mi.M * mi.xcg + (wm ? mi.items.filter(i => wm(i.grp, i.key)).reduce((s, i) => s + i.m, 0) : 0) * dx) / mi.M, C1.bal.xcg, 5e-4); }
+  // GA3: Seglerrumpf: die Einbauprüfung spricht vom Rumpf, die Gondel wie bisher
+  { const fit = ex => U.buildCase({ ...P0, ...ex }, comps()).bau.items.filter(i => i.k.startsWith('fit')), gl = fit({ fusType: 'glider', motorPos: 'fin' }), pod = fit({});
+    t('GA3 Seglerrumpf: „ragt … aus dem Rumpf“, „Einbauten im Rumpf“; Gondel unverändert', gl.some(i => /ragt \d+ mm aus dem Rumpf/.test(i.txt)) && gl.some(i => i.k === 'fit-vol' && i.l === 'Einbauten im Rumpf') && !gl.some(i => /Gondel/.test(i.l + ' ' + i.txt))
+      && pod.some(i => /ragt \d+ mm aus der Gondel/.test(i.txt)) && pod.some(i => i.k === 'fit-vol' && i.l === 'Einbauten in der Gondel')); }
+  // GA4: die in dieser Runde neuen Felder des CAD-Exports stehen in der Übergabe (und gibt es im Export)
+  { const keys = (o, out) => { if (Array.isArray(o)) o.forEach(e => keys(e, out)); else if (o && typeof o === 'object') for (const k of Object.keys(o)) { out.add(k); keys(o[k], out); } return out; }, ks = new Set();
+    for (const ex of [{}, { fusType: 'glider' }, { fusType: 'twin', motorPos: 'pusher' }]) keys(U.cadExport(U.buildCase({ ...P0, ...ex }, comps().map(c => (c.id === 'gimbal' ? { ...c, on: true } : c))), { name: 'x', date: 'd' }), ks);
+    const doc = rdC('../docs/catia/UEBERGABE.md'), want = ['incidence_basis', 'cutout_at', 'l_pod', 'd_end', 'law', 'z_top_end', 'pivot', 'outside', 'height_end', 'gap_front', 'z_top', 'unloaded', 'compressed'];
+    t('GA4 UEBERGABE.md nennt die neuen Exportfelder', want.every(k => ks.has(k) && doc.includes('`' + k + '`')), want.filter(k => !ks.has(k) || !doc.includes('`' + k + '`')).join(', ')); }
+  // N28: alte Modelldatei (Version 6: Motor 'tail', zwei Träger, Fahrwerksmasse; Zahl als Text, ungültige Zahl, unbekanntes Profil, Komponenten
+  // ohne Lage bzw. ohne „an“) über tools/cad_export.cjs: dieselben Eingaben wie sanitize() im Rechner (ui-base.js mit Stummeln für die Seite)
+  { const vm = require('vm'), os = require('os'), { execFileSync } = require('child_process'), SRC = path.join(__dirname, '..', 'src'), nop = () => null;
+    const ctx = { console, TextDecoder, TextEncoder, WebAssembly, setTimeout, clearTimeout, document: { addEventListener: nop, querySelector: nop, querySelectorAll: () => [], getElementById: nop }, window: { addEventListener: nop }, location: { hash: '' }, localStorage: { getItem: nop, setItem: nop } };
+    vm.createContext(ctx); vm.runInContext([...JSON.parse(rdC('tools/modules.json')).model, 'ui-base.js'].map(f => fs.readFileSync(path.join(SRC, f), 'utf8')).join('\n;\n') + '\n;if (typeof sanitizeDc === "undefined") var sanitizeDc = () => null;\nthis.__s = sanitize; this.__af = setAirfoils;', ctx);
+    ctx.__af(JSON.parse(rdC('data/airfoils.json')));
+    const p = { ...P0 }; for (const k of ['fusType', 'landGear', 'skidH', 'etaBus', 'pEscIdle', 'solarMode']) delete p[k];
+    Object.assign(p, { motorPos: 'tail', nBooms: 2, mGear: 0.12, span: '5.2', vmax: 'x', battInWing: 0, density: 50, airfoil: 'unbekannt' });
+    const cs = comps().map(c => { const o = { ...c }; if (o.id === 'pitot') { delete o.x; delete o.y; delete o.z; } if (o.id === 'rgb') o.m = '70'; if (o.id === 'ir') delete o.on; return o; });
+    const doc = { v: 6, params: p, comps: cs }, s = JSON.parse(JSON.stringify(ctx.__s(doc))), inp = typeof U.docInputs === 'function' ? U.docInputs(doc) : {};
+    t('N28 alte Datei im Rechner: Doppelträger mit Leitwerksmotor, Kufe 5 cm, Zahlen und Profil bereinigt, Fahrtmesser in der Nase', s.params.fusType === 'twin' && s.params.motorPos === 'fin' && s.params.landGear === 'skid' && s.params.skidH === 0.05 && s.params.span === 5.2 && s.params.vmax === P0.vmax
+      && s.params.battInWing === false && s.params.density === '50' && s.params.airfoil === P0.airfoil && s.comps.find(c => c.id === 'pitot').x === 0.05 && s.comps.find(c => c.id === 'rgb').m === 70 && s.comps.find(c => c.id === 'ir').on === true
+      && JSON.stringify(inp.params) === JSON.stringify(s.params) && JSON.stringify(inp.comps) === JSON.stringify(s.comps));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'uav-cad-')), fIn = path.join(dir, 'alt.uav.json'), fOut = path.join(dir, 'alt.cad.json');
+    let cli = null, err = '';
+    try { fs.writeFileSync(fIn, JSON.stringify({ format: 'waldbrand-uav-modell', name: 'alt', doc })); execFileSync(process.execPath, [path.join(__dirname, '..', 'tools', 'cad_export.cjs'), fIn, fOut], { stdio: 'pipe' }); cli = JSON.parse(fs.readFileSync(fOut, 'utf8')); }
+    catch (e) { err = e.message; } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+    const ref = JSON.parse(JSON.stringify(U.cadExport(U.buildCase(s.params, s.comps), { name: 'alt', date: 'x' }))); delete ref.meta; if (cli) delete cli.meta;
+    t('N28 alte Datei über cad_export.cjs: CAD-JSON wie im Rechner (vorher Gondel, Zugmotor, 8 cm Kufe, Masse NaN)', !!cli && JSON.stringify(cli) === JSON.stringify(ref) && cli.fuselage.type === 'twin' && cli.landing.height === 50,
+      err || (cli && `${cli.fuselage.type} ${cli.propulsion.position} ${cli.mass.total} g, Rechner ${ref.mass.total} g`)); }
+  // V3, V6: Herkunft von datcom.wasm für Außenstehende (Prüfsumme der mitgelieferten Datei, alle Beispielfälle, Bauwerkzeuge nicht im
+  // Repository, rdfmt.c-Änderung wörtlich); Kopien aus dem Projektordner und Verweise auf Skripte dort sind gekennzeichnet
+  { const lic = rdC('data/LICENSE-DATCOM.txt'), sha = require('crypto').createHash('sha256').update(fs.readFileSync(path.join(__dirname, '..', 'data', 'datcom.wasm'))).digest('hex');
+    const nEx = fs.readdirSync(path.join(__dirname, 'fixtures', 'datcom')).filter(f => /^ex\d+\.inp$/.test(f)).length;
+    t('V3/V6 LICENSE-DATCOM.txt: sha256 von datcom.wasm, alle Beispielfälle, Bauwerkzeuge nicht im Repository, rdfmt.c-Änderung', lic.includes('sha256 ' + sha) && lic.includes(`alle ${nEx} Beispielfälle (1 bis ${nEx})`) && !/2 bis 8/.test(lic)
+      && lic.includes('Die Bauwerkzeuge liegen nicht im Repository') && lic.includes('\n+\t\t\tx = sp > s ? -__builtin_inf() : __builtin_inf();\n'), sha);
+    const marked = z => /nicht (in diesem|im) Repository|nicht im Rechner-Repository|nicht veröffentlicht|außerhalb dieses Repositorys/.test(z);
+    const refs = [...['src/ground.js', 'src/cad.js', 'tools/build.mjs'].flatMap(f => rdC(f).split('\n')), U.FORMULA_BY_ID['bau-zone'].v].filter(z => /werkzeuge\/|skripte\/|klappblatt_p1|bauen\.cjs/.test(z));
+    t('V6 Verweise auf Skripte im Projektordner gekennzeichnet, Kopfzeilen von step.js und datcom_wasi.js', refs.length >= 3 && refs.every(marked) && /außerhalb dieses Repositorys/.test(rdC('tools/build.mjs'))
+      && ['src/step.js', 'src/datcom_wasi.js'].every(f => /nicht im Rechner-Repository[\s\S]*LICENSE-DATCOM\.txt/.test(rdC(f).split('\n').slice(0, 6).join('\n')))); }
+  // V7: keine lokalen Pfade mit Benutzernamen in den Dateien des (öffentlichen) Repositorys; Platzhalter wie %USERPROFILE% sind erlaubt
+  { const root = path.join(__dirname, '..', '..'), skip = new Set(['node_modules', '.git', '.wrangler', 'dist', 'public', 'ext', 'out', '__pycache__']), hits = [];
+    const walk = d => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (skip.has(e.name) || e.name.startsWith('_model')) continue; if (e.isDirectory()) walk(p);
+      else if (/\.(c?js|mjs|md|jsonc?|ya?ml|html|css|txt|sql|py|inp|out)$/.test(e.name) || e.name === '.gitignore') for (const m of fs.readFileSync(p, 'latin1').matchAll(/[A-Za-z]:[\\/]{1,2}Users[\\/]{1,2}(?![%<$])[^\\/\s'"`]+|(?<![\w.:/-])\/(?:home|Users)\/(?![<$])[A-Za-z][\w.-]*\//g)) hits.push(`${path.relative(root, p)}: ${m[0]}`); } };
+    walk(root);
+    t('V7 keine lokalen Pfade mit Benutzernamen im Repository', hits.length === 0, hits.slice(0, 3).join('; ')); }
 }
 // Schlussprüfung Gruppe O: gespeichertes DATCOM-Ergebnis (Prüfung beim Laden aus Speicher, Datei und Team, Zustand, Schlüssel
 // der zwischengespeicherten Ansichten, Fingerabdruck beim Start der Rechnung), Vorrang in Studien, Reiseflug-c_A und Schubbeiwert
@@ -1188,7 +1266,8 @@ const t0 = Date.now();
 // Seitenleitwerke (S3), Teile neben der Mittelebene (S4), Rumpfachse (S5), Meldungen des STEP-Lesers (S6), Rollen beim
 // Ausmessen (S7), Abmessungen der Teile (S8), Hinweistexte (S9/D11, S10). Ohne CAD-Dateien des Nutzers: künstliche
 // Messergebnisse („ext“ wie aus dcmStepGeometrie), Punktwolken und eine kleine STEP-Datei (Halbkugel); die Prüfung an den
-// CATIA-Modellen v1–v4 macht werkzeuge/datcom/step_pruefen.cjs im Projektordner.
+// CATIA-Modellen v1–v4 macht step_pruefen.cjs im Projektordner (werkzeuge/datcom/, nicht in diesem Repository; die Modelle sind
+// nicht öffentlich).
 {
   const t = (name, cond, info) => { if (!cond) bad++; console.log(`${cond ? 'ok    ' : 'FEHLER'} CATIA-Weg: ${name}${!cond && info ? ' – ' + info : ''}`); };
   const P = { ...U.DEFAULT_PARAMS }, comps = U.DEFAULT_COMPS.map(c => ({ ...c })), C0 = U.buildCase(P, comps), R = U.dcmGeoRechner(C0);
