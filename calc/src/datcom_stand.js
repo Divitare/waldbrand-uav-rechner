@@ -123,8 +123,13 @@ const DCM_FP_ALLE = [...new Set([...DCM_FP_FLUG, ...DCM_FP_LW, ...DCM_FP_FL])];
 // der Fingerabdruck für alle Varianten, buildCase prüft ihn trotzdem). Sonst rechnen alle Varianten mit den Formeln – auch
 // die aktuelle Wahl, damit alle Unterschiede auf demselben Rechenweg entstehen; im CATIA-Modus ebenso, obwohl dessen
 // Fingerabdruck die Flügelmaße nicht enthält (das Ergebnis gehört zum Flügel aus CATIA, nicht zu einem geänderten).
+// Ergebnisse mit ebenen Modulen (Modulbelag im Fingerabdruck, dcmFingerabdruck): auch der Modulbelag zählt dazu, z. B. rechnet die Studie
+// Zellfläche (solarMode 'area': ohne Facetten) dann mit den Formeln; frühere Ergebnisse ohne ihn wie bisher (Schlussprüfung 2, V1).
 // Ohne Liste der Größen: kein Vorrang.
-function dcmVorrangFuer(ov, keys) { return ov && Array.isArray(keys) && !keys.some(k => DCM_FP_ALLE.includes(k)) ? ov : null; }
+function dcmVorrangFuer(ov, keys) {
+  const rel = ov && /(^|;)solarMode=/.test(ov.fp || '') ? [...DCM_FP_ALLE, ...DCM_FP_MODULE] : DCM_FP_ALLE;
+  return ov && Array.isArray(keys) && !keys.some(k => rel.includes(k)) ? ov : null;
+}
 
 // Auftriebsbeiwert des Reiseflugs im Bezug der DATCOM-Rechnung (Fläche S_D = geo.ref.S): Bei diesem C_L liest der Rechner
 // DATCOMs Beiwerte ab (aReise in dcmAuswerten). Bei CATIA-Geometrie weicht S_D von der Fläche des Rechners ab; mit der

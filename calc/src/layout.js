@@ -237,7 +237,7 @@ const landItemAt = (g, P) => (P.landGear === 'skid' ? [g.xSkid, g.zLow + 0.02] :
    das Integral ∫d²dx gebildet, damit auch die Seglerröhre richtig eingeht). */
 function neutralPoint(C, g, opt) {
   const P = C.P, pf = C.pf, tg = C.tail, ll = C.ll, aw = ll.CLa;
-  const ReT = P.v * tg.ch / C.nu, a2t = clamp(foilMeta(C.tfoil, 'free', ReT).slope, 5.0, 6.8);
+  const ReT = P.v * tg.ch / C.nu, a2t = foilSlope(foilMeta(C.tfoil, 'free', ReT), 'tail');
   const at = Math.PI * tg.arH / (1 + Math.sqrt(1 + (Math.PI * tg.arH / a2t) ** 2));
   const lam = pf.ct / pf.cr, A = pf.AR, KA = 1 / A - 1 / (1 + A ** 1.7), KL = (10 - 3 * lam) / 7, KH = (1 - Math.abs((g.zH - g.zw) / pf.b)) / Math.cbrt(2 * tg.lt / pf.b);
   const dedaF = clamp(4.44 * Math.pow(KA * KL * KH * Math.sqrt(Math.cos(pf.sweep * DEG)), 1.19), 0, 0.9);

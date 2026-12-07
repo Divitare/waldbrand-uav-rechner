@@ -2,7 +2,7 @@
    Digital DATCOM im Rechner: Geometrie → Eingabedateien → Rechenläufe → Kennwerte → Vorrang vor den Formeln
    - Geometrie wahlweise aus dem Rechner (Eingaben) oder aus dem CATIA-Modell (STEP, step.js); fehlende Teile
      (z. B. Leitwerk) kommen aus dem Rechner. Jede Größe trägt ihre Quelle: c CATIA, r Rechner-Geometrie,
-     i Eingabe, f Rechner-Formel, a Annahme, d Digital DATCOM.
+     i Eingabe, f Rechner-Formel, a Annahme, d Digital DATCOM, p Profilpolare des Rechners.
    - DATCOM rechnet das ganze Flugzeug (Rumpf, Flügel, Leitwerke, Abwind, Dämpfung) nur mit geradem Trapezflügel
      (AFFDL-TR-79-3032 Tab. 2, datcom.f M10O12). Der Flügel geht deshalb als flächen-, spannweiten- und MAC-gleiches
      Trapez ein (Lauf „voll“). DATCOMs eigene Methode für Knickflügel (TYPE 3) ist für stark gepfeilte Knickflügel gemacht
@@ -15,8 +15,10 @@
      Leitwerksträger als ein Körper liegt weit außerhalb. Der Rumpfanteil kommt deshalb aus dem Lauf „gondel“ (Flügel und
      Gondel ohne Träger).
    - Unter Re ≈ 2,7·10⁵ ist DATCOMs Profilmodul außerhalb seines Bereichs (Re wird festgehalten, Warnung in
-     datcom.out); Profilauftriebsanstieg und c_a,max kommen deshalb aus den Polaren des Rechners (Eingabe),
-     der Lauf „voll_rein“ zeigt DATCOM mit eigenem Profilmodul zum Vergleich.
+     datcom.out); Profilauftriebsanstieg und c_a,max kommen deshalb aus den Polaren des Rechners (Quelle p), bei der
+     Reynoldszahl der Flächen, die an DATCOM gehen (im CATIA-Weg der gemessenen). Zum Vergleich rechnen „voll_rein“
+     (DATCOMs eigenes Profilmodul) und „antrieb“ (mit Propeller); sie gehen nicht in die Rechnung ein, ihren Unterschied
+     zu „voll“ zeigt die Ansicht DATCOM unter dem Vergleich mit dem Rechner.
    - Widerstand und c_A,max: laut Handbuch nicht für Flugleistungen gedacht bzw. Reynoldsbereich ab 3·10⁶ –
      nur Vergleich, Vorrang wählbar. Seitenruder: keine DATCOM-Methode.
    - Jeder Lauf rechnet genau eine Machzahl (Prüfung 06.12.2026): mit mehreren Machzahlen in einem Fall hängen
@@ -47,10 +49,12 @@ function dcmNullauftrieb(pr) {
 //   für C_lp (CLACLO) wirklich am Nullauftriebswinkel; sonst setzt es eine geschätzte Nullstelle vor die Tabelle.
 //   α₁ ≤ α₀,Flügel − 3° mit α₀,Flügel = α₀,Profil − Einstellwinkel − 0,4·Verwindung (α₀,Profil: dcmNullauftrieb).
 // - letzter Winkel: hinter dem Abriss, aber bevor DATCOMs Flügel-C_A danach wieder unter null fällt (sonst verlängert TBFUNX
-//   die Nullstellensuche über die letzten Punkte und findet den Winkel dort). Abriss bei α₀,Flügel + c_a,max/c_lα + 1,5…3°;
-//   üblich ist C_A,Flügel bei α₀ + 19° noch über 0,4, stark gewölbte Profile (S1223, S1210: c_a,max/c_lα ≈ 9°) fallen schon
-//   ab α₀ + 15° in den Abtrieb (Prüfung an den 34 Profilen der Datenbank): α_N = α₀,Flügel + min(19°, c_a,max/c_lα + 5°),
-//   mit c_a,max und c_lα (je Grad) aus den Polaren wie in der DATCOM-Eingabe; mindestens 2° (Reiseflug des Rechners bei 0°).
+//   die Nullstellensuche über die letzten Punkte und findet den Winkel dort). Abriss bei α₀,Flügel + c_a,max/c_lα + 1,5…3°:
+//   α_N = α₀,Flügel + min(19°, c_a,max/c_lα + 5°), mit c_a,max und c_lα (je Grad) aus den Polaren wie in der DATCOM-Eingabe
+//   (c_lα begrenzt wie in den Formeln, foilSlope); mindestens 2° (Reiseflug des Rechners bei 0°). Prüfung an den 34 Profilen der
+//   Datenbank, Grundriss Rechteck-Trapez und Trapez (Schlussprüfung 2): Flügel allein am Tabellenende überall mit C_A 0,59…1,88;
+//   bei S1223, S1210, E423 und HT 14 endet die Tabelle vor DATCOMs C_A,max (dann gilt für c_A,max die Formel). Früher fielen
+//   S1223 und S1210 schon ab α₀ + 15° in den Abtrieb – das kam vom ungeklemmten c_lα der Polare (14,4 bzw. 12,0/rad, DK1).
 // - um den Reiseflug (beim Rechner Rumpf in Flugrichtung, α = 0) Schritte von 1° zwischen −4° und 4°.
 // - am Abriss Schritte von 1° (ganze Grad von α_A + 1° bis α_A + 4°, α_A = α₀,Flügel + c_a,max/c_lα): DATCOMs C_A,max des
 //   Komplettflugzeugs liegt bei α_A + 2…3° (Prüfung 07.12.2026 an den 34 Profilen der Datenbank, Grundriss Rechteck-Trapez und
@@ -173,8 +177,9 @@ function dcmGeoRechner(C) {
   // derselben Höhe liegt wie bei einer Flosse (sonst wachsen die Hebel für C_lβ und C_lr; DATCOM-C_lβ dann wie Flügel-Rumpf-Höhen-
   // leitwerk + 2 × Anteil einer Flosse). Mit doppelter Tiefe bei gleicher Höhe hätte es die halbe Streckung und zu wenig
   // Auftriebsanstieg (C_nβ 43 % zu klein, Schlussprüfung 06.12.2026)
+  // zFuss, sFlosse: Fuß und Höhe einer echten Flosse (Lauf „seite“, Endscheibenwirkung des Höhenleitwerks; nicht der abgesenkte Ersatzfuß)
   const kS = Math.sqrt(tg.nFin), cR = kS * tg.cvR, lamS = tg.cvT / tg.cvR, zMacS = tg.bv * (1 + 2 * lamS) / (3 * (1 + lamS));
-  const slw = { q: 'r', cr: cR, ct: kS * tg.cvT, s: kS * tg.bv, se: kS * tg.bv, pfeilVK: Math.atan(g.vSw) * DCM_RAD, xLE0: g.xvTE - cR, zLE0: g.zV0 + (1 - kS) * zMacS, n: tg.nFin, profil: dcmProfil(C.tfoil), naca: dcmNaca(C.tfoil) };
+  const slw = { q: 'r', cr: cR, ct: kS * tg.cvT, s: kS * tg.bv, se: kS * tg.bv, pfeilVK: Math.atan(g.vSw) * DCM_RAD, xLE0: g.xvTE - cR, zLE0: g.zV0 + (1 - kS) * zMacS, zFuss: g.zV0, sFlosse: tg.bv, n: tg.nFin, profil: dcmProfil(C.tfoil), naca: dcmNaca(C.tfoil) };
   // Ruder (gleiche Begrenzungen wie controls.js)
   const Ee = clamp(P.elevCf, 0.1, 1), e0 = clamp(P.ailEta0, 0.1, 0.95), e1 = clamp(P.ailEta1, e0 + 0.02, 1), Ea = clamp(P.ailCf, 0.05, 0.6);
   const tH = hlw.profil.dick(1 - Ee) * tg.ch;
@@ -189,16 +194,8 @@ function dcmGeoRechner(C) {
     const pg = propGeometry(P), q = 0.5 * C.rho * P.v * P.v;
     propeller = { q: 'r', x: g.xProp, z: g.zP, r: pg.R, blaetter: pg.B, beta75: pg.beta(0.75) * RAD, bw3: pg.c(0.3), bw6: pg.c(0.6), bw9: pg.c(0.9), ct: C.lvl.Dtot / (q * pf.S) };
   }
-  // Profilwerte aus den Polaren des Rechners (je Machzahl): Auftriebsanstieg je Grad und c_a,max
-  const sekt = (f, mode, c) => fl.v.map(v => foilMeta(f, mode, v * c / C.nu));
-  // C.foil: mit ebenen Modulen das Facettenprofil; Seitenleitwerk mit der Tiefe einer echten Flosse (≈ MAC 0,81·c_W)
-  const sw = sekt(C.foil, C.mode, pf.mac), sh = sekt(C.tfoil, 'free', tg.ch), sv = sekt(C.tfoil, 'free', 0.81 * tg.cvR);
-  const sektion = {
-    q: 'p',
-    w: { clalpa: sw.map(m => m.slope * DEG), clmax: sw.map(m => m.clmax), cmo: sw[fl.iReise].cm, a0: sw[fl.iReise].a0 },
-    h: { clalpa: sh.map(m => m.slope * DEG), clmax: sh.map(m => m.clmax) },
-    v: { clalpa: sv.map(m => m.slope * DEG) }
-  };
+  // Profilwerte bei den Tiefen des Rechners: Flügel MAC, Höhenleitwerk (Rechteck) seine Tiefe, Seitenleitwerk eine echte Flosse (≈ MAC 0,81·c_W)
+  const sektion = dcmSektion(C, fl, pf.mac, tg.ch, 0.81 * tg.cvR);
   return {
     v: 1, modus: 'rechner', flug: fl, ref: { S: pf.S, cbar: pf.mac, b: pf.b }, cg: { x: C.bal.xcg, z: C.bal.zcg, q: 'f' },
     fluegel, rumpf, hlw, slw, hoehenruder, querruder, propeller, sektion,
@@ -212,6 +209,22 @@ function dcmGeoRechner(C) {
       ...(fl.machAngehoben ? [`Machzahl für DATCOM auf mindestens ${String(DCM_MACH_MIN).replace('.', ',')} angehoben (darunter kann DATCOM hängen bleiben); die Reynoldszahl bleibt die echte, der Unterschied in den Beiwerten liegt unter 1 %.`] : []),
       'Flügel als Mitteldecker in den Längsbeiwerten (DATCOM-Annahme); die Lage geht nur in Seitenbeiwerte und Abwind ein.'
     ]
+  };
+}
+// Profilwerte aus den Polaren des Rechners (je Machzahl der Läufe, fl = dcmFlug) bei der Reynoldszahl der Flächen, die an DATCOM gehen:
+// cW, cH, cV mittlere Tiefen (MAC) von Flügel, Höhenleitwerk und einer echten Flosse. Rechner-Weg mit den Tiefen des Rechners, CATIA-Weg
+// mit den gemessenen (früher auch dort die des Rechners: Das Ergebnis hing über die Reynoldszahl an Flügelmaßen, die der Fingerabdruck
+// im CATIA-Modus nicht enthält; Schlussprüfung 2, N25). C.foil: mit ebenen Modulen das Facettenprofil. Auftriebsanstieg je Grad mit
+// denselben Grenzen wie in den Formeln (foilSlope: Flügel 5,2…7,0, Leitwerke 5,0…6,8 je rad); ungeklemmt bekam DATCOM z. B. für S1223
+// 14,4/rad: C_Lα ×1,8, Neutralpunkt 14 % MAC zu weit vorn, α-Tabelle zu kurz (Schlussprüfung 2, DK1)
+function dcmSektion(C, fl, cW, cH, cV) {
+  const sekt = (f, mode, c) => fl.v.map(v => foilMeta(f, mode, v * c / C.nu));
+  const sw = sekt(C.foil, C.mode, cW), sh = sekt(C.tfoil, 'free', cH), sv = sekt(C.tfoil, 'free', cV);
+  return {
+    q: 'p',
+    w: { clalpa: sw.map(m => foilSlope(m, 'wing') * DEG), clmax: sw.map(m => m.clmax), cmo: sw[fl.iReise].cm, a0: sw[fl.iReise].a0 },
+    h: { clalpa: sh.map(m => foilSlope(m, 'tail') * DEG), clmax: sh.map(m => m.clmax) },
+    v: { clalpa: sv.map(m => foilSlope(m, 'tail') * DEG) }
   };
 }
 // NACA-Bezeichnung für die DATCOM-Steuerkarte (nur vierstellige Profile der Datenbank)
@@ -395,7 +408,11 @@ function dcmGeoStep(ext, C) {
   // Flügel
   const pn = dcmAbschnitteGlaetten(w.panels, w.b / 2), brk = pn.slice(0, -1).map(p => p.sOut), knick = pn.length === 2;
   const sumA = pn.reduce((a, p) => a + (p.flaeche || 0), 0) || 1;
-  const tanT4 = pn.length ? pn.reduce((a, p) => a + (p.flaeche || 0) * Math.tan(p.pfeilT4 * DEG), 0) / sumA : 0;
+  // t/4-Pfeilung, flächengewichtet; unter 0,05° (2,4 mm Versatz an der Spitze von 2,75 m) ist sie Messrauschen eines geraden Flügels
+  // (v3 −0,006°, v4 −0,001°; v1, v2 +0,0005°) und zählt als 0: DATCOM rechnet C_lr nur für Λ_t/4 ≥ 0 (datcom.f CLRDER, schon ab −0,001° NDM),
+  // C_lr kam dann ohne Hinweis aus der Formel (Schlussprüfung 2, SC2/N18). Echte Vorwärtspfeilung bleibt (Hinweis in dcmAuswerten)
+  const tanT4m = pn.length ? pn.reduce((a, p) => a + (p.flaeche || 0) * Math.tan(p.pfeilT4 * DEG), 0) / sumA : 0;
+  const tanT4 = Math.abs(tanT4m) < Math.tan(0.05 * DEG) ? 0 : tanT4m;
   const vMittel = pn.length ? pn.reduce((a, p) => a + (p.flaeche || 0) * p.vform, 0) / sumA : 0;
   const prof = (w.profile || []).filter(p => p.xc && p.xc.length > 5).sort((a, b) => Math.abs(a.s - w.sMac) - Math.abs(b.s - w.sMac))[0];
   let profil = R.fluegel.profil;
@@ -444,6 +461,24 @@ function dcmGeoStep(ext, C) {
     rumpf = { ...R.rumpf, x: R.rumpf.x.map(v => v + dx - o.x), ZU: R.rumpf.ZU && R.rumpf.ZU.map(v => v + dz - o.z), ZL: R.rumpf.ZL && R.rumpf.ZL.map(v => v + dz - o.z) };
     hin.push('Kein Rumpf in der STEP-Datei erkannt: Rumpf aus dem Rechner, an die Lage des CATIA-Flügels geschoben.');
   }
+  // Freiliegende Halbspannweite passend zum Rumpf, der an DATCOM geht: DATCOM nimmt SSPN − SSPNE als halbe Rumpfbreite am Flügel; mit
+  // SSPNE = SSPN wird C_Yβ von Flügel und Rumpf unendlich und jeder Lauf NaN (Schlussprüfung 2, SC1: 0 von 11 Läufen). Gemessen ist
+  // s_e = b/2, wenn der Flügel keinen Rumpf berührt (kein Rumpf in der STEP-Datei, Rumpf auf „nicht für DATCOM“). Dann ohne CATIA-Rumpf
+  // wie im Rechner-Weg b/2 − d_F/2, mit CATIA-Rumpf b/2 − dessen größte halbe Breite unter der Wurzeltiefe; ein kleineres gemessenes s_e bleibt
+  {
+    let rW = R.fluegel.b / 2 - R.fluegel.sse, wo = 'halber Rumpfdurchmesser des Rechners, wie im Rechner-Weg';
+    if (ru) {
+      // halbe Breite an Vorder- und Hinterkante der Wurzel (innerhalb des Rumpfes, nicht verlängert) und an den Stationen dazwischen
+      const pts = rumpf.x.map((x, i) => ({ x, y: rumpf.R[i] })), x0 = fluegel.xLE0, x1 = fluegel.xLE0 + w.cr, imRumpf = x => clamp(x, rumpf.x[0], rumpf.x[rumpf.x.length - 1]);
+      const r = Math.max(dcmInterp(pts, imRumpf(x0)), dcmInterp(pts, imRumpf(x1)), ...pts.filter(p => p.x > x0 && p.x < x1).map(p => p.y));
+      if (fin(r) && r > 1e-3) { rW = r; wo = 'größte halbe Breite des CATIA-Rumpfes unter der Flügelwurzel'; }
+    }
+    if ((!ru || fluegel.sse > w.b / 2 - 1e-3) && fin(rW) && rW > 0 && w.b / 2 - rW < fluegel.sse) {
+      const s0 = fluegel.sse;
+      fluegel.sse = w.b / 2 - rW;
+      hin.push(`Flügel: freiliegende Halbspannweite ${s0 > w.b / 2 - 1e-3 ? 'gleich der halben Spannweite (kein Anschluss an den Rumpf gemessen)' : `gemessen ${dcmTxtZahl(s0 * 1000, 0)} mm, der Rumpf kommt aber aus dem Rechner`}. DATCOM nimmt SSPN − SSPNE als halbe Rumpfbreite am Flügel (bei SSPNE = SSPN wird C_Yβ unendlich): gerechnet mit SSPNE = ${dcmTxtZahl(fluegel.sse * 1000, 0)} mm (${wo}: ${dcmTxtZahl(rW * 1000, 0)} mm).`);
+    }
+  }
   if (seitl.length) hin.push(`Rumpf: Teile neben der Mittelebene (y ≈ ${seitl.map(s => dcmTxtZahl(s.y * 1000, 0)).join(', ')} mm, x = ${dcmTxtZahl(Math.min(...seitl.map(s => s.x0)) * 1000, 0)} bis ${dcmTxtZahl(Math.max(...seitl.map(s => s.x1)) * 1000, 0)} mm, z. B. Träger eines Doppelträgers) nicht als Rumpf: DATCOM kennt nur einen Rumpf; gerechnet wird der Körper um die Mittelebene, beim Doppelträger wie im Rechner-Weg nur die Gondel.`);
   // Leitwerke
   const hS = ext.hlw, vS = ext.slw, mitC = c => (c ? 'aus der STEP-Datei' : 'aus dem Rechner (an die Lage des CATIA-Flügels geschoben)');
@@ -455,8 +490,9 @@ function dcmGeoStep(ext, C) {
   // Höhe je ·√n), gleicher Vorderkantenpfeilung und fester Endleiste der Wurzel; die Wurzel liegt um (√n − 1)·z_MAC tiefer, so
   // dass die mittlere Tiefe (MAC) in derselben Höhe liegt wie bei der gemessenen Flosse (sonst wüchsen die Hebel für C_lβ, C_lr)
   const nV = vS && vS.anzahl > 1 ? vS.anzahl : 1;
-  let slw = vS ? { q: 'c', cr: vG.cr, ct: vG.ct, s: vS.s, se: vS.s, pfeilVK: vG.pfeilVK, xLE0: X(vS.xLE0), zLE0: Z(vS.zLE0), n: 1, profil: R.slw.profil, naca: R.slw.naca }
-    : { ...R.slw, xLE0: R.slw.xLE0 + dx - o.x, zLE0: R.slw.zLE0 + dz - o.z };
+  // zFuss, sFlosse: Fuß und Höhe der gemessenen Flosse bzw. der echten Flosse des Rechners (Lauf „seite“, dcmLaeufe)
+  let slw = vS ? { q: 'c', cr: vG.cr, ct: vG.ct, s: vS.s, se: vS.s, pfeilVK: vG.pfeilVK, xLE0: X(vS.xLE0), zLE0: Z(vS.zLE0), zFuss: Z(vS.zLE0), sFlosse: vS.s, n: 1, profil: R.slw.profil, naca: R.slw.naca }
+    : { ...R.slw, xLE0: R.slw.xLE0 + dx - o.x, zLE0: R.slw.zLE0 + dz - o.z, zFuss: R.slw.zFuss + dz - o.z };
   if (nV > 1) {
     const kV = Math.sqrt(nV), lamV = vG.cr > 0 ? vG.ct / vG.cr : 1, zMacV = vS.s * (1 + 2 * lamV) / (3 * (1 + lamV));
     slw = { ...slw, cr: kV * vG.cr, ct: kV * vG.ct, s: kV * vS.s, se: kV * vS.s, xLE0: X(vS.xLE0) + vG.cr - kV * vG.cr, zLE0: Z(vS.zLE0) + (1 - kV) * zMacV, n: nV };
@@ -486,10 +522,18 @@ function dcmGeoStep(ext, C) {
   const stpH = [...(w.hinweise || []).map(t => 'Flügel: ' + t), ...((hS && hS.hinweise) || []).map(t => 'Höhenleitwerk: ' + t), ...((vS && vS.hinweise) || []).map(t => 'Seitenleitwerk: ' + t)];
   const kurz = t => t.replace(/: (rechts|links): /, ': ').replace(/bei s = (\d+) mm(?:, \d+ mm)*, (\d+) mm$/, 'zwischen s = $1 und $2 mm');
   for (const t of [...new Set(stpH.map(kurz))].slice(0, 6)) hin.push('STEP-Leser, ' + t);
+  // Profilwerte bei der Reynoldszahl der gemessenen Flächen (MAC des CATIA-Flügels, des Höhenleitwerks und einer Flosse aus der STEP-Datei);
+  // was aus dem Rechner kommt, mit dessen Tiefen (dcmSektion, N25)
+  const mac = (x, c) => (x && fin(x.mac) && x.mac > 0 ? x.mac : c);
+  const sektion = dcmSektion(C, R.flug, w.mac, hS ? mac(hS, (hlw.cr + hlw.ct) / 2) : C.tail.ch, vS ? mac(vS, (vG.cr + vG.ct) / 2) : 0.81 * C.tail.cvR);
+  // Hinweise des Rechner-Wegs zu Teilen, die von dort kommen: Mitteldecker und Machzahl immer; Ersatz-Seitenleitwerk mehrerer Flossen,
+  // wenn das Seitenleitwerk aus dem Rechner kommt; Rumpf und Träger als ein Körper bzw. Doppelträger, wenn der Rumpf aus dem Rechner kommt
+  // (früher fehlten sie im CATIA-Weg, gerechnet wurde trotzdem so; Schlussprüfung 2, DK5/SC3/N7)
+  const vomRechner = t => /Mitteldecker|Machzahl für DATCOM/.test(t) || (!vS && /Seitenleitwerke: DATCOM rechnet ein Ersatz-Seitenleitwerk/.test(t)) || (!ru && /^Rumpf und Träger als ein Körper|^Doppelträger:/.test(t));
   return {
     v: 1, modus: 'catia', flug: R.flug, ref: { S: w.S, cbar: w.mac, b: w.b }, cg: { x: X(w.xMac + (C.bal.xcg - g.xmac)), z: Z(C.bal.zcg + dz), q: 'f' },
-    fluegel, rumpf, hlw, slw, hoehenruder, querruder, propeller, sektion: R.sektion, ursprung: o, versatz: { dx, dz },
-    hinweise: [...hin, ...R.hinweise.filter(t => /Mitteldecker|Machzahl für DATCOM/.test(t))]
+    fluegel, rumpf, hlw, slw, hoehenruder, querruder, propeller, sektion, ursprung: o, versatz: { dx, dz },
+    hinweise: [...hin, ...R.hinweise.filter(vomRechner)]
   };
 }
 
@@ -575,12 +619,16 @@ function dcmLaeufe(G) {
   G.flug.v.forEach((v, i) => {
     if (i !== iR) add('voll_v' + i, `Komplettflugzeug bei ${vTxt(i)}`, 'Polare (Auftrieb, Widerstand, Nickmoment über α) bei einer weiteren Geschwindigkeit – für die Diagramme und den wählbaren Widerstandsvorrang', [dcmFall(G, 'WALDBRAND-UAV KOMPLETT V' + (i + 1), { alpha, trapez: true, leitwerk: true, sektion: true, nur: i })], i);
   });
-  add('voll_rein', 'Komplettflugzeug, DATCOM-Profilmodul', 'wie „voll“, aber Profilbeiwerte rechnet DATCOM selbst aus den Koordinaten (unter Re 2,7·10⁵ außerhalb seines Bereichs)', [dcmFall(G, 'WALDBRAND-UAV KOMPLETT PROFILMODUL', { alpha, trapez: true, leitwerk: true, sektion: false, nur: iR, karten: ['DAMP'] })], iR);
+  // Vergleichsläufe „voll_rein“ und „antrieb“: gehen nicht in die Rechnung ein; ihren Unterschied zu „voll“ zeigt die Ansicht DATCOM
+  add('voll_rein', 'Komplettflugzeug, DATCOM-Profilmodul', 'nur zum Vergleich, geht nicht in die Rechnung ein: wie „voll“, aber die Profilbeiwerte rechnet DATCOM selbst aus den Koordinaten (unter Re 2,7·10⁵ außerhalb seines Bereichs, DATCOM rechnet dann mit 2,7·10⁵); Unterschied zu „voll“ unter dem Vergleich mit dem Rechner', [dcmFall(G, 'WALDBRAND-UAV KOMPLETT PROFILMODUL', { alpha, trapez: true, leitwerk: true, sektion: false, nur: iR, karten: ['DAMP'] })], iR);
   // Gondel ohne Leitwerksträger: nur für C_nβ und C_Yβ des Rumpfes; der dünne Träger bringt dort kaum etwas, mit ihm läge
   // l_B²/S_BS weit außerhalb von Bild 5.2.3.1-8 (quadratisch verlängert, C_nβ bei langem Träger sogar negativ) und x₀ für C_Yβ
   // auf dem Träger (Rumpfanteil fast null)
   const iG = dcmGondelEnde(G.rumpf);
   if (iG >= 0) add('gondel', 'Flügel und Gondel ohne Leitwerksträger', `Seitenbeiwerte des Rumpfes (C_nβ nach DATCOM-Bild 5.2.3.1-8, C_Yβ) mit der Gondel bis x = ${dcmTxtZahl(G.rumpf.x[iG] * 1000, 0)} mm (ersetzt den Rumpfanteil von „voll“, wo der Träger mitgerechnet ist)`, [dcmFall(G, 'WALDBRAND-UAV FLUEGEL-GONDEL OHNE TRAEGER', { alpha, trapez: true, leitwerk: false, sektion: true, nur: iR, rumpf: dcmRumpfBis(G.rumpf, iG) })], iR);
+  // Seitenleitwerk mit der Höhe des Höhenleitwerks über dem Flossenfuß (Endscheibenwirkung, dcmSeiteHoehe): nur Seitenbeiwerte daraus
+  const sh = dcmSeiteHoehe(G);
+  if (sh) add('seite', 'Seitenleitwerk mit Höhenleitwerk über dem Flossenfuß', `Seitenleitwerksanteil von C_Yβ, C_nβ, C_lβ, C_nr und C_lr: DATCOM misst die Höhe des Höhenleitwerks für dessen Endscheibenwirkung von der Rumpfachse aus (in „voll“ ${fin(sh.zVoll) ? `z_H/b_V = ${dcmTxtZahl(sh.zVoll, 2)}` : 'unter der Achse, ohne Endscheibenwirkung'}); hier vom Fuß der Flosse (z_H/b_V = ${dcmTxtZahl(sh.zEcht, 2)}). Abwind und Staudruck am Höhenleitwerk bleiben aus „voll“`, [dcmFall({ ...G, hlw: { ...G.hlw, zLE0: sh.zH, ih: 0 } }, 'WALDBRAND-UAV SEITENLEITWERK MIT HLW UEBER DEM FLOSSENFUSS', { alpha, trapez: true, leitwerk: true, sektion: true, nur: iR, karten: ['DAMP'] })], iR);
   if (G.hoehenruder && !G.hoehenruder.pendel) {
     const r = G.hoehenruder;
     add('hoehenruder', 'Höhenruder und Trimmung', 'Ruderwirkung, Gelenkmomente und Trimmausschlag im Reiseflug', [dcmFall(G, 'WALDBRAND-UAV HOEHENRUDER TRIMM', { alpha, trapez: true, leitwerk: true, sektion: true, nur: iR, karten: ['TRIM'], zusatz: [['SYMFLP', [['FTYPE', 1], ['NDELTA', r.deltas.length], ['DELTA', r.deltas], ['SPANFI', dcmR4(r.spanfi)], ['SPANFO', dcmR4(r.spanfo)], ['CHRDFI', dcmR4(r.chrdfi)], ['CHRDFO', dcmR4(r.chrdfo)], ['PHETE', dcmR4(r.phete)], ['PHETEP', dcmR4(r.phetep)], ['CB', dcmR4(r.cb)], ['TC', dcmR4(r.tc)], ['NTYPE', 1]]]] })], iR);
@@ -591,7 +639,7 @@ function dcmLaeufe(G) {
   }
   if (G.propeller) {
     const p = G.propeller;
-    add('antrieb', 'Propeller-Einfluss', 'Längsbeiwerte mit Propeller im Reiseflug (Schub = Widerstand)', [dcmFall(G, 'WALDBRAND-UAV MIT PROPELLER', { alpha, trapez: true, leitwerk: true, sektion: true, nur: iR, zusatz: [['PROPWR', [['AIETLP', 0], ['NENGSP', 1], ['THSTCP', dcmR4(p.ct)], ['PHALOC', dcmR4(p.x)], ['PHVLOC', dcmR4(p.z)], ['PRPRAD', dcmR4(p.r)], ['BWAPR3', dcmR4(p.bw3)], ['BWAPR6', dcmR4(p.bw6)], ['BWAPR9', dcmR4(p.bw9)], ['NOPBPE', p.blaetter], ['BAPR75', dcmR4(p.beta75)], ['YP', 0], ['CROT', false]]]] })], iR);
+    add('antrieb', 'Propeller-Einfluss', 'nur zum Vergleich, geht nicht in die Rechnung ein: Längsbeiwerte mit Propeller im Reiseflug (Schub = Widerstand); den Propeller-Einfluss rechnet der Rechner selbst dazu (Normalkraft, Strahl). Unterschied zu „voll“ unter dem Vergleich mit dem Rechner', [dcmFall(G, 'WALDBRAND-UAV MIT PROPELLER', { alpha, trapez: true, leitwerk: true, sektion: true, nur: iR, zusatz: [['PROPWR', [['AIETLP', 0], ['NENGSP', 1], ['THSTCP', dcmR4(p.ct)], ['PHALOC', dcmR4(p.x)], ['PHVLOC', dcmR4(p.z)], ['PRPRAD', dcmR4(p.r)], ['BWAPR3', dcmR4(p.bw3)], ['BWAPR6', dcmR4(p.bw6)], ['BWAPR9', dcmR4(p.bw9)], ['NOPBPE', p.blaetter], ['BAPR75', dcmR4(p.beta75)], ['YP', 0], ['CROT', false]]]] })], iR);
   }
   const aD = G.flug.alphaDaempfung;
   if (Array.isArray(aD) && aD.length) add('daempfung', 'Nickdämpfung im Reiseflug', `C_Lq, C_mq, C_Lα̇, C_mα̇ beim Reiseflug-α von „voll“ (${dcmTxtZahl(aD[0], 2)}°): DATCOM rechnet sie beim ersten Winkel der Tabelle; zweiter Durchgang nach „voll“`, [dcmFall(G, 'WALDBRAND-UAV DAEMPFUNG REISEFLUG', { alpha: aD, trapez: true, leitwerk: true, sektion: true, nur: iR, karten: ['DAMP'] })], iR);
@@ -641,6 +689,26 @@ function dcmRumpfBis(r, i) {
   const s = a => (Array.isArray(a) ? a.slice(0, i + 1) : a);
   return { ...r, x: s(r.x), S: s(r.S), P: s(r.P), R: s(r.R), ZU: s(r.ZU), ZL: s(r.ZL) };
 }
+// Endscheibenwirkung des Höhenleitwerks am Seitenleitwerk (datcom.f SUBLAT, Bild 5.3.1.1-22B mit z_H/b_V und x̄/c_V, dazu 22C):
+// DATCOM nimmt die Höhe des Höhenleitwerks ZH von z = 0 aus, wo bei ihm der gedachte Fuß des Seitenleitwerks auf der Rumpfachse
+// liegt, und misst dort auch die Flossentiefe c_V; ZV zieht es nur für den Hebel z_V ab. Unsere Flosse beginnt bei ZV auf dem hoch
+// liegenden Träger: Beim Kreuzleitwerk (Höhenleitwerk am Flossenfuß) sah DATCOM z_H/b_V ≈ 0,5 statt 0 und rechnete den Seitenleitwerks-
+// anteil von C_Yβ und C_nβ rund 17 % zu klein (Schlussprüfung 2, N5). ZH bestimmt in „voll“ aber auch Abwind und Staudruck am
+// Höhenleitwerk; der Lauf „seite“ nimmt deshalb nur für die Seitenbeiwerte die Höhe über dem Fuß der echten Flosse (zFuss; bei n_S
+// Flossen auf die Höhe des Ersatzleitwerks umgerechnet, damit z_H/b_V gleich bleibt). Ein Höhenleitwerk unter dem Flossenfuß zählt
+// wie am Fuß (das Bild beginnt dort). Einstellwinkel des Höhenleitwerks 0: DATCOM zieht sonst einen Anteil davon von ZH ab und lässt
+// bei ZH < 0 die Endscheibenwirkung ganz weg (Höhenleitwerk am Fuß mit positivem Einstellwinkel). Ergebnis null, wenn sich nichts
+// ändert (Flossenfuß auf der Rumpfachse; T-Leitwerk: z_H/b_V ≥ 1 in beiden Fällen), sonst { zH (für „seite“), zVoll, zEcht }.
+// DCM_SEITE_N: Beiwerte mit einem Seitenleitwerksanteil, die dcmAuswerten aus „seite“ übernimmt (C_Yp, C_lp, C_np gibt DATCOM ohne ihn aus)
+const DCM_SEITE_N = ['CYb', 'Cnb', 'Clb', 'Cnr', 'Clr'];
+function dcmSeiteHoehe(G) {
+  const v = G && G.slw, h = G && G.hlw;
+  if (!v || !h || !fin(h.zLE0) || !(v.s > 0)) return null;
+  const zF = fin(v.zFuss) ? v.zFuss : v.zLE0, sF = fin(v.sFlosse) && v.sFlosse > 0 ? v.sFlosse : v.s;
+  const zVoll = h.zLE0 >= 0 ? Math.min(1, h.zLE0 / v.s) : NaN, zEcht = Math.min(1, Math.max(0, h.zLE0 - zF) / sF);
+  if (fin(zVoll) && Math.abs(zVoll - zEcht) < 0.01) return null;
+  return { zH: zEcht * v.s, zVoll, zEcht };
+}
 // Schlankheit l_B²/S_BS eines Körpers wie in DATCOM (S_BS: Seitenfläche aus Ober- und Unterkante, sonst 2·R); Bild
 // 5.2.3.1-8 (K_N für C_nβ des Rumpfes) reicht von 2,5 bis 20
 function dcmSchlankheit(r) {
@@ -652,8 +720,11 @@ function dcmSchlankheit(r) {
 /* ---------- Ergebnisse auswerten ----------
    laeufe: [{key, titel, deck, out, ms, fehler}] → kompaktes Ergebnis für den Modellzustand (ohne Rohausgaben).
    v: 2 seit der Schlussprüfung vom 06.12.2026 (α-Tabelle je Entwurf, Läufe „gondel“ und „daempfung“, Ablesung beim
-   Reiseflug-α). Gespeicherte Ergebnisse mit v: 1 gelten unverändert weiter; die Ansicht DATCOM empfiehlt, neu zu rechnen. */
-const DCM_ERGEBNIS_V = 2;
+   Reiseflug-α); v: 3 seit der Schlussprüfung 2 vom 07.12.2026 (Profil-c_lα begrenzt wie in den Formeln, Lauf „seite“ für die
+   Endscheibenwirkung des Höhenleitwerks, Prüfung des Höhenleitwerks allein in der α-Tabelle, Rückfall ohne „voll“ mit Korrekturen,
+   Pfeilung der Rechnung in ref). Gespeicherte Ergebnisse früherer Fassungen gelten unverändert weiter; die Ansicht DATCOM empfiehlt,
+   neu zu rechnen. */
+const DCM_ERGEBNIS_V = 3;
 function dcmAuswerten(G, laeufe, kontext) {
   const k = kontext || {}, res = { v: DCM_ERGEBNIS_V, modus: G.modus, at: k.at || '', laeufe: {}, kenn: {}, ruder: {}, polar: null, teil: null, ref: null };
   // Kennwerte und Polare je Geschwindigkeit, Index wie G.flug (null, wo ein Lauf fehlt); die Läufe „voll_vN“ ergänzen „voll“
@@ -663,10 +734,13 @@ function dcmAuswerten(G, laeufe, kontext) {
   // Erreicht DATCOM ihn nicht (Reise-Auftrieb über DATCOMs C_A,max), läge der Flügel bei α = 0 schon im Abriss (v = 7 m/s: C_Lα
   // −8,5/rad, x_N 0,09 m; Gegenprüfung D3): dann gehen C_Lα, C_mα, Neutralpunkt, Abwind und die Ableitungen aus „voll“ nicht in
   // den Vorrang (ueberAbriss, unten); Polare, c_A,max und Ruderwirkung bleiben wählbar
+  // Nur eine Ausgabe mit Ergebnisseiten des Komplettflugzeugs bei Reise-Mach sagt etwas über den Abriss: ohne sie (z. B. Namelist-
+  // Fehler) ist „voll“ gescheitert, der Hinweis „über dem Abriss“ wäre falsch (Schlussprüfung 2, DK3)
   let aReise = 0, ueberAbriss = false;
+  const mR = G.flug.mach[G.flug.iReise], vollSeite = !!eVoll && eVoll.seiten.some(s => s.art === 'statisch' && s.flug && Math.abs(s.flug.mach - mR) < 6e-4 && s.konfiguration === DCM_KONF[0]);
   if (eVoll) {
     const a = dcmReiseAlpha(G, eVoll, k.clReise); if (fin(a)) aReise = a;
-    else if (fin(k.clReise)) { ueberAbriss = true; hin.push(`Reiseflug: DATCOM erreicht den Auftrieb des Reiseflugs (C_A = ${dcmTxtZahl(k.clReise, 3)}) in seiner α-Tabelle nicht – der Entwurf liegt nach DATCOM über dem Abriss, bei α = 0 wäre DATCOMs Flügel schon abgerissen. C_Lα, C_mα, Neutralpunkt, Abwind sowie Stabilitäts- und Dämpfungsbeiwerte aus DATCOM werden deshalb nicht verwendet; es gelten die Formeln des Rechners.`); }
+    else if (fin(k.clReise) && vollSeite) { ueberAbriss = true; hin.push(`Reiseflug: DATCOM erreicht den Auftrieb des Reiseflugs (C_A = ${dcmTxtZahl(k.clReise, 3)}) in seiner α-Tabelle nicht – der Entwurf liegt nach DATCOM über dem Abriss, bei α = 0 wäre DATCOMs Flügel schon abgerissen. C_Lα, C_mα, Neutralpunkt, Abwind sowie Stabilitäts- und Dämpfungsbeiwerte aus DATCOM werden deshalb nicht verwendet; es gelten die Formeln des Rechners.`); }
   }
   for (const l of laeufe) {
     const info = { titel: l.titel, zweck: l.zweck, ok: !l.fehler && !!l.out, ms: l.ms || 0, fehler: l.fehler || null, warnungen: [], abbrueche: [], eingabefehler: [], extrap: [], exit: l.exitCode || 0 };
@@ -712,7 +786,9 @@ function dcmAuswerten(G, laeufe, kontext) {
     }
   }
   res.polar = pol.tab.some(Boolean) ? pol : null;
-  res.ref = { xcg: G.cg.x, zcg: G.cg.z, S: G.ref.S, cbar: G.ref.cbar, b: G.ref.b, xMac: G.fluegel.xMac, xLE0: G.fluegel.xLE0, aReise, iReise: G.flug.iReise, mach: G.flug.mach, v: G.flug.v };
+  // pfeilVK: Vorderkantenpfeilung des Flügels, wie ihn DATCOM rechnet (gleichwertiges Trapez), für die Prüfung beim Vorrang (dcmVorrangPruefen)
+  res.ref = { xcg: G.cg.x, zcg: G.cg.z, S: G.ref.S, cbar: G.ref.cbar, b: G.ref.b, xMac: G.fluegel.xMac, xLE0: G.fluegel.xLE0, aReise, iReise: G.flug.iReise, mach: G.flug.mach, v: G.flug.v,
+    pfeilVK: G.fluegel.trapez && fin(G.fluegel.trapez.pfeilVK) ? G.fluegel.trapez.pfeilVK : NaN };
   const iR = G.flug.iReise, kV = res.kenn.voll && res.laeufe.voll && res.laeufe.voll.ok ? res.kenn.voll[iR] : null, zTxt = (x, d) => dcmTxtZahl(x, d);
   if (kV && ueberAbriss) {
     // Reise-Auftrieb über DATCOMs C_A,max: was beim Reiseflug-α abgelesen würde, fehlt (Hinweis oben)
@@ -726,12 +802,40 @@ function dcmAuswerten(G, laeufe, kontext) {
       for (const n of ['Clp', 'Cnp', 'CYp']) { delete kV[n]; kV.fehlend = [...(kV.fehlend || []), n + ' (α-Tabelle)']; }
       hin.push(`Rolldämpfung: Der Flügel allein hat in der α-Tabelle von „voll“ nicht genau einen Nullauftrieb (C_A = ${zTxt(fw.cl1, 3)} bei ${zTxt(fw.a1, 1)}°, ${zTxt(fw.clN, 3)} bei ${zTxt(fw.aN, 1)}°). DATCOMs C_lp, C_np und C_Yp wären dann falsch und werden nicht verwendet; sie kommen aus den Formeln des Rechners.`);
     }
+    // Anteil des Höhenleitwerks an C_lp (datcom.f SUBHYW): DATCOM nimmt seinen Auftriebsanstieg wie beim Flügel am Nullauftrieb der
+    // α-Tabelle; geht das Höhenleitwerk allein dort nicht genau einmal von Ab- zu Auftrieb (Bedingung C_A(α₁) ≤ 0 ≤ C_A(α_N)), setzt
+    // es eine geschätzte Nullstelle vor oder hinter die Tabelle – bis zur Polstelle. Sonst ist der Anteil klein (Standardentwurf unter
+    // 0,5 % von C_lp); C_np und C_Yp hängen nicht daran (Schlussprüfung 2, DK1)
+    const fh = dcmFluegelTabelle(eVoll, G.flug.mach[iR], 'HORIZONTAL TAIL CONFIGURATION');
+    if (fh && !fh.ok && 'Clp' in kV) {
+      delete kV.Clp; kV.fehlend = [...(kV.fehlend || []), 'Clp (α-Tabelle Höhenleitwerk)'];
+      hin.push(`Rolldämpfung: Das Höhenleitwerk allein hat in der α-Tabelle von „voll“ nicht genau einen Nullauftrieb (C_A = ${zTxt(fh.cl1, 3)} bei ${zTxt(fh.a1, 1)}°, ${zTxt(fh.clN, 3)} bei ${zTxt(fh.aN, 1)}°). DATCOM schätzt seinen Anteil an C_lp dann außerhalb der Tabelle; C_lp aus DATCOM wird deshalb nicht verwendet und kommt aus den Formeln des Rechners (C_np und C_Yp hängen nicht daran).`);
+    }
     // Nickdämpfung aus dem zweiten Durchgang (Tabelle beginnt beim Reiseflug-α, dcmLaeufeNach)
     const kD = res.kenn.daempfung && res.laeufe.daempfung && res.laeufe.daempfung.ok ? res.kenn.daempfung[iR] : null;
     if (kD && ['CLq', 'Cmq', 'CLad', 'Cmad'].every(n => fin(kD[n]))) {
       kV.alphaDaempfung = G.flug.alphaDaempfung ? G.flug.alphaDaempfung[0] : aReise;
       for (const n of ['CLq', 'Cmq', 'CLad', 'Cmad']) kV[n] = kD[n];
     } else if (fin(kV.Cmq)) hin.push('Nickdämpfung: Der Lauf „daempfung“ (Tabelle ab dem Reiseflug-α) fehlt oder ist gescheitert; C_Lq, C_mq, C_Lα̇ und C_mα̇ gelten deshalb beim ersten Winkel der Tabelle von „voll“, nicht im Reiseflug.');
+    // Endscheibenwirkung des Höhenleitwerks am Seitenleitwerk (Lauf „seite“, dcmSeiteHoehe): Die Läufe unterscheiden sich nur in der Höhe
+    // und im Einstellwinkel des Höhenleitwerks; Flügel, Rumpf und Höhenleitwerk geben in beiden dieselben Seitenbeiwerte (Bauteilaufbau,
+    // Standardentwurf gleich auf 10⁻⁴), der Unterschied ist der Seitenleitwerksanteil. Er kommt vor der Korrektur mit der Gondel dazu
+    // (die betrifft nur den Rumpfanteil). Fehlt der Lauf, bleiben die Werte aus „voll“ mit Hinweis (wie bei früheren Ergebnissen)
+    const sh = dcmSeiteHoehe(G);
+    if (sh) {
+      const kS = res.kenn.seite && res.laeufe.seite && res.laeufe.seite.ok ? res.kenn.seite[iR] : null, d = {};
+      if (kS) for (const n of DCM_SEITE_N) if (fin(kS[n]) && fin(kV[n])) { d[n] = kS[n] - kV[n]; kV[n] = kS[n]; }
+      if (Object.keys(d).length) {
+        kV.seite = { ...d, zVoll: sh.zVoll, zEcht: sh.zEcht };
+        hin.push(`Seitenleitwerk: Endscheibenwirkung des Höhenleitwerks mit seiner Höhe über dem Flossenfuß (Lauf „seite“, z_H/b_V = ${zTxt(sh.zEcht, 2)} statt ${fin(sh.zVoll) ? zTxt(sh.zVoll, 2) : 'ohne Endscheibenwirkung'} in „voll“, wo DATCOM die Höhe von der Rumpfachse misst): Seitenleitwerksanteil C_nβ ${d.Cnb >= 0 ? '+' : ''}${zTxt(d.Cnb, 4)}, C_Yβ ${d.CYb >= 0 ? '+' : ''}${zTxt(d.CYb, 4)} je rad.`);
+      } else hin.push(`Seitenleitwerk: Der Lauf „seite“ fehlt oder ist gescheitert. C_Yβ, C_nβ, C_lβ, C_nr und C_lr kommen aus „voll“, wo DATCOM die Höhe des Höhenleitwerks von der Rumpfachse misst (z_H/b_V = ${fin(sh.zVoll) ? zTxt(sh.zVoll, 2) : '–'} statt ${zTxt(sh.zEcht, 2)}): Der Seitenleitwerksanteil ist dann beim Kreuzleitwerk rund 15–20 % zu klein.`);
+    }
+    // C_lr fehlt, C_nr nicht: DATCOM rechnet C_lr nur für Λ_t/4 ≥ 0 (datcom.f CLRDER), sonst NDM für Flügel und Seitenleitwerksanteil. Es gilt die
+    // Formel – nicht still (Schlussprüfung 2, SC2/N18; Messrauschen der Pfeilung im CATIA-Weg zählt als 0, dcmGeoStep)
+    if (!fin(kV.Clr) && fin(kV.Cnr)) {
+      const tL = G.fluegel && fin(G.fluegel.tanL) ? G.fluegel.tanL : 0;
+      hin.push(`C_lr: ${tL < 0 ? `DATCOM hat für einen Flügel mit Vorwärtspfeilung (t/4-Linie ${zTxt(Math.atan(tL) * DCM_RAD, 2)}°) keine Methode` : 'DATCOM gibt keinen Wert aus'} (NDM); für C_lr gilt deshalb die Formel des Rechners.`);
+    }
     // Seitenbeiwerte des Rumpfes mit der Gondel ohne Träger (Lauf „gondel“) statt mit Gondel und Träger als einem Körper:
     // C_nβ (Bild 5.2.3.1-8, sonst quadratisch verlängert) und C_Yβ (DATCOM nimmt die Querschnittsfläche bei x₀, das mit dem
     // langen Körper auf dem dünnen Träger liegt – Rumpfanteil fast null statt ≈ −2·S_max/S); Flügel und Leitwerk bleiben aus
@@ -758,6 +862,18 @@ function dcmAuswerten(G, laeufe, kontext) {
     if (fin(lS) && (lS > 20 || lS < 2.5)) hin.push(`Richtungsstabilität: ${wer} liegt außerhalb von DATCOM-Bild 5.2.3.1-8 für C_nβ des Rumpfes (l_B²/S_BS = ${zTxt(lS, 1)}, Bild von 2,5 bis 20); C_nβ des Rumpfes ist unsicher.`);
     else if (ueber) hin.push(`Richtungsstabilität: DATCOM verlängert Bild 5.2.3.1-8 für C_nβ des Rumpfes über seinen Bereich (l_B²/S_BS = ${zTxt(lS, 1)} liegt innen, eine andere Eingangsgröße wie die Schwerpunktlage außen); C_nβ des Rumpfes ist unsicher.`);
   }
+  // Rückfall in dcmOverride (kv[iR] || kv[0], dcmKennIndex): Ohne Kennwerte aus „voll“ gelten die der ersten Geschwindigkeit (Lauf ohne
+  // Bauteilaufbau und Dämpfung). Die Korrekturen oben gehen dort nicht: ohne Flügel-Rumpf-Seite kein Abzug für Gondel und Träger als
+  // einen Körper (Lauf „gondel“), ohne „voll“ kein Bezug für den Lauf „seite“. C_nβ und C_Yβ kommen dann aus den Formeln (wie bei
+  // fehlendem Lauf „gondel“), über dem Abriss auch die dort abgelesenen Längs- und Seitenbeiwerte (Schlussprüfung 2, DK3)
+  const kF = !kV && iR > 0 && res.kenn.voll && !res.kenn.voll[iR] ? res.kenn.voll[0] : null;
+  if (kF) {
+    const iG = dcmGondelEnde(G.rumpf), sh = dcmSeiteHoehe(G), wegS = iG >= 0 || !!sh ? ['Cnb', 'CYb'].filter(n => n in kF) : [];
+    for (const n of wegS) { if (iG >= 0 && fin(kF[n])) kF[n + '_traeger'] = kF[n]; delete kF[n]; kF.fehlend = [...(kF.fehlend || []), n + ' (Rückfall ohne Lauf „voll“)']; }
+    if (ueberAbriss) for (const n of ['CLa', 'Cma', 'xN', 'stabilitaetsmass', 'dEpsDa', ...DCM_DERIV]) if (n in kF) { delete kF[n]; kF.fehlend = [...(kF.fehlend || []), n + ' (Reiseflug über DATCOMs Abriss)']; }
+    kF.rueckfall = true;
+    if (wegS.length) hin.push(`Seitenbeiwerte: Der Lauf „voll“ lieferte keine Kennwerte; verwendet werden die bei ${zTxt(G.flug.v[0], 1)} m/s (Lauf ohne Bauteilaufbau und Dämpfung). Dort fehlen ${[iG >= 0 ? 'der Abzug für Gondel und Träger als einen Körper (Lauf „gondel“)' : '', sh ? 'die Endscheibenwirkung des Höhenleitwerks über dem Flossenfuß (Lauf „seite“)' : ''].filter(Boolean).join(' und ')} – C_nβ und C_Yβ kommen deshalb aus den Formeln des Rechners.`);
+  }
   res.hinweise = hin;
   return res;
 }
@@ -778,9 +894,10 @@ function dcmNanStellen(e) {
   return [...new Set(r)];
 }
 // Flügel allein in der α-Tabelle von „voll“ (Karte BUILD): genau ein Vorzeichenwechsel des Auftriebs von − nach +
-// (Voraussetzung für C_lp, C_np, C_Yp aus DATCOM, dcmAlphaTabelle); null ohne Flügel-allein-Seite
-function dcmFluegelTabelle(e, M) {
-  const s = e && e.seiten.find(x => x.art === 'statisch' && x.flug && Math.abs(x.flug.mach - M) < 6e-4 && x.konfiguration === 'WING ALONE CONFIGURATION');
+// (Voraussetzung für C_lp, C_np, C_Yp aus DATCOM, dcmAlphaTabelle); null ohne Flügel-allein-Seite. konf: andere Bauteilseite,
+// z. B. das Höhenleitwerk allein (SUBHYW nimmt seinen Anteil an C_lp ebenso am Nullauftrieb seiner Tabelle)
+function dcmFluegelTabelle(e, M, konf) {
+  const s = e && e.seiten.find(x => x.art === 'statisch' && x.flug && Math.abs(x.flug.mach - M) < 6e-4 && x.konfiguration === (konf || 'WING ALONE CONFIGURATION'));
   if (!s) return null;
   const cl = dcmSpalte(s, 'statisch', 'CL').filter(p => fin(p.x) && fin(p.y)), i0 = cl.findIndex(p => p.y > 0);
   if (cl.length < 3) return null;
@@ -855,10 +972,21 @@ function dcmWahl(use, v) {
 const DCM_FP_FLUG = ['v', 'vmax', 'alt', 'hAGL', 'tMax', 'tMin'];
 const DCM_FP_LW = ['tailArm', 'vH', 'vV', 'arH', 'arV', 'zTail', 'tailType', 'tailAirfoil', 'elevCf', 'elevMax', 'boomD', 'fusType'];
 const DCM_FP_FL = ['span', 'area', 'planform', 'taper', 'centerFrac', 'washout', 'dihedral', 'sweep', 'airfoil', 'transition', 'cellMount', 'fusL', 'fusD', 'coneD', 'xWingLE', 'ailEta0', 'ailEta1', 'ailCf', 'ailMax', 'motorPos', 'propD', 'propPitch', 'propBlades', 'propChord', 'propGeom'];
-function dcmFingerabdruck(P, modus) {
+// Modulbelag bei ebenen Modulen: Dann ist C.foil das Facettenprofil (core.js buildCase, solar.js solarLayout), seine Polaren gehen als
+// CLALPA/CLMAX in jedes Deck (dcmSektion). Früher fehlten diese Eingaben, ein Ergebnis blieb nach einer Änderung „aktiv“ (Schlussprüfung 2,
+// V1: modType, cellX1 → C_Lα bis +0,8 %). Geprüft 07.12.2026: jede ändert das Facettenprofil in mindestens einer Einstellung; Biege- und
+// Dehngrenze, Zelldicke, Zelldurchmesser und Module auf den Rudern nicht (die zählen für die Facetten nicht mit; 33 Fälle mit fester
+// Zellzahl und Modulart). Mit „Fläche vorgeben“ (solarMode 'area') gibt es keine Facetten, dann zählt nur solarMode
+const DCM_FP_MODULE = ['solarMode', 'nCellsWing', 'cellType', 'cellA', 'cellGap', 'modType', 'modCells', 'modMin', 'modRows', 'modEdge', 'modGap', 'cellX0', 'cellX1', 'facetDev', 'cellRootGap', 'cellTipGap', 'cellJointGap', 'splits', 'splitEta'];
+// ohneModule: wie vor dem 07.12.2026, ohne den Modulbelag (dcmGilt für frühere Ergebnisse)
+function dcmFingerabdruck(P, modus, ohneModule) {
   const keys = modus === 'catia' ? [...DCM_FP_FLUG, ...DCM_FP_LW, 'airfoil', 'transition', 'cellMount', 'ailEta0', 'ailEta1', 'ailCf', 'ailMax', 'motorPos', 'propD', 'propPitch', 'propBlades', 'propChord', 'propGeom'] : [...DCM_FP_FLUG, ...DCM_FP_LW, ...DCM_FP_FL];
+  if (!ohneModule && P.cellMount === 'flat') keys.push(...(P.solarMode === 'area' ? ['solarMode'] : DCM_FP_MODULE));
   return keys.map(k => k + '=' + (typeof P[k] === 'number' ? Math.round(P[k] * 1e6) / 1e6 : String(P[k]))).join(';');
 }
+// Fingerabdruck eines früheren Ergebnisses mit ebenen Modulen (vor dem 07.12.2026, ohne Modulbelag): Es gilt weiter wie bisher, Änderungen
+// am Modulbelag machen es nicht veraltet; die Ansicht DATCOM empfiehlt, neu zu rechnen
+const dcmFpAltFlach = fp => /(^|;)cellMount=flat(;|$)/.test(fp || '') && !/(^|;)solarMode=/.test(fp || '');
 // Ohne vollständigen Bezug (Schwerpunkt, MAC-Vorderkante, Flügeltiefe, Spannweite; datcom_stand.js dcmBezugOk) ist ein Ergebnis
 // beschädigt und gilt nicht. Fehlen die Kennwerte des Reiseflugs, gelten wie bisher die der ersten Geschwindigkeit (Lauf ohne
 // Dämpfung); welche, sagt dcmKennIndex (datcom_stand.js), und die Ansicht DATCOM weist darauf hin
@@ -866,9 +994,13 @@ function dcmOverride(dc) {
   if (!dc || !dc.res || !dc.on || !dcmBezugOk(dc.res.ref)) return null;
   const r = dc.res, kv = (r.kenn && r.kenn.voll) || [], iR = r.ref ? r.ref.iReise : 0, m = kv[iR] || kv[0];
   if (!m) return null;
-  return { fp: dc.fp, modus: r.modus, use: dcmWahl(dc.use, r.v), ref: r.ref, k: m, ruder: r.ruder || {}, polar: r.polar, rein: r.kenn && r.kenn.voll_rein ? r.kenn.voll_rein[iR] : null, rev: dc.rev || 0 };
+  return { fp: dc.fp, modus: r.modus, use: dcmWahl(dc.use, r.v), ref: r.ref, k: m, ruder: r.ruder || {}, polar: r.polar, rev: dc.rev || 0 };
 }
-function dcmGilt(ov, P) { return !!(ov && ov.fp && ov.fp === dcmFingerabdruck(P, ov.modus)); }
+// Gilt das Ergebnis für die Eingaben P? Ein früheres Ergebnis ohne Modulbelag im Fingerabdruck (dcmFpAltFlach) wie bisher ohne ihn
+function dcmGilt(ov, P) {
+  if (!(ov && ov.fp)) return false;
+  return ov.fp === dcmFingerabdruck(P, ov.modus) || (P.cellMount === 'flat' && ov.fp === dcmFingerabdruck(P, ov.modus, true));
+}
 // Bezugsgrößen: DATCOM-Beiwerte gelten für Fläche S, Flügeltiefe c̄ und Spannweite b der DATCOM-Rechnung (bei CATIA-
 // Geometrie die des CATIA-Flügels). Für den Rechner auf dessen S, c̄, b umrechnen, so dass Kräfte und Momente gleich
 // bleiben (C_L·S, C_m·S·c̄, C_n·S·b; Drehraten mit c̄/2V bzw. b/2V). Neutralpunkt und Schwerpunkt bleiben als Abstand
@@ -881,19 +1013,22 @@ function dcmAufBezug(ov, pf) {
   const F = { CLa: L, CLa_reise: L, CLa_null: L, CL_reise: L, CLmax: L, CD0: L, CDmin: L, CD_reise: L, CD0_polare: L, CL_Dmin: L, CL_LDmax: L,
     Cma: M, Cma_reise: M, Cma_null: M, Cm0: M, CLq: L * fc, CLad: L * fc, Cmq: M * fc, Cmad: M * fc,
     CYb: L, Cnb: N, CYb_traeger: L, Cnb_traeger: N, Clb: N, Clb_null: N, CYp: L * fb, Clp: N * fb, Cnp: N * fb, Cnr: N * fb, Clr: N * fb };
+  // nur endliche Werte umrechnen: ein fehlender Wert (null aus Speicher oder Datei) bliebe sonst als null·f = 0 stehen, z. B. C_mδ = 0
+  // mit Ausschlägen von über 20 000° (Schlussprüfung 2, N9)
+  const sk = (x, f) => (fin(x) ? x * f : NaN);
   const kenn = k => {
     if (!k) return k;
     const o = { ...k }; for (const n in F) if (fin(o[n])) o[n] *= F[n];
     // Polare C_D = c0 + c1·C_L + c2·C_L² im neuen Bezug: c0·fS, c1, c2/fS
-    if (k.polare) o.polare = { ...k.polare, c0: k.polare.c0 * fS, c2: k.polare.c2 / fS, gueltigCL: (k.polare.gueltigCL || []).map(v => v * fS) };
+    if (k.polare) o.polare = { ...k.polare, c0: sk(k.polare.c0, fS), c2: sk(k.polare.c2, 1 / fS), gueltigCL: (k.polare.gueltigCL || []).map(v => sk(v, fS)) };
     if (fin(o.K)) o.K = k.K / fS;
     return o;
   };
   const ru = ov.ruder || {}, ruder = { ...ru };
-  if (ru.hoehenruder) ruder.hoehenruder = { ...ru.hoehenruder, CLd: ru.hoehenruder.CLd * L, Cmd: ru.hoehenruder.Cmd * M };
-  if (ru.querruder) ruder.querruder = { ...ru.querruder, Cl_je_Differenz: ru.querruder.Cl_je_Differenz * N, Cn_je_Differenz: ru.querruder.Cn_je_Differenz * N, tabelle: (ru.querruder.tabelle || []).map(p => ({ ...p, y: p.y * N })) };
-  const polar = ov.polar ? { ...ov.polar, tab: ov.polar.tab.map(t => (t ? t.map(z => [z[0], z[1] * L, z[2] * L, z[3] * M]) : t)) } : ov.polar;
-  return { ...ov, k: kenn(ov.k), rein: kenn(ov.rein), ruder, polar, ref: { ...r, S: pf.S, cbar: pf.mac, b: pf.b, datcom: { S: r.S, cbar: r.cbar, b: r.b } } };
+  if (ru.hoehenruder) ruder.hoehenruder = { ...ru.hoehenruder, CLd: sk(ru.hoehenruder.CLd, L), Cmd: sk(ru.hoehenruder.Cmd, M) };
+  if (ru.querruder) ruder.querruder = { ...ru.querruder, Cl_je_Differenz: sk(ru.querruder.Cl_je_Differenz, N), Cn_je_Differenz: sk(ru.querruder.Cn_je_Differenz, N), tabelle: (ru.querruder.tabelle || []).map(p => ({ ...p, y: sk(p.y, N) })) };
+  const polar = ov.polar ? { ...ov.polar, tab: ov.polar.tab.map(t => (t ? t.map(z => [z[0], sk(z[1], L), sk(z[2], L), sk(z[3], M)]) : t)) } : ov.polar;
+  return { ...ov, k: kenn(ov.k), ruder, polar, ref: { ...r, S: pf.S, cbar: pf.mac, b: pf.b, datcom: { S: r.S, cbar: r.cbar, b: r.b } } };
 }
 const dcmNutzt = (C, key) => !!(C && C.ov && C.ov.use[key] === 'd');
 
@@ -916,12 +1051,70 @@ function dcmNeutralpunkt(C, g, np, opt) {
   if (fin(np.dedaF) && np.deda !== np.dedaF) { out.alt.deda = np.dedaF; out.src.deda = 'd'; }
   return out;
 }
+// Längsbeiwerte aus DATCOM (C_Lα, Neutralpunkt, dε/dα) und c_A,max gelten nur, wenn sie plausibel sind – wie die Dämpfungsbeiwerte
+// (dcmDaempfungPruefen); Bezug ist die Formel starr und ohne Antrieb (wie DATCOM), der Neutralpunkt als Abstand zur MAC-Vorderkante.
+// Ohne Prüfung gingen unsinnige Werte mit der Vorgabe „DATCOM“ in Trimmung und Flugdynamik (Pfeilung 30°: Schwerpunkt 117 mm nach
+// vorn; Reiseflug nahe an DATCOMs Abriss: 35 mm nach hinten; Schlussprüfung 2, DK2). Grenzen, geprüft an 34 Profilen × 2 Grundrissen,
+// den Vorlagen, Varianten des Standardentwurfs (Leitwerk, Hebel, Grundriss, Spannweite, Fahrt) und den CATIA-Modellen v1–v4:
+// - Pfeilung: Streckung·tan|Λ_VK| ≤ 4 (Λ_VK Vorderkantenpfeilung des Flügels, wie ihn DATCOM rechnet). DATCOMs Auftriebskurve des
+//   Flügels (Bild 4.1.3.3-55A, Kennzahl J mit dem Glied (A·tan Λ_VK)³) wechselt bei A·tan Λ_VK um 4,5 den Zweig (geprüft für
+//   Streckung 13 bis 30: 4,4 bis 4,9): bei Streckung 20 ab Λ_VK ≈ 13° fällt C_Lα um 10 % und der Neutralpunkt springt um 3 % MAC, ab
+//   ≈ 18° wird die Kurve unbrauchbar (C_Lα bei 25° ×4,3, dε/dα 0,63, C_A bis 4). Bei Vorpfeilung bleibt sie glatt, aber DATCOMs
+//   Flügel-Neutralpunkt (gleichwertiges Trapez) wandert gegen das Wirbelgitter um rund 0,5 % MAC je Grad. Darüber gilt alles, was
+//   DATCOM aus der Auftriebskurve des Flügels abliest, nicht: C_Lα, Neutralpunkt, dε/dα, Nickdämpfung, c_A,max, Polare und die
+//   Rolldämpfung (C_lp, C_np, C_Yp nimmt DATCOM aus derselben Kurve; bei 30° war C_np das −62-Fache der Formel).
+// - 0,75 ≤ C_Lα,DATCOM/C_Lα,Formel ≤ 1,35 (geprüft 0,98…1,21), |x_N,DATCOM − x_N,Formel| ≤ 5 % MAC (geprüft höchstens 4,9 %; mehr
+//   wäre die Hälfte des üblichen Stabilitätsmaßes von 10 %), 0 ≤ dε/dα ≤ 0,6 (geprüft 0,18…0,33; auch bei Streckung 6 liegt
+//   2·C_Lα/(π·A) unter 0,5). Fällt eine davon heraus, gilt die ganze Gruppe nicht: C_Lα, Neutralpunkt und dε/dα liest DATCOM aus
+//   derselben Kurve, und C_Lα̇, C_mα̇ (mit DATCOMs dε/dα) passen dann nicht zur Formel – die Nickdämpfung bleibt mit ihnen bei der Formel.
+// - c_A,max,DATCOM ≤ 1,2·c_a,max des Profils (geprüft 0,93…1,00; ein Flügel erreicht das Profil-c_a,max nicht, das Höhenleitwerk
+//   trägt wenig bei). Ein kleinerer Wert ergibt eine höhere Mindestfahrt (sichere Seite) und bleibt.
+const DCM_LAENGS = ['CLa', 'Cma', 'xN', 'stabilitaetsmass', 'dEpsDa', 'CLq', 'Cmq', 'CLad', 'Cmad'];
+const DCM_PFEIL_GRENZE = 4;
+// a: DATCOM im Bezug des Rechners { CLa, h (x_N − x_MAC)/c̄, dEpsDa, CLmax, pfeil (A·tan|Λ_VK|), pfeilVK, A };
+// f: Formel starr und ohne Antrieb { CLa, h, clmax (Profil) }. Ergebnis wie dcmDaempfungPruefen: [{ n, gruppe, d, f, grund }]
+function dcmLaengsPruefen(a, f) {
+  const aus = [];
+  if (fin(a.pfeil) && a.pfeil > DCM_PFEIL_GRENZE) {
+    aus.push({ n: 'Pfeilung', gruppe: [...DCM_LAENGS, 'CLmax', 'polar', 'Clp', 'Cnp', 'CYp'], d: a.pfeil, f: DCM_PFEIL_GRENZE, grund: `Pfeilung zu groß für DATCOMs Auftriebskurve: Streckung·tan|Λ_VK| = ${dcmTxtZahl(a.A, 1)}·tan ${dcmTxtZahl(Math.abs(a.pfeilVK), 1)}° = ${dcmTxtZahl(a.pfeil, 2)}, Grenze ${DCM_PFEIL_GRENZE}` });
+    return aus;
+  }
+  const r = fin(a.CLa) && fin(f.CLa) && f.CLa > 0 ? a.CLa / f.CLa : NaN;
+  if (fin(r) && (r < 0.75 || r > 1.35)) aus.push({ n: 'CLa', gruppe: DCM_LAENGS, d: a.CLa, f: f.CLa, grund: `${dcmTxtZahl(r, 2)}-mal so groß wie die Formel (erlaubt 0,75 bis 1,35)` });
+  if (fin(a.h) && fin(f.h) && Math.abs(a.h - f.h) > 0.05) aus.push({ n: 'xN', gruppe: DCM_LAENGS, d: a.h, f: f.h, grund: `${dcmTxtZahl(Math.abs(a.h - f.h) * 100, 1)} % MAC ${a.h > f.h ? 'hinter' : 'vor'} der Formel (erlaubt 5 %)` });
+  if (fin(a.dEpsDa) && (a.dEpsDa < 0 || a.dEpsDa > 0.6)) aus.push({ n: 'dEpsDa', gruppe: DCM_LAENGS, d: a.dEpsDa, f: f.deda, grund: `außerhalb von 0 bis 0,6` });
+  if (fin(a.CLmax) && fin(f.clmax) && f.clmax > 0 && a.CLmax > 1.2 * f.clmax) aus.push({ n: 'CLmax', gruppe: ['CLmax'], d: a.CLmax, f: f.clmax, grund: `über dem 1,2-fachen c_a,max des Profils (${dcmTxtZahl(f.clmax, 2)})` });
+  return aus;
+}
+// DATCOM-Werte für dcmLaengsPruefen aus Kennwerten k und Bezug r im Bezug des Rechners (nach dcmAufBezug; Neutralpunkt als Abstand zur
+// MAC-Vorderkante wie in dcmNeutralpunkt). Λ_VK aus r.pfeilVK (seit Fassung 3), bei früheren Ergebnissen aus dem Flügel des Rechners pf
+function dcmLaengsWerte(k, r, pf) {
+  const rD = r.datcom || r, lam = fin(r.pfeilVK) ? r.pfeilVK : dcmTrapez(pf.S, pf.b, pf.mac, 0, pf.tanL).pfeilVK, A = rD.b * rD.b / rD.S;
+  return { CLa: k.CLa, h: fin(k.xN) && fin(r.xMac) ? (k.xN - r.xMac) / r.cbar : NaN, dEpsDa: k.dEpsDa, CLmax: k.CLmax, pfeil: A * Math.tan(Math.abs(lam) * DEG), pfeilVK: lam, A };
+}
+// Vorrang je Fall prüfen (buildCase, einmal mit der Ausgangslage g, damit die Wahl in der Trimmung nicht hin und her springt):
+// unplausible Werte fehlen dann in ov.k (die Formeln gelten, Quellenmarke Formel), verworfen nennt sie mit Grund für die Ansicht DATCOM.
+// Gilt für jedes Ergebnis, auch gespeicherte: Die DATCOM-Zahlen bleiben, wie sie sind; nur unplausible werden nicht verwendet
+// (wie bei den Dämpfungsbeiwerten)
+function dcmVorrangPruefen(C, g) {
+  const ov = C.ov; if (!ov || !ov.k) return ov;
+  const k = ov.k, pf = C.pf, npF = neutralPoint({ ...C, struct: null, pw: null }, g, { off: true, formel: 'alles' });
+  const aus = dcmLaengsPruefen(dcmLaengsWerte(k, ov.ref, pf), { CLa: npF.CLa, h: (npF.xnp - g.xmac) / pf.mac, deda: npF.deda, clmax: C.clmaxRef });
+  if (!aus.length) return ov;
+  const weg = new Set(aus.flatMap(v => v.gruppe)), kk = { ...k };
+  for (const n of weg) if (n in kk) { delete kk[n]; kk.fehlend = [...(kk.fehlend || []), n + ' (nicht plausibel)']; }
+  return { ...ov, k: kk, polar: weg.has('polar') ? null : ov.polar, verworfen: aus };
+}
 // Verschiebung des Schwerpunkts gegenüber der DATCOM-Rechnung, relativ zur MAC-Vorderkante gemessen (CATIA- und
 // Rechner-Koordinaten dürfen verschieden liegen); x nach hinten positiv
 const dcmDxS = C => (C.bal.xcg - C.bal.g.xmac) - (C.ov.ref.xcg - C.ov.ref.xMac);
 // Ableitungen auf einen anderen Bezugspunkt (Schwerpunkt) umrechnen: d = Δx/c̄, db = Δx/b (x nach hinten positiv).
 // ersatz: C_nβ und C_Yβ für die Umrechnung von C_nr, wenn DATCOM sie nicht liefert (Lauf „gondel“ gescheitert) – sonst würde
-// C_nr mit C_nβ = C_Yβ = 0 umgerechnet (Gegenprüfung D6); die Aufrufer geben die Formel starr und ohne Antrieb (wie DATCOM)
+// C_nr mit C_nβ = C_Yβ = 0 umgerechnet (Gegenprüfung D6); dazu C_Yr, das DATCOM nie ausgibt. Die Aufrufer geben die Formel starr
+// und ohne Antrieb (wie DATCOM). C_nr: am alten Bezugspunkt gilt β_alt = β + 2·d_b·r̂ (β, r̂ am Schwerpunkt), um den Schwerpunkt
+// C_n = C_n,alt + d_b·C_Y, also
+// C_nr′ = C_nr + 2d_b·C_nβ + d_b·C_Yr + 2d_b²·C_Yβ (früher ohne d_b·C_Yr, den Term erster Ordnung: bei Δx = 5 cm halb so groß wie die
+// Formel selbst, Schlussprüfung 2, DK4)
 function dcmUmBezug(a, dx, cbar, b, ersatz) {
   const d = dx / cbar, db = dx / b, o = { ...a }, e = ersatz || {}, w = n => (fin(a[n]) ? a[n] : fin(e[n]) ? e[n] : 0);
   if (fin(a.Cma) && fin(a.CLa)) o.Cma = a.Cma + a.CLa * d;
@@ -929,7 +1122,7 @@ function dcmUmBezug(a, dx, cbar, b, ersatz) {
   if (fin(a.Cmq)) o.Cmq = a.Cmq - 2 * d * (a.Cma || 0) + d * (a.CLq || 0) - 2 * d * d * (a.CLa || 0);
   if (fin(a.Cmad) && fin(a.CLad)) o.Cmad = a.Cmad + d * a.CLad;
   if (fin(a.Cnb) && fin(a.CYb)) o.Cnb = a.Cnb + db * a.CYb;
-  if (fin(a.Cnr)) o.Cnr = a.Cnr + 2 * db * w('Cnb') + 2 * db * db * w('CYb');
+  if (fin(a.Cnr)) o.Cnr = a.Cnr + 2 * db * w('Cnb') + db * w('CYr') + 2 * db * db * w('CYb');
   if (fin(a.Clr) && fin(a.Clb)) o.Clr = a.Clr + 2 * db * a.Clb;
   if (fin(a.Cnp) && fin(a.CYp)) o.Cnp = a.Cnp + db * a.CYp;
   return o;
@@ -976,8 +1169,8 @@ function dcmAbleitungen(C, d, opt) {
   const k = ov.k, a = {};
   for (const n of DCM_DERIV) if (fin(k[n])) a[n] = k[n];
   a.CLa = k.CLa; a.Cma = k.Cma;
-  // fehlen C_nβ und C_Yβ aus DATCOM, rechnet C_nr mit der starren Formel um (die dann auch für C_nβ gilt)
-  const u = dcmUmBezug(a, dcmDxS(C), ov.ref.cbar, ov.ref.b, { Cnb: dS.Cnb, CYb: dS.CYb });
+  // fehlen C_nβ und C_Yβ aus DATCOM, rechnet C_nr mit der starren Formel um (die dann auch für C_nβ gilt); C_Yr immer aus ihr
+  const u = dcmUmBezug(a, dcmDxS(C), ov.ref.cbar, ov.ref.b, { Cnb: dS.Cnb, CYb: dS.CYb, CYr: dS.CYr });
   // Plausibilität gegen die starre Formel (DATCOM rechnet starr). C_Lα̇ und C_mα̇ gibt DATCOM bei Trapezflügeln nur als Anteil des
   // Höhenleitwerks aus (Hinweis in datcom.out) – Quelle bleibt DATCOM
   const verworfen = dcmDaempfungPruefen(u, dS), weg = new Set(verworfen.flatMap(v => v.gruppe));
@@ -985,16 +1178,19 @@ function dcmAbleitungen(C, d, opt) {
   if (verworfen.length) out.dcVerworfen = verworfen;
   return out;
 }
-// Höhenruder: Wirksamkeit aus SYMFLP (Bezug: Flugzeug, S und c̄), auf den jetzigen Schwerpunkt umgerechnet
+// Höhenruder: Wirksamkeit aus SYMFLP (Bezug: Flugzeug, S und c̄), auf den jetzigen Schwerpunkt umgerechnet. Fehlt C_mδ oder C_Lδ
+// (gespeichertes oder geladenes Ergebnis), ist nur die Wirksamkeit NaN – die Gelenkmomente haben eine eigene Wahl (hinge) und bleiben
+// nutzbar (früher null: die gewählten DATCOM-Gelenkmomente wurden still übergangen, Schlussprüfung 2, N9)
 function dcmHoehenruder(C) {
-  const ov = C.ov, r = ov && ov.ruder && ov.ruder.hoehenruder; if (!r || !fin(r.Cmd) || !fin(r.CLd)) return null;
-  return { Cmd: r.Cmd + r.CLd * dcmDxS(C) / ov.ref.cbar, CLd: r.CLd, CHa: r.CHa, CHd: r.CHd };
+  const ov = C.ov, r = ov && ov.ruder && ov.ruder.hoehenruder; if (!r) return null;
+  return { Cmd: fin(r.Cmd) && fin(r.CLd) ? r.Cmd + r.CLd * dcmDxS(C) / ov.ref.cbar : NaN, CLd: r.CLd, CHa: r.CHa, CHd: r.CHd };
 }
 // Querruder aus ASYFLP: Rollmoment je rad Ausschlag einer Seite (δ = (δl − δr)/2), Vorzeichen wie im Rechner (rechts Hinterkante unten +)
 function dcmQuerruder(C) {
   const ov = C.ov, q = ov && ov.ruder && ov.ruder.querruder; if (!q || !fin(q.Cl_je_Differenz)) return null;
   const Cl = -2 * q.Cl_je_Differenz, Cn = fin(q.Cn_je_Differenz) ? -2 * q.Cn_je_Differenz : NaN;
-  const tab = (q.tabelle || []).map(p => ({ dDeg: p.x / 2, Cl: -p.y }));
+  // nur vollständige Punkte (aus Speicher oder Datei kann ein Wert null sein; −null wäre 0, wie in dcmAufBezug, N9)
+  const tab = (q.tabelle || []).filter(p => p && fin(p.x) && fin(p.y)).map(p => ({ dDeg: p.x / 2, Cl: -p.y }));
   return { ClDa: Cl, CnDa: Cn, tab };
 }
 // Widerstand aus der DATCOM-Polare (Komplettflugzeug) bei Gesamtauftrieb CLt und Fahrt V; zwischen den Machzahlen linear

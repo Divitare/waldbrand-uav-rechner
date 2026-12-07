@@ -80,17 +80,21 @@ Profile, Komponenten, Energie, Wetter, Einsatz, Robustheit, SORA, Anforderungen,
   (Rolle änderbar), misst Flügel (Grundriss mit Knick, V-Form, Verwindung, Einstellwinkel, Profil), Rumpf (bis 20
   Querschnitte) und Leitwerke aus und gibt sie an DATCOM. Was im Modell fehlt (z. B. das Leitwerk), kommt aus dem
   Rechner. Ohne CATIA rechnet DATCOM mit der Geometrie des Rechners. Die Rechenläufe (Komplettflugzeug im Reiseflug und
-  bei den übrigen Geschwindigkeiten, dasselbe mit DATCOMs Profilmodul, Flügel mit der Gondel ohne Leitwerksträger für
-  C_nβ und C_Yβ des Rumpfes, Höhenruder mit Trimmung, Querruder, Propeller, danach die Nickdämpfung mit einer α-Tabelle
+  bei den übrigen Geschwindigkeiten, Flügel mit der Gondel ohne Leitwerksträger für
+  C_nβ und C_Yβ des Rumpfes, Seitenleitwerk mit der Höhe des Höhenleitwerks über dem Flossenfuß für dessen
+  Endscheibenwirkung, Höhenruder mit Trimmung, Querruder, danach die Nickdämpfung mit einer α-Tabelle
   ab dem Reiseflug-α; jeder Lauf mit genau einer Machzahl, mindestens 0,02, und höchstens 19 Anstellwinkeln, vom Flügel
   im Abtrieb bis hinter den Abriss, solange der Flügel noch Auftrieb hat, um den Reiseflug und am Abriss in Schritten
   von 1°) liefern Auftriebsanstieg, Neutralpunkt, Abwind,
   Dämpfungs- und Seitenbeiwerte, Ruderwirkung und Gelenkmomente des Höhenruders, abgelesen beim Reiseflug-α von DATCOM.
-  DATCOM rechnet starr und ohne Antrieb; Flügelbiegung, nachgiebigen Träger, Propellerstrahl und Normalkraft legt der
-  Rechner überall wie beim Neutralpunkt dazu. Diese Werte haben Vorrang vor
-  den Formeln des Rechners (je Gruppe abwählbar); Dämpfungsbeiwerte, die DATCOM unplausibel liefert, bleiben mit Hinweis
-  bei der Formel, ein Lauf mit NaN oder unendlichen Werten in seinen Ergebnissen gilt als gescheitert. DATCOMs Methode
-  für Knickflügel passt nicht zu unseren Grundrissen; der Flügel geht als gleichwertiges Trapez ein. Widerstand,
+  Zwei Vergleichsläufe (dasselbe mit DATCOMs eigenem Profilmodul und mit Propeller) gehen nicht in die Rechnung ein;
+  ihren Unterschied zum Komplettflugzeug zeigt die Ansicht DATCOM. DATCOM rechnet starr und ohne Antrieb;
+  Flügelbiegung, nachgiebigen Träger, Propellerstrahl und Normalkraft legt der Rechner überall wie beim Neutralpunkt dazu. Diese Werte haben Vorrang vor
+  den Formeln des Rechners (je Gruppe abwählbar); Dämpfungsbeiwerte, Auftriebsanstieg, Neutralpunkt, Abwind und c_A,max,
+  die DATCOM unplausibel liefert, bleiben mit Hinweis bei der Formel, bei starker Pfeilung (Streckung·tan Λ_VK über 4)
+  alles, was DATCOM aus der Auftriebskurve des Flügels abliest. Der Profil-Auftriebsanstieg geht mit denselben Grenzen
+  wie in den Formeln an DATCOM. Ein Lauf mit NaN oder unendlichen Werten in seinen Ergebnissen gilt als gescheitert.
+  DATCOMs Methode für Knickflügel passt nicht zu unseren Grundrissen; der Flügel geht als gleichwertiges Trapez ein. Widerstand,
   c_A,max und die Gelenkmomente des Höhenruders (Servo) bleiben vorgegeben bei den Formeln, weil DATCOM dafür bei
   unseren Reynoldszahlen außerhalb seines Bereichs liegt; so bleibt der Servo konservativ ausgelegt. Erreicht DATCOM
   den Auftrieb des Reiseflugs nicht (Entwurf nach DATCOM über dem Abriss), gelten für Auftriebsanstieg, Neutralpunkt,
@@ -98,12 +102,13 @@ Profile, Komponenten, Energie, Wetter, Einsatz, Robustheit, SORA, Anforderungen,
   Eingabe, Formel, Annahme, Digital DATCOM, Profilpolare). Extrapolationen und Warnungen von DATCOM werden angezeigt,
   Eingabe- und Ausgabedateien lassen sich herunterladen. Die STEP-Datei selbst wird nicht gespeichert, nur die
   ausgemessene Geometrie und die Ergebnisse.
-  Ein Ergebnis gilt nur für die Eingaben beim Start der Rechnung (ändert sich eine davon, ist es „veraltet“). Studien,
+  Ein Ergebnis gilt nur für die Eingaben beim Start der Rechnung (ändert sich eine davon, ist es „veraltet“; bei ebenen
+  Modulen gehört der Modulbelag dazu, weil er das Facettenprofil bestimmt). Studien,
   die solche Eingaben verändern (Rumpf und Motor, Pfeilung, Spannweite und Flügeltiefe, Profil, Einbau der Module, Fahrt,
   Flughöhe, Robustheit, Einfluss der Stellgrößen), und die Entwurfssuche rechnen alle Varianten ohne DATCOM-Vorrang mit
-  den Formeln und sagen das dazu; Studien zu Akku, Zellfläche, Zellen auf dem Höhenleitwerk und Werkstoffen rechnen mit
-  DATCOM wie die Hauptrechnung. Ergebnisse aus Modelldateien und Teammodellen werden beim Laden geprüft (Aufbau, Zahlen,
-  Namen der Läufe); ein beschädigtes Ergebnis wird nicht verwendet.
+  den Formeln und sagen das dazu; Studien zu Akku, Zellfläche (bei ebenen Modulen ohne DATCOM-Vorrang), Zellen auf dem
+  Höhenleitwerk und Werkstoffen rechnen mit DATCOM wie die Hauptrechnung. Ergebnisse aus Modelldateien und Teammodellen
+  werden beim Laden geprüft (Aufbau, Zahlen, Namen der Läufe); ein beschädigtes Ergebnis wird nicht verwendet.
 - **Team:** gemeinsame Modelle mit einem Team-Passwort. Änderungen erscheinen sofort bei allen, die das Modell offen
   haben; verschiedene Stellen gelten beide, an derselben Stelle gilt die spätere. Anzeige, wer wo arbeitet,
   Verlauf mit Rückgängig, gespeicherte Stände, Papierkorb. Ohne Netz geht die Arbeit weiter und wird nachgereicht.

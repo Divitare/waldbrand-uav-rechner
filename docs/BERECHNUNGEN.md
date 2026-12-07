@@ -28,7 +28,7 @@ typischer Profilschnitt nach Hodges & Pierce (ohne und mit Ruder), Navion (Eigen
 - [Einsatz, Sensorik und Turbulenz](#einsatz-sensorik-und-turbulenz) (9)
 - [Betriebsrisiko (SORA)](#betriebsrisiko-sora) (2)
 - [Anforderungen und Entwurfsvorschläge](#anforderungen-und-entwurfsvorschlaege) (5)
-- [CATIA-Geometrie und Digital DATCOM](#catia-geometrie-und-digital-datcom) (11)
+- [CATIA-Geometrie und Digital DATCOM](#catia-geometrie-und-digital-datcom) (13)
 - [Literatur](#literatur) (103)
 
 ## Atmosphäre
@@ -1745,14 +1745,16 @@ Flächen (Ebene, Zylinder, Kegel, Drehfläche, B-Spline/NURBS) im (u,v)-Raum inn
 Schnitt bei y = konst.: Sehne = längster Abstand zweier Punkte der Hülle (Vorderkante, Hinterkante), Einstellwinkel θ = atan((z_VK − z_HK)/(x_HK − x_VK));
 Rumpf je Station x: Umriss aus der größten Breite je Höhe, S = ∮, Umfang P, halbe Breite R, Ober- und Unterkante; nur der Körper um die Mittelebene (je Scheibe Δx = 10 mm Punktgruppen in y mit Lücken ≥ 20 mm, es zählen die Gruppen bis 20 mm an y = 0);
 Rumpfachse z_A = Median von (z_oben + z_unten)/2 über die Schnitte mit R ≥ 0,98·R_max (größte halbe Breite; ein Buckel oben oder unten macht den Rumpf nicht breiter);
-n Seitenleitwerke: Ersatzleitwerk c_r′ = √n·c_r, c_t′ = √n·c_t, h′ = √n·h, Fuß um (√n − 1)·z_MAC tiefer, z_MAC = h·(1 + 2λ)/(3(1 + λ)), λ = c_t/c_r (Fläche n·S_V, gleiche Streckung, Endleiste der Wurzel fest, MAC in der Höhe der gemessenen Flosse; wie im Rechner-Weg)
+n Seitenleitwerke: Ersatzleitwerk c_r′ = √n·c_r, c_t′ = √n·c_t, h′ = √n·h, Fuß um (√n − 1)·z_MAC tiefer, z_MAC = h·(1 + 2λ)/(3(1 + λ)), λ = c_t/c_r (Fläche n·S_V, gleiche Streckung, Endleiste der Wurzel fest, MAC in der Höhe der gemessenen Flosse; wie im Rechner-Weg);
+Flügel: tan Λ_t/4 = Σ S_i·tan Λ_t/4,i / Σ S_i über die Abschnitte, |Λ_t/4| < 0,05° → 0 (Messrauschen eines geraden Flügels);  SSPNE = gemessene freiliegende Halbspannweite s_e; ohne gemessenen Rumpfanschluss (s_e = b/2) SSPNE = b/2 − R_W, R_W = größte halbe Breite des CATIA-Rumpfes unter der Wurzeltiefe, ohne CATIA-Rumpf d_F/2 des Rechners;
+c_lα, c_l,max aus den Polaren des Rechners bei der Reynoldszahl der gemessenen MAC (Flügel, Höhenleitwerk, eine Flosse)
 ```
 
-*Seitlich getrennte Rumpfteile (Träger eines Doppelträgers) gehen nicht in den DATCOM-Rumpf und nicht in die Rumpfbreite an der Wurzel von Flügel und Höhenleitwerk; das Seitenleitwerk sucht seinen Fuß auf Rumpf und Trägern. Höhenruder wie im Rechner-Weg: SPANFI = max(y_A, s − s_e), Doppelträger SPANFI = 0, SPANFO = s − y_A. Eine geänderte Rolle gilt für alle Körper des Teils, Anbauteile (Staurohr, Ruderhorn, Kufe …) bleiben draußen. Abmessungen der Teile in der Tabelle: Hüllquader einer groben Abtastung (20 mm).*
+*Seitlich getrennte Rumpfteile (Träger eines Doppelträgers) gehen nicht in den DATCOM-Rumpf und nicht in die Rumpfbreite an der Wurzel von Flügel und Höhenleitwerk; das Seitenleitwerk sucht seinen Fuß auf Rumpf und Trägern. Höhenruder wie im Rechner-Weg: SPANFI = max(y_A, s − s_e), Doppelträger SPANFI = 0, SPANFO = s − y_A. Eine geänderte Rolle gilt für alle Körper des Teils, Anbauteile (Staurohr, Ruderhorn, Kufe …) bleiben draußen. Abmessungen der Teile in der Tabelle: Hüllquader einer groben Abtastung (20 mm). DATCOM rechnet C_lr nur für Λ_t/4 ≥ 0 (schon ab −0,001° NDM); das Rauschen der gemessenen Pfeilung (v3 −0,006°, v4 −0,001°) ließ C_lr deshalb fehlen. DATCOM nimmt SSPN − SSPNE als halbe Rumpfbreite am Flügel: mit SSPNE = SSPN wird C_Yβ von Flügel und Rumpf unendlich und jeder Lauf scheitert (STEP-Datei ohne Rumpf: früher 0 von 11 Läufen). Kommen Teile aus dem Rechner, stehen seine Hinweise dazu auch hier (Ersatz-Seitenleitwerk mehrerer Flossen, Rumpf und Träger als ein Körper, Doppelträger). Die Profilwerte hingen früher über die Reynoldszahl an den Flügelmaßen des Rechners, die der Fingerabdruck im CATIA-Modus nicht enthält.*
 
 **Quelle:** [44] ISO 10303-21:2016 (Clear text encoding of the exchange structure) und ISO 10303-203 (Configuration controlled 3D design); [73] Piegl, L., Tiller, W, Kap. 2–4
 
-**Im Code:** `step.js · stp…, stpCentralPart, stpBodyBoxes; datcom.js · dcmStepZuordnung, dcmStepAusmessen, dcmStepAchse, dcmGeoStep`
+**Im Code:** `step.js · stp…, stpCentralPart, stpBodyBoxes; datcom.js · dcmStepZuordnung, dcmStepAusmessen, dcmStepAchse, dcmGeoStep, dcmSektion`
 
 ### Gleichwertiger Trapezflügel für das Komplettflugzeug
 
@@ -1773,14 +1775,15 @@ gleiche Spannweite b, Fläche S und mittlere Flügeltiefe c̄ wie der echte (gek
 ### DATCOM-Eingabe aus der Geometrie
 
 ```
-FLTCON: Mach = V/a, RNNUB = V/ν (je m, DIM M), α-Tabelle (Rumpfachse) je Entwurf mit höchstens 19 Werten: α₁ = ⌊α₀,F − 3°⌋, α_N = ⌈α₀,F + min(19°, c_a,max/c_lα + 5°)⌉ (mindestens 2°; c_a,max und c_lα je Grad aus den Polaren), Schritte von 1° zwischen −4° und 4° und am Abriss (ganze Grad von α_A + 1° bis α_A + 4°, α_A = α₀,F + c_a,max/c_lα), dazwischen und außen gleichmäßig;
-α₀,F = α₀,Profil − i_W − 0,4·ε_V (α₀,Profil nach der Theorie dünner Profile aus der Skelettlinie, i_W Einstellwinkel der Wurzel, ε_V Verwindung);  OPTINS: S, c̄, b des Rechners;  SYNTHS: Schwerpunkt, Flügel- und Leitwerksvorderkanten (Flügel wie gebaut mit Flügelsitz), ALIW = Einstellwinkel der Wurzel, ALIH = Einstellwinkel des Höhenleitwerks belastet (Reiseflug);
-BODY ≤ 20 Stationen (S, P, R);  WGPLNF/HTPLNF/VTPLNF (TYPE 1, Seitenleitwerk flächentreu; n_S Seitenleitwerke als eines mit gleicher Streckung: c_W, c_S und Höhe ·√n_S, Wurzel-Endleiste fest, Fuß um (√n_S − 1)·z_MAC tiefer, so dass die MAC in der Höhe einer Flosse liegt);  WGSCHR: Profil als ≤ 50 Koordinaten, dazu c_lα und c_l,max je Machzahl aus den Polaren (DATCOMs Profilmodul hält Re unter 2,7·10⁵ fest);
-SYMFLP (Höhenruder ohne die Aussparung um Träger bzw. Seitenleitwerk: SPANFI = y_A, Doppelträger SPANFO = s − y_A; mit TRIM), ASYFLP (Querruder, ohne Leitwerk), PROPWR (Zugpropeller, C_T = T/(qS));
-zweiter Durchgang „daempfung“ (DAMP) mit α₁ = α_Reise aus „voll“; „gondel“: Flügel und Gondel ohne Leitwerksträger
+FLTCON: Mach = V/a, RNNUB = V/ν (je m, DIM M), α-Tabelle (Rumpfachse) je Entwurf mit höchstens 19 Werten: α₁ = min(−4°, ⌊α₀,F − 3°⌋), α_N = ⌈α₀,F + min(19°, c_a,max/c_lα + 5°)⌉ (mindestens 2°; c_a,max und c_lα je Grad aus den Polaren), Schritte von 1° zwischen −4° und 4° und am Abriss (ganze Grad von α_A + 1° bis α_A + 4°, α_A = α₀,F + c_a,max/c_lα), dazwischen und außen gleichmäßig;
+α₀,F = α₀,Profil − i_W − 0,4·ε_V (α₀,Profil nach der Theorie dünner Profile aus der Skelettlinie, i_W Einstellwinkel der Wurzel, ε_V Verwindung);  OPTINS: S, c̄, b der DATCOM-Rechnung (Flügel des Rechners bzw. des CATIA-Modells: S_D, c̄_D, b_D, siehe Bezugsgrößen bei CATIA-Geometrie);  SYNTHS: Schwerpunkt, Flügel- und Leitwerksvorderkanten (Flügel wie gebaut mit Flügelsitz), ALIW = Einstellwinkel der Wurzel, ALIH = Einstellwinkel des Höhenleitwerks belastet (Reiseflug);
+BODY ≤ 20 Stationen (S, P, R);  WGPLNF/HTPLNF/VTPLNF (TYPE 1, Seitenleitwerk flächentreu; n_S Seitenleitwerke als eines mit gleicher Streckung: c_W, c_S und Höhe ·√n_S, Wurzel-Endleiste fest, Fuß um (√n_S − 1)·z_MAC tiefer, so dass die MAC in der Höhe einer Flosse liegt);  WGSCHR: Profil als ≤ 50 Koordinaten, dazu c_lα und c_l,max je Machzahl aus den Polaren (DATCOMs Profilmodul hält Re unter 2,7·10⁵ fest; c_lα begrenzt wie in den Formeln: Flügel 5,2…7,0, Leitwerke 5,0…6,8 je rad; Reynoldszahl mit der MAC der Flächen, die an DATCOM gehen, im CATIA-Weg der gemessenen);
+SYMFLP (Höhenruder ohne die Aussparung um Träger bzw. Seitenleitwerk: SPANFI = max(y_A, s − s_e), SPANFO = s; Doppelträger SPANFI = 0, SPANFO = s − y_A; mit TRIM), ASYFLP (Querruder, ohne Leitwerk), PROPWR (Zugpropeller, C_T = T/(q·S_D), S_D = SREF);
+zweiter Durchgang „daempfung“ (DAMP) mit α₁ = α_Reise aus „voll“; „gondel“: Flügel und Gondel ohne Leitwerksträger; „seite“: wie „voll“, Höhenleitwerk mit seiner Höhe über dem Flossenfuß und ohne Einstellwinkel (DAMP, nur für die Seitenbeiwerte);
+Vergleichsläufe, gehen nicht in die Rechnung ein (Unterschied zu „voll“ in der Ansicht DATCOM): „voll_rein“ wie „voll“ ohne c_lα und c_l,max aus den Polaren (DATCOMs eigenes Profilmodul, unter Re 2,7·10⁵ außerhalb seines Bereichs), „antrieb“ mit PROPWR (Schub = Widerstand im Reiseflug)
 ```
 
-Mit 20 Winkeln laufen in datcom.f SUBRYW/SUBHYW die Felder CLSUB(20)/ALSCH2(20) über (C_lp mit falschem Vorzeichen); C_lp braucht C_A,Flügel(α₁) ≤ 0 ≤ C_A,Flügel(α_N) und nach dem Abriss keinen zweiten Nulldurchgang (stark gewölbte Profile wie S1223 fallen schon ab α₀ + 15° in den Abtrieb, übliche erst weit hinter α₀ + 19°). DATCOMs C_A,max des Komplettflugzeugs liegt meist bei α_A + 2…3° (62 von 68 Fällen: 34 Profile, 2 Grundrisse); mit Schritten von 1,5–2° war der größte Tabellenwert bis 3 % zu klein.
+Mit 20 Winkeln laufen in datcom.f SUBRYW/SUBHYW die Felder CLSUB(20)/ALSCH2(20) über (C_lp mit falschem Vorzeichen); C_lp braucht C_A,Flügel(α₁) ≤ 0 ≤ C_A,Flügel(α_N) und nach dem Abriss keinen zweiten Nulldurchgang, ebenso der Anteil des Höhenleitwerks C_A,HLW(α₁) ≤ 0 ≤ C_A,HLW(α_N) (SUBHYW). Mit c_lα wie in den Formeln hat der Flügel allein am Tabellenende bei allen 34 Profilen und beiden Grundrissen noch Auftrieb (C_A 0,59…1,88); ungeklemmt bekam DATCOM für S1223 14,4/rad, die Tabelle war zu kurz und S1223, S1210 fielen schon ab α₀ + 15° in den Abtrieb. DATCOMs C_A,max des Komplettflugzeugs liegt meist bei α_A + 2…3° (62 von 68 Fällen: 34 Profile, 2 Grundrisse); mit Schritten von 1,5–2° war der größte Tabellenwert bis 3 % zu klein.
 
 **Stellgrößen:** Reisegeschwindigkeit (wahre Fahrt) (`v`), Höchstgeschwindigkeit (SORA) (`vmax`), Geländehöhe über NN (`alt`), Flughöhe über Grund (`hAGL`), Lufttemperatur Maximum (Boden) (`tMax`), Lufttemperatur Minimum (Boden) (`tMin`), Profil (`airfoil`), Leitwerksprofil (`tailAirfoil`), Höhenruder Tiefe (`elevCf`), Querruder von (`ailEta0`), Querruder bis (`ailEta1`), Querruder Tiefe (`ailCf`), Schränkung an der Spitze (`washout`)
 
@@ -1795,7 +1798,7 @@ x_N = x_S − (C_mα/C_Lα)·c̄  bei α_Reise (DATCOM, starr, ohne Antrieb; C_L
 im Rechner: x_N = x_MAC + h·c̄ + Δx_N,Rechner (nachgiebiger Träger, Propeller);  σ = (x_N − x_S)/c̄;  C_mα = −C_Lα·σ
 ```
 
-*Wie C_lβ, C_lp und dε/dα beim Reiseflug-α abgelesen; liegt α_Reise mehr als 1° neben dem Reiseflug des Rechners (Rumpf in Flugrichtung, α = 0), zeigt die Ansicht DATCOM einen Hinweis. Erreicht DATCOM den Reise-Auftrieb in seiner α-Tabelle nicht (über seinem C_A,max), wird nicht verlängert; bei α = 0 wäre DATCOMs Flügel dann schon abgerissen, deshalb gelten C_Lα, Neutralpunkt, Abwind und die Ableitungen aus den Formeln des Rechners (Hinweis).*
+*Wie C_lβ, C_lp und dε/dα beim Reiseflug-α abgelesen; liegt α_Reise mehr als 1° neben dem Reiseflug des Rechners (Rumpf in Flugrichtung, α = 0), zeigt die Ansicht DATCOM einen Hinweis. Erreicht DATCOM den Reise-Auftrieb in seiner α-Tabelle nicht (über seinem C_A,max), wird nicht verlängert; bei α = 0 wäre DATCOMs Flügel dann schon abgerissen, deshalb gelten C_Lα, Neutralpunkt, Abwind und die Ableitungen aus den Formeln des Rechners (Hinweis). Verwendet werden C_Lα, Neutralpunkt und dε/dα nur, wenn sie plausibel sind (Plausibilität der Längsbeiwerte).*
 
 **Stellgrößen:** Ziel-Stabilitätsmaß (`smTarget`), Schwerpunkt einstellen über (`trimMode`)
 
@@ -1803,18 +1806,36 @@ im Rechner: x_N = x_MAC + h·c̄ + Δx_N,Rechner (nachgiebiger Träger, Propelle
 
 **Im Code:** `datcom_aus.js · dcmKennwerte; datcom.js · dcmNeutralpunkt`
 
+### Plausibilität der Längsbeiwerte aus DATCOM
+
+```
+Pfeilung: A·tan|Λ_VK| ≤ 4  (A Streckung, Λ_VK Vorderkantenpfeilung des Flügels, wie ihn DATCOM rechnet);
+0,75 ≤ C_Lα,DATCOM/C_Lα,Formel ≤ 1,35;  |x_N,DATCOM − x_N,Formel| ≤ 5 % c̄ (beide als Abstand zur MAC-Vorderkante);  0 ≤ dε/dα ≤ 0,6;
+c_A,max,DATCOM ≤ 1,2·c_a,max,Profil  (Formel starr und ohne Antrieb wie DATCOM, am Schwerpunkt und mit der Flügellage des Entwurfs)
+```
+
+Geprüft an 34 Profilen mit zwei Grundrissen, den Vorlagen, Varianten des Standardentwurfs (Leitwerk, Hebel, Grundriss, Spannweite, Fahrt 11–20 m/s) und den CATIA-Modellen v1–v4: C_Lα,DATCOM/C_Lα,Formel 0,98…1,21, |Δx_N| höchstens 4,9 % c̄, dε/dα 0,18…0,33, c_A,max/c_a,max 0,93…1,00 (94 Fälle; verworfen nur S1210 mit einer Polare der Konfidenz 0,06: Neutralpunkt 7,4–8,0 % c̄ vor der Formel). 5 % c̄ sind die Hälfte des üblichen Stabilitätsmaßes; bei Streckung 6 liegt dε/dα ≈ 2·C_Lα/(π·A) noch unter 0,5; ein Flügel erreicht das Profil-c_a,max nicht. Pfeilung: DATCOMs Auftriebskurve des Flügels (Bild 4.1.3.3-55A, Kennzahl J mit dem Glied (A·tan Λ_VK)³) wechselt bei A·tan Λ_VK um 4,5 den Zweig (geprüft für Streckung 13 bis 30: 4,4 bis 4,9) – bei Streckung 20 ab Λ_VK ≈ 13° fällt C_Lα um 10 %, der Neutralpunkt springt um 3 % c̄; ab ≈ 18° wird die Kurve unbrauchbar (25°: C_Lα ×4,3, dε/dα 0,63, C_A bis 4; 30°: Schwerpunkt mit Vorrang 117 mm zu weit vorn, C_np das −62-Fache der Formel). Bei Vorpfeilung bleibt die Kurve glatt, DATCOMs Flügel-Neutralpunkt (gleichwertiges Trapez) wandert aber gegen das Wirbelgitter um rund 0,5 % c̄ je Grad. Reiseflug nahe an DATCOMs Abriss (9 m/s): x_N beim Reiseflug-α 12,8 % c̄ hinter der Formel, mit Vorrang läge der Schwerpunkt 35 mm zu weit hinten.
+
+*Fällt eine Bedingung heraus, gilt die Gruppe nicht: C_Lα, Neutralpunkt und dε/dα liest DATCOM aus derselben Kurve, die Nickdämpfung (C_mq, C_Lq, C_Lα̇, C_mα̇ mit DATCOMs dε/dα) bleibt mit ihnen bei der Formel; c_A,max allein. Über der Pfeilungsgrenze gilt alles nicht, was DATCOM aus der Auftriebskurve des Flügels abliest: zusätzlich c_A,max, Widerstandspolare und Rolldämpfung (C_lp, C_np, C_Yp). Ein kleineres c_A,max ergibt eine höhere Mindestfahrt (sichere Seite) und bleibt. Die Prüfung gilt auch für gespeicherte Ergebnisse: die DATCOM-Zahlen bleiben, unplausible werden nicht verwendet (Quellenmarke Formel, Hinweis in der Ansicht DATCOM). Im CATIA-Weg wird gegen die Formel des Rechner-Entwurfs geprüft; weicht das CATIA-Modell stark davon ab, kann auch das die Prüfung auslösen.*
+
+**Stellgrößen:** Pfeilung der t/4-Linie (`sweep`), Spannweite (`span`), Flügelfläche (`area`), Profil (`airfoil`), Reisegeschwindigkeit (wahre Fahrt) (`v`)
+
+**Quelle:** [99] Williams, J, Kap. 4.1.3, 4.4.1; [28] Etkin, B., Reid, L, Kap. 2.3
+
+**Im Code:** `datcom.js · dcmLaengsPruefen, dcmLaengsWerte, dcmVorrangPruefen; core.js · buildCase`
+
 ### Dämpfungsableitungen aus DATCOM
 
 ```
 C_lp, C_np, C_Yp, C_nr, C_lr aus „voll“ bei α_Reise (α-Tabelle beginnt mit dem Flügel im Abtrieb);  C_Lq, C_mq, C_Lα̇, C_mα̇ aus „daempfung“ (erster Winkel = α_Reise);
-verwendet nur, wenn C_lp, C_mq, C_nr < 0 und 1/3 ≤ C_DATCOM/C_Formel,starr ≤ 3 (Formel starr und ohne Antrieb wie DATCOM); sonst bleibt die Gruppe (C_lp, C_np, C_Yp), (C_mq, C_Lq, C_Lα̇, C_mα̇) bzw. (C_nr, C_lr) bei der Formel; ebenso C_lp, C_np, C_Yp, wenn der Flügel allein in der α-Tabelle von „voll“ nicht genau einmal von Ab- zu Auftrieb wechselt
+verwendet nur, wenn C_lp, C_mq, C_nr < 0 und 1/3 ≤ C_DATCOM/C_Formel,starr ≤ 3 (Formel starr und ohne Antrieb wie DATCOM); sonst bleibt die Gruppe (C_lp, C_np, C_Yp), (C_mq, C_Lq, C_Lα̇, C_mα̇) bzw. (C_nr, C_lr) bei der Formel; ebenso C_lp, C_np, C_Yp, wenn der Flügel allein in der α-Tabelle von „voll“ nicht genau einmal von Ab- zu Auftrieb wechselt; C_lp allein, wenn das Höhenleitwerk allein das nicht tut (sein Anteil an C_lp, datcom.f SUBHYW, sonst unter 0,5 % von C_lp)
 ```
 
-*DATCOM rechnet C_Lq und C_mq nur beim ersten Winkel der Tabelle (Höhenleitwerk mit seinem Auftriebsanstieg dort, datcom.f DNPWBT), C_Lα̇ und C_mα̇ enthalten denselben Wert. C_lp nimmt den Auftriebsanstieg am Nullauftriebswinkel des Flügels (SUBRYW); nach dem Abriss kann DATCOM ihn falsch finden (z. B. Flügel im Abtrieb am Tabellenende) – daher die Plausibilitätsprüfung mit Hinweis in der Ansicht DATCOM.*
+*DATCOM rechnet C_Lq und C_mq nur beim ersten Winkel der Tabelle (Höhenleitwerk mit seinem Auftriebsanstieg dort, datcom.f DNPWBT), C_Lα̇ und C_mα̇ enthalten denselben Wert. C_lp nimmt den Auftriebsanstieg am Nullauftriebswinkel des Flügels (SUBRYW); nach dem Abriss kann DATCOM ihn falsch finden (z. B. Flügel im Abtrieb am Tabellenende) – daher die Plausibilitätsprüfung mit Hinweis in der Ansicht DATCOM. C_lr rechnet DATCOM nur für Λ_t/4 ≥ 0 (datcom.f CLRDER, sonst NDM auch für den Seitenleitwerksanteil); bei Vorwärtspfeilung gilt für C_lr die Formel, mit Hinweis in der Ansicht DATCOM.*
 
 **Quelle:** [99] Williams, J, Kap. 7; [28] Etkin, B., Reid, L, Kap. 5
 
-**Im Code:** `datcom.js · dcmLaeufeNach, dcmDaempfungPruefen, dcmAbleitungen`
+**Im Code:** `datcom.js · dcmLaeufeNach, dcmDaempfungPruefen, dcmAbleitungen, dcmAuswerten`
 
 ### Seitenbeiwerte des Rumpfes aus DATCOM
 
@@ -1826,7 +1847,7 @@ Gondel: Rechner bis zum Gondelende; CATIA: Stationen bis vor den Träger (hinter
 
 Bild 5.2.3.1-8 gilt für 2,5 ≤ l_B²/S_BS ≤ 20 (S_BS Seitenfläche). Gondel und Träger als ein Körper liegen beim Standardentwurf bei 19 (Leitwerkshebel 1,2 m), 27 (1,7 m) und 54 (3 m); DATCOM verlängert dann quadratisch, C_nβ des Komplettflugzeugs wird bei langem Träger negativ. Mit dem langen Körper liegt x₀ auf dem Träger: Rumpfanteil von C_Yβ fast null statt ≈ −2·S_max/S.
 
-*Der dünne Träger trägt zu C_nβ und C_Yβ kaum bei; C_lβ und die übrigen Beiwerte rechnet DATCOM weiter mit Gondel und Träger (das Seitenleitwerk sieht den Träger als Körper unter sich). Liegt auch die Gondel (oder ein Seglerrumpf) außerhalb des Bildes, zeigt die Ansicht DATCOM einen Hinweis. Fehlt der Lauf „gondel“, gelten für C_nβ und C_Yβ die Formeln des Rechners.*
+*Der dünne Träger trägt zu C_nβ und C_Yβ kaum bei; C_lβ und die übrigen Beiwerte rechnet DATCOM weiter mit Gondel und Träger (das Seitenleitwerk sieht den Träger als Körper unter sich). Liegt auch die Gondel (oder ein Seglerrumpf) außerhalb des Bildes, zeigt die Ansicht DATCOM einen Hinweis. Fehlt der Lauf „gondel“, gelten für C_nβ und C_Yβ die Formeln des Rechners. Fehlen die Kennwerte von „voll“ und gelten die der ersten Geschwindigkeit (Lauf ohne Bauteilaufbau), fehlt dort der Abzug: C_nβ und C_Yβ kommen dann ebenfalls aus den Formeln.*
 
 **Stellgrößen:** Leitwerkshebelarm (`tailArm`), Rumpfgondel Länge (`fusL`), Rumpfgondel Durchmesser (`fusD`), Leitwerksträger Durchmesser (`boomD`), Rumpfform (`fusType`)
 
@@ -1834,15 +1855,35 @@ Bild 5.2.3.1-8 gilt für 2,5 ≤ l_B²/S_BS ≤ 20 (S_BS Seitenfläche). Gondel 
 
 **Im Code:** `datcom.js · dcmGeoRechner, dcmGondelEnde, dcmSchlankheit, dcmAuswerten`
 
+### Endscheibenwirkung des Höhenleitwerks am Seitenleitwerk (DATCOM)
+
+```
+A_V,eff = (A_V(B)/A_V)·A_V·[1 + K_H·(A_V(HB)/A_V(B) − 1)]  (DATCOM 5.3.1.1, Bilder 22A–22C; A_V(HB)/A_V(B) über z_H/b_V und x̄/c_V);
+Lauf „seite“: wie „voll“, z_H = Höhe des Höhenleitwerks über dem Fuß der echten Flosse (bei n_S Flossen ·√n_S wie das Ersatzleitwerk; darunter wie am Fuß), Einstellwinkel des Höhenleitwerks 0;
+C = C_voll + (C_seite − C_voll)  für C_Yβ, C_nβ, C_lβ, C_nr, C_lr (Seitenleitwerksanteil; Flügel, Rumpf und Höhenleitwerk geben in beiden Läufen dieselben Werte)
+```
+
+DATCOM nimmt die Höhe des Höhenleitwerks ZH von z = 0 aus, wo bei ihm der gedachte Flossenfuß auf der Rumpfachse liegt, und misst dort auch die Flossentiefe c_V (datcom.f SUBLAT); ZV zieht es nur für den Hebel z_V ab. Unsere Flosse beginnt bei ZV auf dem hoch liegenden Träger. Beim Kreuzleitwerk (Höhenleitwerk am Flossenfuß) sah DATCOM z_H/b_V = 0,52 statt 0: A_V(HB)/A_V(B) 0,87 statt 1,18, A_V,eff/A_V 0,91 statt 1,18, Seitenleitwerksanteil von C_nβ 0,0368 statt 0,0443 (Standardentwurf); CATIA-Modelle v1–v3 ebenso. ZH bestimmt in „voll“ auch Abwind und Staudruck am Höhenleitwerk, deshalb ein eigener Lauf. Den Einstellwinkel setzt „seite“ auf 0, weil DATCOM sonst einen Anteil davon von ZH abzieht und bei ZH < 0 die Endscheibenwirkung ganz weglässt. T-Leitwerk: z_H/b_V ≥ 1 in beiden Fällen, kein Lauf „seite“.
+
+*Die Formel des Rechners (Seitenleitwerk, Helmbold) nimmt A_V,eff = 1,55·A_V (Normalleitwerk) und kommt beim Standardentwurf auf einen Seitenleitwerksanteil von C_nβ = 0,0559 (DATCOM mit Lauf „seite“ 0,0443); mit DATCOMs eigenen Bilddaten für diese Flosse auf dem Ø-30-mm-Träger (A_V,eff ≈ 1,18·A_V) wären es 0,0469. Ob der Faktor 1,55 für Flossen auf dünnem Träger zu hoch ist, ist offen (Teamentscheidung). Gespeicherte Ergebnisse von vor dem 07.12.2026 haben den Lauf nicht und rechnen weiter wie bisher (Hinweis in der Ansicht DATCOM).*
+
+**Stellgrößen:** Leitwerksform (`tailType`), Leitwerksfuß über Flügelebene (`zTail`), Streckung Seitenleitwerk (`arV`), Seitenleitwerksvolumen (`vV`), Rumpfform (`fusType`)
+
+**Quelle:** [99] Williams, J, Kap. 5.3.1.1
+
+**Im Code:** `datcom.js · dcmSeiteHoehe, dcmLaeufe, dcmAuswerten`
+
 ### Ableitungen auf den Schwerpunkt umrechnen
 
 ```
 d = Δx/c̄, d_b = Δx/b (Δx nach hinten positiv, gegen die MAC-Vorderkante gemessen):
 C_mα′ = C_mα + C_Lα·d;  C_Lq′ = C_Lq − 2d·C_Lα;  C_mq′ = C_mq − 2d·C_mα + d·C_Lq − 2d²·C_Lα;  C_mα̇′ = C_mα̇ + d·C_Lα̇;
-C_nβ′ = C_nβ + d_b·C_Yβ;  C_nr′ = C_nr + 2d_b·C_nβ + 2d_b²·C_Yβ;  C_lr′ = C_lr + 2d_b·C_lβ;  C_np′ = C_np + d_b·C_Yp
+C_nβ′ = C_nβ + d_b·C_Yβ;  C_nr′ = C_nr + 2d_b·C_nβ + d_b·C_Yr + 2d_b²·C_Yβ;  C_lr′ = C_lr + 2d_b·C_lβ;  C_np′ = C_np + d_b·C_Yp
 ```
 
-*Dazu die Zuschläge des Rechners wie beim Neutralpunkt: C = C_DATCOM′ + (C_Formel − C_Formel,starr), C_Formel,starr ohne Flügelbiegung, nachgiebigen Träger und Antrieb (k_Flex = 1, η = Nachlauf, keine Normalkraft), mit demselben Abwind und Schwerpunkt. So kommen Flügelbiegung (C_lβ), k_Flex·η an Höhen- und Seitenleitwerk (C_mq, C_Lq, C_mα̇, C_Lα̇ und die Seitenleitwerksanteile) und die Propeller-Normalkraft (C_Yβ, C_nβ) zu den starren DATCOM-Werten. C_Yr gibt DATCOM nicht aus. C_Lα und C_mα = −C_Lα·σ kommen aus dem Neutralpunkt (Wahl cla und np). Fehlen C_nβ und C_Yβ aus DATCOM (Lauf „gondel“ gescheitert), rechnet C_nr mit den Werten der Formel starr und ohne Antrieb um (früher mit 0).*
+C_nr: am alten Bezugspunkt gilt β_alt = β + 2d_b·r̂ (β, r̂ am Schwerpunkt), um den Schwerpunkt C_n = C_n,alt + d_b·C_Y. Gegenprobe mit der Formel des Rechners (starr, Schwerpunkt 5 cm weiter hinten): ΔC_nr wie die Formel selbst (ohne d_b·C_Yr nur die Hälfte; bis Schlussprüfung 2).
+
+*Dazu die Zuschläge des Rechners wie beim Neutralpunkt: C = C_DATCOM′ + (C_Formel − C_Formel,starr), C_Formel,starr ohne Flügelbiegung, nachgiebigen Träger und Antrieb (k_Flex = 1, η = Nachlauf, keine Normalkraft), mit demselben Abwind und Schwerpunkt. So kommen Flügelbiegung (C_lβ), k_Flex·η an Höhen- und Seitenleitwerk (C_mq, C_Lq, C_mα̇, C_Lα̇ und die Seitenleitwerksanteile) und die Propeller-Normalkraft (C_Yβ, C_nβ) zu den starren DATCOM-Werten. C_Yr gibt DATCOM nicht aus; für die Umrechnung von C_nr gilt C_Yr der Formel starr und ohne Antrieb. C_Lα und C_mα = −C_Lα·σ kommen aus dem Neutralpunkt (Wahl cla und np). Fehlen C_nβ und C_Yβ aus DATCOM (Lauf „gondel“ gescheitert), rechnet C_nr mit den Werten der Formel starr und ohne Antrieb um (früher mit 0).*
 
 **Quelle:** [28] Etkin, B., Reid, L, Kap. 5
 
@@ -1855,7 +1896,7 @@ f_S = S_D/S,  f_c = c̄_D/c̄,  f_b = b_D/b  (D: Bezug der DATCOM-Rechnung, ohne
 C_L, C_D, C_Y ·f_S;  C_m ·f_S·f_c;  C_l, C_n ·f_S·f_b;  C_Lq, C_Lα̇ ·f_S·f_c;  C_mq, C_mα̇ ·f_S·f_c²;  C_Yp ·f_S·f_b;  C_lp, C_np, C_nr, C_lr ·f_S·f_b²;  Polare C_D = c₀·f_S + c₁·C_L + (c₂/f_S)·C_L²
 ```
 
-Kräfte und Momente bleiben gleich; Neutralpunkt und Schwerpunkt bleiben als Abstand zur MAC-Vorderkante. Mit der Geometrie des Rechners sind alle Faktoren 1. Gelenkmomentbeiwerte beziehen sich auf das Ruder und bleiben. Den Reiseflug liest der Rechner bei dem α ab, bei dem DATCOM den Auftrieb des Reiseflugs im eigenen Bezug erreicht: C_A,D = m·g/(q·S_D). Ebenso geht der Schub des Laufs „antrieb“ im Bezug der DATCOM-Rechnung ein: C_T = T/(q·S_D) (PROPWR THSTCP, T = Widerstand des Rechners im Reiseflug).
+Kräfte und Momente bleiben gleich; Neutralpunkt und Schwerpunkt bleiben als Abstand zur MAC-Vorderkante. Mit der Geometrie des Rechners sind alle Faktoren 1. Umgerechnet werden nur vorhandene Werte: ein fehlender bleibt fehlend (früher wurde aus null·f eine 0, z. B. C_mδ = 0). Gelenkmomentbeiwerte beziehen sich auf das Ruder und bleiben. Den Reiseflug liest der Rechner bei dem α ab, bei dem DATCOM den Auftrieb des Reiseflugs im eigenen Bezug erreicht: C_A,D = m·g/(q·S_D). Ebenso geht der Schub des Laufs „antrieb“ im Bezug der DATCOM-Rechnung ein: C_T = T/(q·S_D) (PROPWR THSTCP, T = Widerstand des Rechners im Reiseflug).
 
 **Quelle:** [28] Etkin, B., Reid, L, Kap. 4
 
@@ -1869,7 +1910,7 @@ nachgiebigen Träger und Strahl rechnet die Trimmung selbst dazu, im Reiseflug w
 Querruder (ASYFLP): C_lδ = −2·(C_l)_Roll/(δ_l − δ_r), C_nδ = −2·C_n/(δ_l − δ_r) (Ausschlag einer Seite, Vorzeichen wie im Rechner); Vollausschlag aus der DATCOM-Tabelle
 ```
 
-*Die Gelenkmomente des Höhenruders sind eigens wählbar (Ansicht DATCOM) und bestimmen das Servomoment; Vorgabe Formel (Profiltheorie, eher zu hoch), damit der Servo konservativ bleibt – DATCOM liegt bei unseren Reynoldszahlen weit darunter. Gespeicherte Ergebnisse einer früheren Fassung ohne eigene Wahl: wie die Höhenruderwirkung. Seitenruder: keine DATCOM-Methode, bleibt Formel, ebenso die Gelenkmomente von Quer- und Seitenruder.*
+*Die Gelenkmomente des Höhenruders sind eigens wählbar (Ansicht DATCOM) und bestimmen das Servomoment; Vorgabe Formel (Profiltheorie, eher zu hoch), damit der Servo konservativ bleibt – DATCOM liegt bei unseren Reynoldszahlen weit darunter. Gespeicherte Ergebnisse einer früheren Fassung ohne eigene Wahl: wie die Höhenruderwirkung. Fehlt C_mδ oder C_Lδ (gespeichertes oder geladenes Ergebnis), gilt für die Ruderwirkung die Formel; die gewählten Gelenkmomente bleiben (früher fielen auch sie still auf die Formel). Seitenruder: keine DATCOM-Methode, bleibt Formel, ebenso die Gelenkmomente von Quer- und Seitenruder.*
 
 **Stellgrößen:** Höhenruder Tiefe (`elevCf`), Höhenruder Vollausschlag (`elevMax`), Querruder von (`ailEta0`), Querruder bis (`ailEta1`), Querruder Tiefe (`ailCf`), Querruder Vollausschlag (`ailMax`)
 
@@ -1884,7 +1925,7 @@ C_D(C_A, V) aus der Polare des Komplettflugzeugs (lineare Interpolation in C_A u
 c_A,max: größter Wert der DATCOM-Tabelle (am Abriss Schritte von 1°), wenn sie den Abriss enthält
 ```
 
-*Vorgabe: Formeln des Rechners. Laut Handbuch sind die DATCOM-Widerstandsmethoden nicht für Flugleistungen gedacht und rechnen die Reibung voll turbulent; das c_l,max-Diagramm beginnt bei Re 3·10⁶. DATCOMs C_A,max liegt meist bei α₀,F + c_a,max/c_lα + 2…3°; mit Schritten von 1,5–2° war der größte Tabellenwert bis 3 % zu klein (Standardentwurf 1,396 statt 1,401), mit 1° wie mit der früheren festen Tabelle (Schlussprüfung 07.12.2026).*
+*Vorgabe: Formeln des Rechners. Laut Handbuch sind die DATCOM-Widerstandsmethoden nicht für Flugleistungen gedacht und rechnen die Reibung voll turbulent; das c_l,max-Diagramm beginnt bei Re 3·10⁶. DATCOMs C_A,max liegt meist bei α₀,F + c_a,max/c_lα + 2…3°; mit Schritten von 1,5–2° war der größte Tabellenwert bis 3 % zu klein (Standardentwurf 1,396 statt 1,401), mit 1° wie mit der früheren festen Tabelle (Schlussprüfung 07.12.2026). Verwendet nur bis 1,2·c_a,max des Profils, Polare und c_A,max nicht über der Pfeilungsgrenze (Plausibilität der Längsbeiwerte).*
 
 **Quelle:** [99] Williams, J, S. 3, 9; Anh. B
 

@@ -29,8 +29,9 @@ const json = (data, status = 200) => new Response(JSON.stringify(data), {
 const clean = (s, max) => String(s ?? '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, max);
 const newId = () => crypto.randomUUID().replace(/-/g, '').slice(0, 12);
 // Große Werte (eigene Wetterdatei, Ergebnis von Digital DATCOM) stehen nur verkürzt im Änderungsprotokoll. Beim DATCOM-Ergebnis
-// mit Kurzfassung: Geometrie, Datei, an/aus, Zeitpunkt der Rechnung, Wahl der Quelle – damit zeigt der Verlauf, was sich
-// geändert hat, und „Rückgängig“ kann Ein-/Ausschalten und die Wahl der Quelle zurücknehmen (gleiche Rechnung, at gleich)
+// mit Kurzfassung: Geometrie, Datei, an/aus, Zeitpunkt der Rechnung, Wahl der Quelle, Fassung des Ergebnisses (rv: davon hängt die
+// Vorgabe der Gelenkmomente ab, team.js histDc) – damit zeigt der Verlauf, was sich geändert hat, und „Rückgängig“ kann Ein-/Ausschalten
+// und die Wahl der Quelle zurücknehmen (gleiche Rechnung, at gleich)
 function bigEntry(path, v) {
   if (!v || v.length <= 3000) return v;
   const o = { _big: true, n: v.length };
@@ -39,6 +40,7 @@ function bigEntry(path, v) {
       const d = JSON.parse(v);
       o.modus = d.modus === 'catia' ? 'catia' : 'rechner'; o.on = !!d.on; o.at = clean(d.at, 40); o.rev = Number(d.rev) || 0;
       o.datei = d.datei && typeof d.datei === 'object' ? clean(d.datei.name, 120) : '';
+      o.rv = Math.max(1, Math.min(99, Math.round(Number(d.res && d.res.v)) || 1));
       o.use = {}; for (const [k, x] of Object.entries(d.use && typeof d.use === 'object' ? d.use : {}).slice(0, 20)) if (/^[a-z]{1,12}$/.test(k) && (x === 'd' || x === 'f')) o.use[k] = x;
     } catch { /* nur die Länge */ }
   }

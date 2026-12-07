@@ -2,12 +2,20 @@
    Schwere Arbeit (STEP zerlegen, Flächen abtasten, DATCOM als WebAssembly) läuft in einem Hintergrundprozess
    (Web Worker aus dem Rechenkern-Text, wie die Entwurfssuche). Gespeichert wird nur das kompakte Ergebnis in S.dc
    (Datei-Angaben, Bauteilrollen, Geometrie, Kennwerte, Wahl der Quelle) – nie die STEP-Datei selbst. */
-const DC = { w: null, url: null, wasm: null, busy: false, teile: null, info: null, ext: null, laeufe: null, msg: '', wId: 0, wait: new Map(), noWorker: false, mod: null };
-// Quellenmarke: kurze Bezeichnung mit Erklärung im Tooltip
+const DC = { w: null, url: null, wasm: null, busy: false, teile: null, info: null, ext: null, laeufe: null, msg: '', msgZu: null, wId: 0, wait: new Map(), noWorker: false, mod: null };
+// Quellenmarke: kurze Bezeichnung mit Erklärung im Tooltip. Nur eigene Schlüssel: q kommt auch aus Datei oder Team, „constructor“
+// oder „toString“ gäben sonst eine Marke aus dem Objekt-Prototyp (Schlussprüfung 2, N21)
 const SRC_CLS = { c: 'src-c', r: 'src-r', i: 'src-i', f: 'src-f', a: 'src-a', d: 'src-d', p: 'src-p' };
-function srcTag(k, alt) { if (!DCM_QUELLEN[k]) return ''; return `<span class="src ${SRC_CLS[k]}" title="${esc('Quelle: ' + DCM_QUELLEN[k] + (alt ? ' · ' + alt : ''))}">${esc(DCM_QUELLEN[k])}</span>`; }
-// Quellenmarke für einen Wert, der aus DATCOM oder aus der Formel kommen kann (nur wenn DATCOM-Werte aktiv sind)
-function srcOf(C, obj, key, d = 4) { if (!C || !C.ov) return ''; const s = obj && obj.src && obj.src[key], alt = obj && obj.alt && obj.alt[key]; return s === 'd' ? srcTag('d', fin(alt) ? 'Formel des Rechners: ' + nf(alt, d) : '') : srcTag('f'); }
+function srcTag(k, alt) { if (!Object.prototype.hasOwnProperty.call(DCM_QUELLEN, k)) return ''; return `<span class="src ${SRC_CLS[k]}" title="${esc('Quelle: ' + DCM_QUELLEN[k] + (alt ? ' · ' + alt : ''))}">${esc(DCM_QUELLEN[k])}</span>`; }
+// Quellenmarke für einen Wert, der aus DATCOM oder aus der Formel kommen kann (nur wenn DATCOM-Werte aktiv sind); hat der Rechner den
+// DATCOM-Wert als unplausibel verworfen (dcmVorrangPruefen, dcmDaempfungPruefen), sagt es der Tooltip der Marke „Formel“
+function srcOf(C, obj, key, d = 4) {
+  if (!C || !C.ov) return '';
+  const s = obj && obj.src && obj.src[key], alt = obj && obj.alt && obj.alt[key];
+  if (s === 'd') return srcTag('d', fin(alt) ? 'Formel des Rechners: ' + nf(alt, d) : '');
+  const n = { xnp: 'xN', deda: 'dEpsDa' }[key] || key, ver = [...(C.ov.verworfen || []), ...((obj && obj.dcVerworfen) || [])].some(v => v.gruppe.includes(n));
+  return srcTag('f', ver ? 'DATCOM-Wert nicht plausibel und nicht verwendet (Einzelheiten in der Ansicht DATCOM)' : '');
+}
 // Übersteuerung für die Hauptrechnung (computeBase); null ohne gültiges, eingeschaltetes Ergebnis
 function dcOv() { return S && S.dc ? dcmOverride(S.dc) : null; }
 // Zustand des gespeicherten Ergebnisses: 'leer' | 'aus' | 'unbrauchbar' | 'veraltet' | 'aktiv' (datcom_stand.js dcmStatus),
@@ -80,9 +88,14 @@ async function dcWasmBytes() {
   if (typeof WebAssembly === 'undefined' || !WebAssembly.validate(buf)) throw new Error('Dieser Browser kann DATCOM (WebAssembly) nicht ausführen. Alle Werte bleiben beim Rechner.');
   return (DC.wasm = buf);
 }
-function dcProg(p, text) {
+// Meldung unter den Knöpfen (DC.msg). zuErgebnis: Sie beschreibt das gespeicherte Ergebnis (fertig gerechnet, gelöscht) und gilt nur,
+// solange es und sein Zustand gleich bleiben (DC.msgZu: Zeitpunkt der Rechnung, an/aus, Status). Ändert es sich von außen (Teammitglied,
+// Modelldatei, Vorlage, eigene Eingabe), zeigt die Ansicht sie nicht mehr – sonst stünde „… jetzt im Rechner aktiv“ neben „veraltet“
+// (Schlussprüfung 2, N4). Andere Meldungen (Lesen, Ausmessen, Fehler) bleiben bis zur nächsten.
+const dcMsgZustand = () => (S && S.dc ? `${S.dc.at || ''}|${S.dc.on !== false}|${dcmStatus(S.dc, S.params)}` : 'leer');
+function dcProg(p, text, zuErgebnis) {
   const el = $('#dc-prog'); if (el) { el.hidden = !(p > 0 && p < 1); el.firstElementChild.style.width = Math.round(clamp(p, 0, 1) * 100) + '%'; }
-  if (text != null) { DC.msg = text; const m = $('#dc-msg'); if (m) m.textContent = text; }
+  if (text != null) { DC.msg = text; DC.msgZu = zuErgebnis ? dcMsgZustand() : null; const m = $('#dc-msg'); if (m) m.textContent = text; }
 }
 
 /* ---------- STEP-Datei ---------- */
@@ -183,7 +196,7 @@ async function dcRechnen(modus) {
     dcProg(1, `${okN} von ${outs.length} Rechenläufen fertig (${nf(outs.reduce((a, l) => a + (l.ms || 0), 0) / 1000, 1)} s). ` + (st === 'aktiv' ? 'Die Werte von Digital DATCOM sind jetzt im Rechner aktiv.'
       + (iK !== res.ref.iReise ? ` Der Lauf „voll“ (Reiseflug) lieferte aber keine Kennwerte: verwendet werden die Werte bei ${nf(res.ref.v[iK], 1)} m/s, ohne Dämpfungsbeiwerte.` : '')
       : st === 'veraltet' ? 'Eingaben haben sich während der Rechnung geändert: Das Ergebnis gilt für den Stand beim Start und wird nicht verwendet – bitte neu rechnen.'
-        : 'Die Läufe des Komplettflugzeugs lieferten keine verwertbaren Kennwerte: Alle Werte bleiben bei den Formeln des Rechners.'));
+        : 'Die Läufe des Komplettflugzeugs lieferten keine verwertbaren Kennwerte: Alle Werte bleiben bei den Formeln des Rechners.'), true);
     invalidateAll(); schedule(true);
   } catch (e) { if (!e.verworfen) console.error(e); dcProg(0, (e.verworfen ? '' : 'Fehler: ') + e.message); }
   DC.busy = false; dcButtons(); renderView(true);
@@ -216,7 +229,8 @@ function dcDevCell(d, gut = 0.1, mittel = 0.25) { return fin(d) ? `<td class="n 
 RENDER.datcom = (R) => {
   const st = dcStatus(), d = S.dc, res = d && d.res;
   $('#dc-legende').innerHTML = Object.keys(DCM_QUELLEN).map(k => `<div style="margin:3px 0">${srcTag(k)} ${esc({ c: 'aus der STEP-Datei ausgemessen', r: 'aus den Eingaben berechnete Geometrie', i: 'direkte Eingabe', f: 'Formel des Rechners', a: 'Annahme (begründet im Text)', d: 'Ergebnis eines DATCOM-Laufs', p: 'Profilpolare des Rechners (NeuralFoil/XFoil) als DATCOM-Eingabe' }[k])}</div>`).join('');
-  $('#dc-msg').textContent = DC.msg;
+  // Meldung zum Ergebnis nur, solange Ergebnis und Zustand dazu passen (dcProg); „aktiv“, aber die Hauptrechnung scheiterte damit: nicht
+  $('#dc-msg').textContent = DC.busy || DC.msgZu == null || (DC.msgZu === dcMsgZustand() && st !== 'fehler') ? DC.msg : '';
   $('#dc-run-note').textContent = st === 'veraltet' ? 'Eingaben haben sich seit der DATCOM-Rechnung geändert: Ergebnis wird nicht verwendet, bitte neu rechnen.'
     : st === 'unbrauchbar' ? 'Das Ergebnis hat keine verwertbaren Kennwerte des Komplettflugzeugs: Es wird nicht verwendet, bitte neu rechnen.' : '';
   dcButtons();
@@ -237,6 +251,12 @@ RENDER.datcom = (R) => {
   // Kennwerte des Reiseflugs fehlen: wie bisher die der ersten Geschwindigkeit, aber nicht still (dcmOverride, dcmKennIndex)
   const iK = st === 'aktiv' ? dcmKennIndex(d) : null;
   if (iK != null && res.ref && iK !== res.ref.iReise) flags.push(pill('warn', `Der Lauf „voll“ (Reiseflug) lieferte keine Kennwerte: verwendet werden die Werte bei ${nf(res.ref.v[iK], 1)} m/s, ohne Dämpfungsbeiwerte (die bleiben bei den Formeln). Bitte neu rechnen.`));
+  // DATCOM-Werte, die die Hauptrechnung als unplausibel verwirft (dcmVorrangPruefen, dcmAbleitungen): nicht nur im Vergleich unten nennen
+  if (st === 'aktiv' && R && R.C && R.C.ov) {
+    const N = { Pfeilung: 'alles aus DATCOMs Auftriebskurve des Flügels (Pfeilung zu groß)', CLa: 'C_Lα, Neutralpunkt und Abwind', xN: 'C_Lα, Neutralpunkt und Abwind', dEpsDa: 'C_Lα, Neutralpunkt und Abwind', CLmax: 'c_A,max', Clp: 'Rolldämpfung', Cmq: 'Nickdämpfung', Cnr: 'Gierdämpfung' };
+    const vs = [...(R.C.ov.verworfen || []), ...(R.C.ov.use.deriv === 'd' ? cached('dc:abl', () => derivatives(R.C)).dcVerworfen || [] : [])].map(v => N[v.n] || v.n);
+    if (vs.length) flags.push(pill('warn', `DATCOM-Werte nicht plausibel und nicht verwendet, dort gelten die Formeln des Rechners: ${[...new Set(vs)].join('; ')} (Einzelheiten im Vergleich mit dem Rechner).`));
+  }
   if (res) {
     const L = Object.entries(res.laeufe || {}), bad = L.filter(([, l]) => !l.ok);
     if (bad.length) flags.push(pill('crit', `${bad.length} von ${L.length} Läufen ohne Ergebnis: ${bad.map(([k]) => k).join(', ')}`));
@@ -247,7 +267,10 @@ RENDER.datcom = (R) => {
     if (ef) flags.push(pill('crit', `DATCOM meldet ${ef} Eingabefehler (Einzelheiten unten)`));
     if (lz.length) flags.push(pill('crit', `${lz.length} Lauf/Läufe mit Laufzeitfehler: ${lz.map(([k]) => k).join(', ')} (Einzelheiten unten)`));
     if (figs.size) flags.push(pill('warn', `DATCOM lag bei ${figs.size} Diagrammen seines Handbuchs außerhalb des Tabellenbereichs und hat dort extrapoliert – betroffen: ${ber.join('; ')} (Einzelheiten unten)`));
-    if (L.some(([, l]) => (l.warnungen || []).some(w => /REYNOLDS NUMBER TOO LOW/i.test(w)))) flags.push(pill('warn', 'Profilmodul: Reynoldszahl unter 2,7·10⁵ (außerhalb des DATCOM-Bereichs) – nur im Vergleichslauf „voll_rein“ verwendet'));
+    // DATCOMs Profilmodul unter seinem Reynoldsbereich: gerechnet wird es nur im Vergleichslauf „voll_rein“ (sonst gehen die Profilpolaren an DATCOM)
+    const rey = L.filter(([, l]) => (l.warnungen || []).some(w => /REYNOLDS NUMBER TOO LOW/i.test(w))).map(([k]) => k);
+    if (rey.length) flags.push(rey.every(k => k === 'voll_rein') ? pill('info', 'Vergleichslauf „voll_rein“: DATCOMs Profilmodul liegt unter Re 2,7·10⁵ außerhalb seines Bereichs (DATCOM rechnet dort mit 2,7·10⁵). Deshalb gehen die Profilwerte aus den Polaren des Rechners an DATCOM; der Lauf dient nur dem Vergleich.')
+      : pill('warn', `Profilmodul: Reynoldszahl unter 2,7·10⁵ (außerhalb des DATCOM-Bereichs) in den Läufen ${rey.join(', ')}`));
   }
   $('#dc-sub').textContent = 'USAF Stability and Control Digital DATCOM (AFFDL-TR-79-3032, PDAS-Fassung) als WebAssembly im Browser: rechnet aus der Geometrie Auftrieb, Momente, Stabilitäts- und Dämpfungsbeiwerte, Abwind und Ruderwirkung.';
   // Teile der Ansicht einzeln: ein beschädigter Teil des Ergebnisses verdeckt nicht den Rest
@@ -330,6 +353,12 @@ function dcVerworfen(R, u, fd) {
   if (R && R.C && R.C.ov && R.C.ov.use.deriv === 'd') return cached('dc:abl', () => derivatives(R.C)).dcVerworfen || [];
   return dcmDaempfungPruefen(u, fd);
 }
+// Längsbeiwerte und c_A,max, die DATCOM unplausibel liefert (dcmVorrangPruefen): wie in der Hauptrechnung, wenn dort DATCOM gilt;
+// sonst mit den Werten des Vergleichs geprüft (k, ref nach dcmAufBezug; npR Formel starr ohne Antrieb, hR deren Neutralpunkt zur MAC)
+function dcLaengsVerworfen(R, k, ref, C0, npR, hR) {
+  if (R && R.C && R.C.ov) return R.C.ov.verworfen || [];
+  return dcmLaengsPruefen(dcmLaengsWerte(k, ref, C0.pf), { CLa: npR.CLa, h: hR, deda: npR.deda, clmax: C0.clmaxRef });
+}
 function dcRenderVergleich(R) {
   const d = S.dc, res0 = d && d.res, p = $('#dc-p-cmp');
   const kv = res0 && res0.kenn && res0.kenn.voll, iR = res0 && res0.ref ? res0.ref.iReise : 0, k0 = kv && (kv[iR] || kv[0]);
@@ -339,8 +368,8 @@ function dcRenderVergleich(R) {
   // Formelrechnung umrechnen (fairer Vergleich); Schwerpunkt und Neutralpunkt als Abstand zur MAC-Vorderkante
   const B = dcmAufBezug({ k: k0, ref: res0.ref, ruder: res0.ruder || {}, polar: res0.polar }, C0.pf), k = B.k;
   const res = { ...res0, ref: B.ref, ruder: B.ruder, polar: B.polar };
-  // ohne C_nβ, C_Yβ aus DATCOM (Lauf „gondel“ gescheitert) rechnet C_nr mit der Formel starr um, wie in der Hauptrechnung
-  const dxS = (xcg - C0.bal.g.xmac) - (res.ref.xcg - res.ref.xMac), u = dcmUmBezug({ ...k }, dxS, res.ref.cbar, res.ref.b, { Cnb: F.d.Cnb, CYb: F.d.CYb });
+  // ohne C_nβ, C_Yβ aus DATCOM (Lauf „gondel“ gescheitert) rechnet C_nr mit der Formel starr um, wie in der Hauptrechnung; C_Yr immer
+  const dxS = (xcg - C0.bal.g.xmac) - (res.ref.xcg - res.ref.xMac), u = dcmUmBezug({ ...k }, dxS, res.ref.cbar, res.ref.b, { Cnb: F.d.Cnb, CYb: F.d.CYb, CYr: F.d.CYr });
   const hD = (k.xN - res.ref.xMac) / res.ref.cbar;
   const npR = F.npOff;
   const hR = (npR.xnp - C0.bal.g.xmac) / cbar;
@@ -372,10 +401,17 @@ function dcRenderVergleich(R) {
   // Werte aus den Zusatzläufen „daempfung“ und „gondel“; Dämpfungsableitungen, die DATCOM unplausibel liefert (dcmAbleitungen)
   const zus = (n, t) => { hin[n] = hin[n] ? hin[n] + '; ' + t : t; };
   if (fin(k.alphaDaempfung)) for (const n of ['CLq', 'Cmq', 'Cmad']) zus(n, `beim Reiseflug-α ${nf(k.alphaDaempfung, 2)}° gerechnet (Lauf „daempfung“)`);
+  if (k.seite) for (const n of ['CYb', 'Cnb', 'Clb', 'Cnr', 'Clr']) if (fin(k.seite[n])) zus(n, 'Seitenleitwerksanteil mit der Höhe des Höhenleitwerks über dem Flossenfuß (Lauf „seite“)');
+  // C_lr fehlt (NDM), C_nr nicht: bei Vorwärtspfeilung hat DATCOM keine Methode (dcmAuswerten, Hinweis unten)
+  if (!fin(k.Clr) && fin(k.Cnr)) zus('Clr', `DATCOM ohne Wert (NDM${d.geo && d.geo.fluegel && d.geo.fluegel.tanL < 0 ? ', keine Methode für Vorwärtspfeilung' : ''}) – im Rechner gilt die Formel`);
   if (k.CnbRumpf) for (const n of fin(k.CnbRumpf.gondelY) ? ['CYb', 'Cnb'] : ['Cnb']) zus(n, 'Rumpfanteil mit der Gondel ohne Leitwerksträger (Lauf „gondel“)');
-  else if (!fin(k.Cnb) && fin(k.Cnb_traeger)) for (const [n, x] of [['Cnb', k.Cnb_traeger], ['CYb', k.CYb_traeger]]) if (fin(x)) zus(n, `Lauf „gondel“ fehlt: aus „voll“ mit Gondel und Träger als einem Körper ${nf(x, 4)}, nicht verwendet`);
+  else if (!fin(k.Cnb) && fin(k.Cnb_traeger)) for (const [n, x] of [['Cnb', k.Cnb_traeger], ['CYb', k.CYb_traeger]]) if (fin(x)) zus(n, k.rueckfall ? `Lauf „voll“ ohne Kennwerte: Wert der ersten Geschwindigkeit mit Gondel und Träger als einem Körper ${nf(x, 4)}, nicht verwendet` : `Lauf „gondel“ fehlt: aus „voll“ mit Gondel und Träger als einem Körper ${nf(x, 4)}, nicht verwendet`);
   const ver = dcVerworfen(R, u, F.d), NAME = { Clp: 'C_lp', Cnp: 'C_np', CYp: 'C_Yp', Cmq: 'C_mq', CLq: 'C_Lq', CLad: 'C_Lα̇', Cmad: 'C_mα̇', Cnr: 'C_nr', Clr: 'C_lr' };
   for (const v of ver) for (const n of v.gruppe) zus(n, `nicht verwendet: ${NAME[v.n]} aus DATCOM ${v.grund} – im Rechner gilt die Formel`);
+  // Längsbeiwerte, c_A,max und bei starker Pfeilung alles aus DATCOMs Auftriebskurve (dcmVorrangPruefen); Zeilen der Tabelle je Wert
+  const verL = dcLaengsVerworfen(R, k, res.ref, C0, npR, hR), NAME_L = { CLa: 'C_Lα', xN: 'Neutralpunkt', dEpsDa: 'dε/dα', CLmax: 'c_A,max' };
+  const ZEILE = { CLa: ['CLa'], xN: ['xN', 'sm'], dEpsDa: ['deda'], CLq: ['CLq'], Cmq: ['Cmq'], Cmad: ['Cmad'], CLmax: ['CLmax'], polar: ['CD0', 'CDreise'], Clp: ['Clp'], Cnp: ['Cnp'] };
+  for (const v of verL) for (const n of new Set(v.gruppe.flatMap(g => ZEILE[g] || []))) zus(n, `nicht verwendet: ${v.n === 'Pfeilung' ? '' : NAME_L[v.n] + ' aus DATCOM '}${v.grund} – im Rechner gilt die Formel`);
   const sel = (g) => `<select data-dcu="${g}" aria-label="Quelle wählen"><option value="d"${use[g] === 'd' ? ' selected' : ''}>DATCOM</option><option value="f"${use[g] === 'f' ? ' selected' : ''}>Rechner</option></select>`;
   const seen = new Set();
   $('#tbl-dc-cmp').innerHTML = `<thead><tr><th>Größe</th><th class="n">Rechner (Formel)</th><th class="n">Digital DATCOM</th><th class="n">Abweichung</th><th>verwendet</th></tr></thead><tbody>` +
@@ -389,11 +425,30 @@ function dcRenderVergleich(R) {
   // Reise-Auftrieb über DATCOMs C_A,max (dcmAuswerten): kein Reiseflug-α, die dort abgelesenen Beiwerte fehlen
   const ueberAbriss = (k.fehlend || []).some(f => /über DATCOMs Abriss/.test(f));
   $('#dc-cmp-sub').textContent = `Komplettflugzeug bei ${nf(res.ref.v[iR], 1)} m/s (Mach ${nf(res.ref.mach[iR], 3)}), ${ueberAbriss ? 'Reiseflug nach DATCOM über dem Abriss (Auftrieb des Reiseflugs in der α-Tabelle nicht erreicht)' : `Reiseflug bei α = ${nf(res.ref.aReise, 2)}° Rumpfachse${fin(k.alphaAblesung) ? ' (C_Lα, C_mα und Neutralpunkt dort abgelesen)' : ''}`}.`;
-  // Hinweise der Auswertung (Reiseflug-α, Rolldämpfung, Seitenbeiwerte) und verworfene Dämpfungsableitungen; gespeicherte
-  // Ergebnisse einer früheren Fassung (v 1) gelten unverändert weiter, nur mit Empfehlung, neu zu rechnen
-  const frueher = !(res0.v >= DCM_ERGEBNIS_V) ? ['Gespeichertes DATCOM-Ergebnis einer früheren Fassung des Rechners: gerechnet mit 20 Anstellwinkeln ab −8° (C_lp, C_np und C_Yp können dann falsch sein), Nickdämpfung beim ersten Winkel der Tabelle, Neutralpunkt und C_Lα bei α = 0, C_nβ und C_Yβ mit Gondel und Träger als einem Körper. Die Werte gelten unverändert weiter (unplausible Dämpfungsbeiwerte bleiben bei der Formel), auch die Gelenkmomente des Höhenruders folgen weiter der Wahl für die Höhenruderwirkung (Vorgabe DATCOM: Servo kleiner als nach der Profiltheorie, Warnung in der Ansicht Ruder); bitte DATCOM neu rechnen – neue Ergebnisse legen den Servo vorgegeben nach der Profiltheorie aus. Eingaben zum Herunterladen entstehen schon nach den neuen Regeln.'] : [];
+  // Hinweise der Auswertung (Reiseflug-α, Rolldämpfung, Seitenbeiwerte), verworfene Längs- und Dämpfungsbeiwerte; gespeicherte
+  // Ergebnisse früherer Fassungen (v 1, v 2) gelten unverändert weiter, nur mit Empfehlung, neu zu rechnen
+  const frueher = [
+    ...(!(res0.v >= 2) ? ['Gespeichertes DATCOM-Ergebnis einer früheren Fassung des Rechners: gerechnet mit 20 Anstellwinkeln ab −8° (C_lp, C_np und C_Yp können dann falsch sein), Nickdämpfung beim ersten Winkel der Tabelle, Neutralpunkt und C_Lα bei α = 0, C_nβ und C_Yβ mit Gondel und Träger als einem Körper. Die Werte gelten unverändert weiter (unplausible Längs- und Dämpfungsbeiwerte bleiben bei der Formel), auch die Gelenkmomente des Höhenruders folgen weiter der Wahl für die Höhenruderwirkung (Vorgabe DATCOM: Servo kleiner als nach der Profiltheorie, Warnung in der Ansicht Ruder); bitte DATCOM neu rechnen – neue Ergebnisse legen den Servo vorgegeben nach der Profiltheorie aus. Eingaben zum Herunterladen entstehen schon nach den neuen Regeln.'] : []),
+    ...(!(res0.v >= DCM_ERGEBNIS_V) ? ['Gespeichertes DATCOM-Ergebnis von vor dem 07.12.2026: ohne den Lauf „seite“ – DATCOM maß die Höhe des Höhenleitwerks für seine Endscheibenwirkung von der Rumpfachse aus, beim Kreuzleitwerk ist der Seitenleitwerksanteil von C_Yβ und C_nβ deshalb rund 17 % zu klein –, und mit ungeklemmtem Auftriebsanstieg der Profile (wichtig nur bei stark gewölbten Profilen wie S1223, S1210, E423). Die Werte gelten unverändert weiter, unplausible bleiben bei der Formel; bitte DATCOM neu rechnen.'] : []),
+    // ebene Module, Fingerabdruck ohne Modulbelag (dcmFpAltFlach): gilt wie bisher, Änderungen am Modulbelag machen es nicht veraltet
+    ...(dcmFpAltFlach(d.fp) ? ['Gespeichertes DATCOM-Ergebnis mit ebenen Modulen von vor dem 07.12.2026: Es merkt sich den Modulbelag (Zellen, Module, ihre Lage auf dem Profil) nicht. Der bestimmt das Facettenprofil, dessen Polaren DATCOM bekommt; Änderungen daran machen dieses Ergebnis deshalb nicht veraltet. Es gilt unverändert weiter; bitte DATCOM neu rechnen – neue Ergebnisse gelten nur für den Modulbelag, mit dem sie gerechnet wurden.'] : [])
+  ];
+  // Vergleichsläufe „voll_rein“ (DATCOMs Profilmodul) und „antrieb“ (mit Propeller): Unterschied zu „voll“ beim Reiseflug-α. Sie gehen nicht in die
+  // Rechnung ein; Verhältnisse und Abstände hängen nicht vom Bezug der Rechnung ab, deshalb hier ohne Umrechnung (Schlussprüfung 2, V2)
+  const vgl = [];
+  {
+    const kR = kv && kv[iR], pc = (a, b) => (!(fin(a) && fin(b) && Math.abs(b) > 1e-12) ? '–' : Math.abs(a / b - 1) < 5e-4 ? 'gleich' : `${nfs((a / b - 1) * 100, 1)} %`);
+    const dx = (a, b) => (!(fin(a) && fin(b)) ? '–' : Math.abs(a - b) < 5e-5 ? 'gleich' : `${nf(Math.abs(a - b) * 1000, 1)} mm ${a > b ? 'weiter hinten' : 'weiter vorn'}`);
+    for (const [key, was] of [['voll_rein', 'mit DATCOMs eigenem Profilmodul statt der Profilpolaren des Rechners (unter Re 2,7·10⁵ außerhalb seines Bereichs)'], ['antrieb', 'mit Propeller, Schub = Widerstand im Reiseflug (den Propeller-Einfluss rechnet der Rechner selbst dazu)']]) {
+      const m = kR && res0.kenn && Array.isArray(res0.kenn[key]) ? res0.kenn[key][iR] : null;
+      if (m && [m.CLa, m.xN, kR.CLa, kR.xN].every(fin)) vgl.push(`Vergleichslauf „${key}“ ${was}, geht nicht in die Rechnung ein – gegen „voll“: C_Lα ${pc(m.CLa, kR.CLa)}, Neutralpunkt ${dx(m.xN, kR.xN)}, C_A beim Reiseflug-α ${pc(m.CL_reise, kR.CL_reise)}.`);
+    }
+  }
+  const zahlL = v => (v.n === 'xN' ? `${nf(v.d * 100, 1)} % MAC gegen ${nf(v.f * 100, 1)} % nach der Formel` : v.n === 'CLa' ? `${nf(v.d, 3)} gegen ${nf(v.f, 3)} je rad nach der Formel` : v.n === 'dEpsDa' ? `${nf(v.d, 3)}, nach der Formel ${nf(v.f, 3)}` : `${nf(v.d, 3)}`);
   const notes = [...frueher, ...(Array.isArray(res0.hinweise) ? res0.hinweise.filter(t => typeof t === 'string').slice(0, 20) : []),
-    ...ver.map(v => `${NAME[v.n]} aus DATCOM ${v.grund} (${nfs(v.d, 3)} gegen ${nfs(v.f, 3)} je rad nach der Formel): ${v.gruppe.map(n => NAME[n] || n).join(', ')} kommen aus den Formeln des Rechners.`)];
+    ...verL.map(v => (v.n === 'Pfeilung' ? `${v.grund}: Bei Streckung·tan Λ_VK um 4,5 wechselt DATCOMs Auftriebskurve des Flügels den Zweig und wird danach unbrauchbar. C_Lα, Neutralpunkt, dε/dα, Nickdämpfung, c_A,max, Widerstandspolare und Rolldämpfung (C_lp, C_np, C_Yp) aus DATCOM werden deshalb nicht verwendet; sie kommen aus den Formeln des Rechners.`
+      : `${NAME_L[v.n]} aus DATCOM ${v.grund} (${zahlL(v)}): ${v.n === 'CLmax' ? 'c_A,max kommt' : 'C_Lα, Neutralpunkt, dε/dα und die Nickdämpfung (C_mq, C_Lq, C_Lα̇, C_mα̇) kommen'} aus den Formeln des Rechners.`)),
+    ...ver.map(v => `${NAME[v.n]} aus DATCOM ${v.grund} (${nfs(v.d, 3)} gegen ${nfs(v.f, 3)} je rad nach der Formel): ${v.gruppe.map(n => NAME[n] || n).join(', ')} kommen aus den Formeln des Rechners.`), ...vgl];
   $('#dc-cmp-notes').innerHTML = notes.map(t => `<li>${esc(t)}</li>`).join('');
   dcCharts(F, res, iR);
   // Bauteilaufbau (BUILD)
@@ -402,12 +457,12 @@ function dcRenderVergleich(R) {
     A.map(a => `<tr><td class="small">${esc(dcKonfName(a.konf))}</td><td class="n">${nf(a.CLa, 3)}</td><td class="n">${nf(a.Cma, 3)}</td><td class="n">${nf(a.CD0, 4)}</td><td class="n">${nf(a.Cnb, 4)}</td><td class="n">${nf(a.Clb, 4)}</td></tr>`).join('') + '</tbody><caption>Bauteilaufbau (Karte BUILD) bei Reisefahrt, je Radiant, Momente um den Schwerpunkt der DATCOM-Rechnung.</caption>' : '';
 }
 const DC_KONF_DE = { 'DATCOM BODY ALONE': 'Rumpf allein', 'WING ALONE': 'Flügel allein', 'HORIZONTAL TAIL': 'Höhenleitwerk allein', 'VERTICAL TAIL': 'Seitenleitwerk allein', 'WING-BODY': 'Flügel + Rumpf', 'BODY-HORIZONTAL TAIL': 'Rumpf + Höhenleitwerk', 'BODY-VERTICAL TAIL': 'Rumpf + Seitenleitwerk', 'WING-BODY-HORIZONTAL TAIL': 'Flügel + Rumpf + Höhenleitwerk', 'WING-BODY-VERTICAL TAIL': 'Flügel + Rumpf + Seitenleitwerk', 'WING-BODY-VERTICAL TAIL-HORIZONTAL TAIL': 'Komplettflugzeug', 'WING-BODY GONDEL': 'Flügel + Gondel ohne Träger (für C_nβ des Rumpfes)' };
-const dcKonfName = k => DC_KONF_DE[k] || k;
+// Name der Konfiguration (konf kommt auch aus Datei oder Team: nur eigene Schlüssel, wie srcTag)
+const dcKonfName = k => (Object.prototype.hasOwnProperty.call(DC_KONF_DE, k) ? DC_KONF_DE[k] : k);
 function dcCharts(F, res, iR) {
   const tab = res.polar && res.polar.tab[iR]; if (!tab) return;
   const C0 = F.C0, aR = res.ref.aReise, clR = F.clReise, sm = (F.npOff.xnp - C0.bal.xcg) / C0.pf.mac;
   const pts = (i) => tab.filter(r => fin(r[i])).map(r => [r[0], r[i]]);
-  const rein = res.kenn && res.kenn.voll_rein;
   const al = tab.map(r => r[0]), a0 = Math.min(...al), a1 = Math.max(...al);
   // Rechner linear um den Reiseflug: C_A = C_A,Reise + C_Lα·(α − α_Reise), C_m = −C_Lα·σ·(α − α_Reise)
   const lin = f => [[a0, f(a0)], [a1, f(a1)]];
@@ -424,7 +479,6 @@ function dcCharts(F, res, iR) {
   const ymax = Math.max(...dPol.map(p => p[1]).filter(v => v < 0.2), ...calcPol.map(p => p[1])) * 1.1;
   lineChart($('#ch-dc-cd'), { h: 230, title: 'Widerstandspolare', x: { min: Math.min(0, ...dPol.map(p => p[0])), max: Math.max(...dPol.map(p => p[0]), ...calcPol.map(p => p[0])), fmt: v => nf(v, 1), title: 'C_A' }, y: { min: 0, max: ymax, fmt: v => nf(v, 3) },
     series: [{ name: 'Digital DATCOM (Flügel, Rumpf, Leitwerke)', c: 2, pts: dPol, dots: true, noTip: true }, { name: 'Rechner (getrimmt, mit Anbauteilen)', c: 1, pts: calcPol, noTip: true }] });
-  void rein;
 }
 // Rohausgaben (datcom.out) der letzten eigenen Rechnung in dieser Sitzung – nur, wenn sie zum gespeicherten Ergebnis gehören
 // (nach Datei, Teamänderung oder Löschen stammt S.dc aus einer anderen Rechnung). Die Laufnamen kommen aus dem gespeicherten
@@ -436,7 +490,7 @@ function dcRenderLaeufe() {
   const L = Object.entries(res.laeufe);
   // Eingabe nur für Läufe, die dcmLaeufe aus der gespeicherten Geometrie noch erzeugt (ältere Ergebnisse enthalten z. B. den Lauf „knick“)
   let bekannt = new Set(); try { if (d.geo) bekannt = new Set(dcmLaeufe(d.geo).map(l => l.key)); } catch (e) { bekannt = new Set(); }
-  $('#dc-laeufe-sub').textContent = `${L.length} Läufe, je ein eigenes Eingabe-Deck mit einer Geschwindigkeit (DATCOM verbietet Dämpfung zusammen mit Klappen oder Trimmung in einem Fall, und mit mehreren Machzahlen in einem Fall hängen manche Ergebnisse von den übrigen ab). Die α-Tabelle beginnt unter dem Nullauftriebswinkel des Flügels, endet hinter dem Abriss, solange der Flügel noch Auftrieb hat, und hat höchstens 19 Winkel, sonst rechnet DATCOM die Rolldämpfung falsch; „daempfung“ läuft danach mit einer Tabelle ab dem Reiseflug-α von „voll“, weil DATCOM die Nickdämpfung beim ersten Winkel rechnet; „gondel“ rechnet C_nβ und C_Yβ des Rumpfes ohne den Leitwerksträger. Ein Lauf mit NaN oder unendlichen Werten in seinen Ergebnissen gilt als gescheitert. Eingabe und Ausgabe lassen sich herunterladen und mit dem DATCOM-Handbuch nachprüfen.`;
+  $('#dc-laeufe-sub').textContent = `${L.length} Läufe, je ein eigenes Eingabe-Deck mit einer Geschwindigkeit (DATCOM verbietet Dämpfung zusammen mit Klappen oder Trimmung in einem Fall, und mit mehreren Machzahlen in einem Fall hängen manche Ergebnisse von den übrigen ab). Die α-Tabelle beginnt unter dem Nullauftriebswinkel des Flügels, endet hinter dem Abriss, solange der Flügel noch Auftrieb hat, und hat höchstens 19 Winkel, sonst rechnet DATCOM die Rolldämpfung falsch; „daempfung“ läuft danach mit einer Tabelle ab dem Reiseflug-α von „voll“, weil DATCOM die Nickdämpfung beim ersten Winkel rechnet; „gondel“ rechnet C_nβ und C_Yβ des Rumpfes ohne den Leitwerksträger; „seite“ rechnet den Seitenleitwerksanteil mit der Höhe des Höhenleitwerks über dem Flossenfuß (Endscheibenwirkung). „voll_rein“ (DATCOMs eigenes Profilmodul) und „antrieb“ (mit Propeller) rechnen nur zum Vergleich und gehen nicht in die Rechnung ein; ihren Unterschied zu „voll“ zeigt der Vergleich mit dem Rechner. Ein Lauf mit NaN oder unendlichen Werten in seinen Ergebnissen gilt als gescheitert. Eingabe und Ausgabe lassen sich herunterladen und mit dem DATCOM-Handbuch nachprüfen.`;
   $('#dc-laeufe').innerHTML = L.map(([key, l]) => {
     // Laufname ab hier maskiert: er steht auch in Attributen und Knopftexten (beim Laden sind ohnehin nur a–z, 0–9 und „_“ erlaubt)
     const live = (dcRohLaeufe() || []).find(x => x.key === key); key = esc(key);
@@ -463,7 +517,7 @@ function dcRenderLaeufe() {
   $('#dc-run-r').addEventListener('click', () => dcRechnen('rechner'));
   $('#dc-extract').addEventListener('click', async () => { if (DC.busy) return; DC.busy = true; dcButtons(); try { await dcAusmessen(); } catch (e) { dcProg(0, 'Fehler: ' + e.message); } DC.busy = false; dcButtons(); renderView(true); });
   $('#dc-on').addEventListener('change', e => { if (!S.dc) return; S.dc = { ...S.dc, on: e.target.checked }; invalidateAll(); schedule(true); });
-  $('#dc-clear').addEventListener('click', () => { if (!S.dc) return; S.dc = null; DC.laeufe = null; DC.msg = 'DATCOM-Ergebnis gelöscht: alle Werte kommen wieder aus den Formeln.'; invalidateAll(); schedule(true); });
+  $('#dc-clear').addEventListener('click', () => { if (!S.dc) return; S.dc = null; DC.laeufe = null; dcProg(0, 'DATCOM-Ergebnis gelöscht: alle Werte kommen wieder aus den Formeln.', true); invalidateAll(); schedule(true); });
   $('#tbl-dc-teile').addEventListener('change', e => {
     const i = e.target.dataset && e.target.dataset.dcp; if (i == null || !DC.teile || !DC.teile[+i]) return;
     if (DC.busy) { e.target.value = DC.teile[+i].rolle; return; }       // während des Lesens oder Ausmessens keine Änderung

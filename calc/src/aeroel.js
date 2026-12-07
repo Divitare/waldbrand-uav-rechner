@@ -325,7 +325,7 @@ function aeroelastic(C, opt = {}) {
   // Ruderrechnung der Entwurfssuche teilen sie sich)
   const nEl = opt.nEl || 12, bc = C._aeBase || (C._aeBase = {});
   if (!bc[nEl]) {
-    const sec = wingSections(C), a2d = clamp(foilMeta(C.foil, C.mode, P.v * C.pf.mac / C.nu).slope, 5.2, 7.0);
+    const sec = wingSections(C), a2d = foilSlope(foilMeta(C.foil, C.mode, P.v * C.pf.mac / C.nu), 'wing');
     const pts = (C.layout && C.layout.wingPoints) || wingPointMasses(C), bm = beamModel(sec, L, nEl, cosL, tanL, a2d, 0.25, pts);
     bc[nEl] = { sec, a2d, bm, modes: beamModes(bm, 6), qD0: divergence(bm) };
   }

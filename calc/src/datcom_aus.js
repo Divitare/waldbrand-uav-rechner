@@ -226,7 +226,8 @@ function dcmParse(text) {
     const s = dcmSeite(zs);
     if (s.art === 'eingabepruefung') erg.eingabefehler.push(...dcmEingabepruefung(zs));
     for (const z of zs) {
-      if (/\*\*\* WARNING \*\*\*|\*\*WARNING\*\*|WARNING -/.test(z)) erg.warnungen.push(z.replace(/^[0 +]/, '').trim());
+      // Warnungen; dazu die Meldung des Profilmoduls unter seinem Reynoldsbereich (ohne „WARNING“ im Text; Lauf „voll_rein“)
+      if (/\*\*\* WARNING \*\*\*|\*\*WARNING\*\*|WARNING -|REYNOLDS NUMBER TOO LOW/.test(z)) erg.warnungen.push(z.replace(/^[0 +]/, '').trim());
       if (/INPUT DIMENSIONS ARE IN (\w+)/.test(z)) erg.einheitLaenge = /INPUT DIMENSIONS ARE IN (\w+)/.exec(z)[1];
       if (/TERMINAT(ED|ING)|FATAL|ILLEGAL|ABORT|ERROR IN|UNKNOWN NAMELIST/i.test(z) && !/ERROR CODES|ERROR CHECKING|SYNTAX ERROR$/.test(z)) erg.abbrueche.push(z.replace(/^[0 +]/, '').trim());
     }

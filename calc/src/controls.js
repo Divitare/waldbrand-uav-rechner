@@ -171,7 +171,7 @@ function controlSurfaces(C, fd, opt = {}) {
   // Gelenkmomentbeiwerte (je rad, bezogen auf Rudertiefe × Ruderfläche wie im Rechner): eigene Wahl (hinge), unabhängig von elev
   const lt0 = np.xact - bal.xcg, cmEl = -np.at * np.etaT * (np.kFlex || 1) * tg.Sh * lt0 / (S * cb) * ct.tauE, cmStarr = -np.at * (P.etaTail / 100) * tg.Sh * lt0 / (S * cb) * ct.tauE;
   const srcE = {}, altE = {}, eD = !allE && (dcmNutzt(C, 'elev') || dcmNutzt(C, 'hinge')) ? dcmHoehenruder(C) : null;
-  if (eD && dcmNutzt(C, 'elev') && fin(cmStarr) && Math.abs(cmStarr) > 1e-9) { const s = eD.Cmd / cmStarr; altE.CmDe = cmEl; altE.tauE = ct.tauE; ct.tauE0 *= s; ct.tauE *= s; srcE.CmDe = 'd'; srcE.tauE = 'd'; }
+  if (eD && dcmNutzt(C, 'elev') && fin(eD.Cmd) && fin(cmStarr) && Math.abs(cmStarr) > 1e-9) { const s = eD.Cmd / cmStarr; altE.CmDe = cmEl; altE.tauE = ct.tauE; ct.tauE0 *= s; ct.tauE *= s; srcE.CmDe = 'd'; srcE.tauE = 'd'; }
   if (eD && dcmNutzt(C, 'hinge') && fin(eD.CHa) && fin(eD.CHd)) { altE.h = hE; hE = { ...hE, Ca: eD.CHa, Cd: eD.CHd }; srcE.h = 'd'; }
   const cg = climbGlide(C, opt.lite ? 12 : 30), Vmin = 1.1 * Vs, dx = P.cgTol / 100, nL = Math.max(P.nLimit, 2.5), VA = Math.min(P.vmax, Vs * Math.sqrt(nL));
   const curves = { off: [], on: [], full: [] }, NV = 24;

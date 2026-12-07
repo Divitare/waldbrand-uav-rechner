@@ -91,7 +91,7 @@ function fuselageRigid(C, sec, pts) {
   return { mF, xF, zF, Iyy, Ixx, mW: w.m, M };
 }
 const calibSections = (sec, kEI, kGJ) => sec.map(s => ({ ...s, EI: s.EI * kEI, GJ: s.GJ * kGJ }));
-function wingA2d(C) { return clamp(foilMeta(C.foil, C.mode, C.P.v * C.pf.mac / C.nu).slope, 5.2, 7.0); }
+function wingA2d(C) { return foilSlope(foilMeta(C.foil, C.mode, C.P.v * C.pf.mac / C.nu), 'wing'); }
 // Flügel an der Gondel eingespannt (für Flügel- und Querruderflattern), mit Zusatzpunktmassen
 function wingClamped(C, k = {}, extra = []) {
   const pf = C.pf, cosL = Math.cos(pf.sweep * DEG), tanL = Math.tan(pf.sweep * DEG), L = pf.b / 2 / cosL;

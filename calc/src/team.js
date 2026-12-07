@@ -328,7 +328,7 @@ const CF_U = { m: ' g', p: ' W', p0: ' W', d: ' %', cda: ' cm²', x: ' m', y: ' 
 function histLabel(path, val, prev) {
   const i = path.indexOf('/'), a = i < 0 ? path : path.slice(0, i), rest = i < 0 ? '' : path.slice(i + 1);
   if (a === 'p') return PM[rest] ? PM[rest].l : rest;
-  if (a === 'c') { const [id, f] = rest.split('/'), c = S.comps.find(x => x.id === id) || val || prev || {}; return `${c.name || 'Komponente'}${f ? ' · ' + (CF_L[f] || f) : ''}`; }
+  if (a === 'c') { const [id, f] = rest.split('/'), c = S.comps.find(x => x.id === id) || val || prev || {}; return `${c.name || 'Komponente'}${f ? ' · ' + (Object.prototype.hasOwnProperty.call(CF_L, f) ? CF_L[f] : f) : ''}`; }
   if (a === 'co') return 'Reihenfolge der Komponenten';
   if (a === 'r') return 'Anforderung · ' + targetLabel(rest);
   if (a === 'n') return 'Kommentar · ' + targetLabel(rest.slice(0, rest.lastIndexOf('/')));
@@ -336,13 +336,18 @@ function histLabel(path, val, prev) {
 }
 // DATCOM-Ergebnis im Verlauf: Geometrie (mit Datei), Zeitpunkt der Rechnung, ausgeschaltet, eigene Wahl der Quelle (wo sie von
 // der Vorgabe abweicht – sonst sähe eine Änderung nur der Wahl links und rechts gleich aus); im Protokoll steht es nur als
-// Kurzfassung (worker/index.js bigEntry), ältere Einträge nur mit der Länge
+// Kurzfassung (worker/index.js bigEntry), ältere Einträge nur mit der Länge. Die Vorgabe der Gelenkmomente hängt an der Fassung des
+// Ergebnisses (dcmWahl: ab Fassung 2 Formel, davor wie die Höhenruderwirkung); die Kurzfassung trägt sie als rv. Ohne rv (Einträge
+// von vor dem 07.12.2026) wird jede eigene Wahl der Gelenkmomente gezeigt (Schlussprüfung 2, N2: Wechsel auf „Rechner“ bei einem
+// Ergebnis der Fassung 1 stand links und rechts gleich da)
 function histDc(v) {
   if (v._big && !v.modus) return 'DATCOM-Ergebnis';
   const t = v.at ? new Date(v.at) : null, wann = t && !isNaN(t) ? ', gerechnet ' + t.toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
   const datei = v._big ? v.datei : v.datei && v.datei.name;
   const name = { np: 'Neutralpunkt', cla: 'Auftriebsanstieg', deda: 'Abwind', deriv: 'Ableitungen', elev: 'Höhenruder', ail: 'Querruder', hinge: 'Gelenkmomente', drag: 'Widerstand', clmax: 'c_A,max' };
-  const u = v.use && typeof v.use === 'object' ? v.use : {}, wahl = Object.keys(name).filter(k => (u[k] === 'd' || u[k] === 'f') && u[k] !== DCM_USE_STD[k]).map(k => name[k] + (u[k] === 'd' ? ' DATCOM' : ' Rechner'));
+  const u = v.use && typeof v.use === 'object' ? v.use : {}, rv = v._big ? Number(v.rv) : Number(v.res && v.res.v) || 1;
+  const hStd = fin(rv) ? dcmWahl(u.elev === 'd' || u.elev === 'f' ? { elev: u.elev } : {}, rv).hinge : null;
+  const wahl = Object.keys(name).filter(k => (u[k] === 'd' || u[k] === 'f') && u[k] !== (k === 'hinge' ? hStd : DCM_USE_STD[k])).map(k => name[k] + (u[k] === 'd' ? ' DATCOM' : ' Rechner'));
   return (v.modus === 'catia' ? 'CATIA-Geometrie' + (datei ? ' (' + datei + ')' : '') : 'Geometrie des Rechners') + wann + (v.on === false ? ', ausgeschaltet' : '') + (wahl.length ? ', Quelle: ' + wahl.join(', ') : '');
 }
 function histVal(path, v) {
@@ -351,7 +356,15 @@ function histVal(path, v) {
   if (v && typeof v === 'object' && v._big) return 'Datei';
   const i = path.indexOf('/'), a = i < 0 ? path : path.slice(0, i), rest = i < 0 ? '' : path.slice(i + 1);
   if (a === 'p') return pvText(rest, v);
-  if (a === 'c') { const f = rest.split('/')[1]; if (!f) return v.name ? `${v.name}, ${nf(v.m, 0)} g` : 'Komponente'; if (f === 'on') return v ? 'an' : 'aus'; return typeof v === 'number' ? nf(v, Math.abs(v) < 10 && v % 1 ? 2 : 0) + (CF_U[f] || '') : String(v); }
+  if (a === 'c') {
+    const f = rest.split('/')[1]; if (!f) return v.name ? `${v.name}, ${nf(v.m, 0)} g` : 'Komponente'; if (f === 'on') return v ? 'an' : 'aus';
+    // Hüllmaß wie in der Komponententabelle (boxText, „120 × 80 × 40 mm“ statt „120,80,40“), außen angebaut ja/nein, Zeitplan und Gruppe mit
+    // ihren Namen statt der Schlüssel (Schlussprüfung 2, N3)
+    if (f === 'ext') return v ? 'ja' : 'nein';
+    if (f === 'box') return Array.isArray(v) ? (boxText({ box: v }) || v.map(x => String(x)).join(' × ')) + ' mm' : String(v);
+    if (f === 'sched' || f === 'group') { const e = (f === 'sched' ? SCHED : GROUPS).find(([k]) => k === v); return e ? e[1] : String(v); }
+    return typeof v === 'number' ? nf(v, Math.abs(v) < 10 && v % 1 ? 2 : 0) + (Object.prototype.hasOwnProperty.call(CF_U, f) ? CF_U[f] : '') : String(v);
+  }
   if (a === 'r') return reqText(rest, v);
   if (a === 'n') return `„${String(v.text || '').slice(0, 80)}${String(v.text || '').length > 80 ? '…' : ''}“`;
   if (path === 'wx') return v.name || 'Datei';

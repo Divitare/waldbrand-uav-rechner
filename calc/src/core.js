@@ -63,6 +63,12 @@ function foilMeta(f, mode, Re) {
   for (const k of ['clmax', 'a0', 'slope', 'cm', 'conf']) o[k] = m0[k] + (m1[k] - m0[k]) * t;
   return o;
 }
+// Auftriebsanstieg des Profils (je rad) aus den Polaren, begrenzt: Flügel 5,2…7,0, Leitwerke 5,0…6,8. Bei stark gewölbten Profilen
+// passt die Anpassung der Polare schlecht (Konfidenz unter 0,5) und liefert unbrauchbare Steigungen aus dem Bereich kleiner c_a
+// (S1223 14,4/rad, S1210 12,0/rad, E423 3,2/rad); im Arbeitsbereich liegen sie bei 5–9/rad. Dieselben Grenzen gelten in allen
+// Formeln (Wirbelgitter, Neutralpunkt, Flattern) und für die Eingabe an DATCOM (Schlussprüfung 2, Befund DK1)
+const FOIL_SLOPE_LIM = { wing: [5.2, 7.0], tail: [5.0, 6.8] };
+const foilSlope = (meta, art) => { const g = FOIL_SLOPE_LIM[art] || FOIL_SLOPE_LIM.wing; return clamp(meta.slope, g[0], g[1]); };
 // Bester Gleitwinkel des Profils und cl dazu bei gegebener Re (für Profilvergleiche)
 function foilBest(f, mode, Re) {
   let best = { ld: 0, cl: 0, cd: 0 }, best32 = { v: 0, cl: 0 };
@@ -402,13 +408,15 @@ function buildCase(P, comps, k, ov) {
   C.hFly = hFly; C.tFly = tFly; C.rho = rhoAt(hFly, tFly); C.nu = nuAt(hFly, tFly);
   const Recr = P.v * C.pf.mac / C.nu, meta = foilMeta(C.foil, C.mode, Recr);
   C.clmaxRef = meta.clmax;
-  const a0 = clamp(meta.slope, 5.2, 7.0);
+  const a0 = foilSlope(meta, 'wing');
   const lk = [P.span, P.area, P.planform, P.taper, P.centerFrac, P.washout, P.sweep, a0.toFixed(2)].join('|');
   C.ll = llCache.get(lk); if (!C.ll) { C.ll = vlmWing(C.pf, a0); if (llCache.size > 300) llCache.clear(); llCache.set(lk, C.ll); }
   const cs = compSummary(comps);
   C.compCdA = cs.cda;
   C.motor = MOTOR_POS[C.cfg.mot];
   C.g0 = geomPositions(C, 0);
+  // DATCOM-Vorrang: Längsbeiwerte und c_A,max nur, wenn plausibel (datcom.js dcmVorrangPruefen); einmal je Fall mit der Ausgangslage
+  if (C.ov) C.ov = dcmVorrangPruefen(C, C.g0);
   C.solarEta = C.solar.eta; C.solarSpan = Math.max(0.05, C.solarEta * C.pf.b); C.solarFits = C.solar.fits;
   C.htSolarArea = C.solar.ht.a;
   C.mass = { batt: Math.max(0, P.mBatt), solar: C.solar.aMod * P.solarAreal, solarHT: C.solar.ht.aMod * P.solarAreal, prop: P.mAntrieb, comps: cs.m, byGroup: cs.byGroup, ballast: 0, wire: 0 };
