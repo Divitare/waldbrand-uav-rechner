@@ -11,7 +11,8 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SRC = join(ROOT, 'calc', 'src'), DATA = join(ROOT, 'calc', 'data');
 const read = (...p) => readFileSync(join(...p), 'utf8');
 const jsJson = o => JSON.stringify(o).replace(/<\//g, '<\\/');
-// Digital DATCOM als WebAssembly (calc/data/datcom.wasm, gebaut mit werkzeuge/datcom/bauen.cjs aus der PDAS-Quelle):
+// Digital DATCOM als WebAssembly (calc/data/datcom.wasm, gebaut aus der PDAS-Quelle mit Werkzeugen außerhalb dieses Repositorys;
+// Herkunft, Bauweg und Prüfsumme in calc/data/LICENSE-DATCOM.txt):
 // in der Einzelseite eingebettet (gzip + Base64 in einem JSON-Block, läuft so auch ohne Server), für den Worker als
 // eigene Datei public/datcom.wasm (wird erst geladen, wenn jemand DATCOM rechnet)
 const WASM = join(DATA, 'datcom.wasm'), hasWasm = existsSync(WASM);

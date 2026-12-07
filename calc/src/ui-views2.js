@@ -28,7 +28,7 @@ function boxParse(t) {
 function renderCompTable() {
   const G = GROUPS, tb = $('#tbl-comps');
   const sel = (c, i) => `<select data-ci="${i}" data-cf="sched" aria-label="Zeitplan">${SCHED.map(([v, l]) => `<option value="${v}"${c.sched === v ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
-  let h = `<thead><tr><th>An</th><th>Komponente</th><th class="r">Masse g</th><th class="r" title="Lage des Schwerpunkts ab Bugspitze">x m</th><th class="r" title="Hüllmaß Länge × Breite × Höhe in mm für die Einbauprüfung in der Gondel; leer: Würfel aus der Masse geschätzt; „außen“: außen angebaut">Hülle mm</th><th class="r">Leistung W</th><th class="r" title="Grundlast, die auch in der Aus-Zeit der Einschaltdauer anliegt (z. B. Leerlauf des Rechners)">Grundlast W</th><th class="r">Dauer %</th><th>Zeitplan</th><th class="r">cW·A cm²</th><th class="r">Mittel W</th><th></th></tr></thead>`;
+  let h = `<thead><tr><th>An</th><th>Komponente</th><th class="r">Masse g</th><th class="r" title="Lage des Schwerpunkts ab Bugspitze">x m</th><th class="r" title="Hüllmaß Länge × Breite × Höhe in mm für die Einbauprüfung in Gondel bzw. Rumpf; leer: Würfel aus der Masse geschätzt; „außen“: außen angebaut">Hülle mm</th><th class="r">Leistung W</th><th class="r" title="Grundlast, die auch in der Aus-Zeit der Einschaltdauer anliegt (z. B. Leerlauf des Rechners)">Grundlast W</th><th class="r">Dauer %</th><th>Zeitplan</th><th class="r">cW·A cm²</th><th class="r">Mittel W</th><th></th></tr></thead>`;
   for (const [g, gl] of G) {
     const list = S.comps.map((c, i) => [c, i]).filter(([c]) => c.group === g); if (!list.length) continue;
     const gm = list.reduce((s, [c]) => s + (c.on ? c.m : 0), 0), gp = list.reduce((s, [c]) => s + (c.on ? compMeanP(c) : 0), 0);

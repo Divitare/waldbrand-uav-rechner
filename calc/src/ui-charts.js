@@ -397,8 +397,8 @@ function aircraftSide(C, X, Z, sc, opt = {}) {
   // Rumpf aus der Kontur
   const st = g.fus.st;
   body += `<path d="M${st.map(p => `${f1(X(p.x))} ${f1(Z(p.top))}`).join('L')}L${st.slice().reverse().map(p => `${f1(X(p.x))} ${f1(Z(p.bot))}`).join('L')}Z" fill="var(--sunken)" ${stroke}/>`;
-  // Landekufe bzw. verstärkter Boden
-  if (P.landGear === 'skid') { const [k0, k1, k2] = skidSketch(g, P); body += `<path d="M${f1(X(k0[0]))} ${f1(Z(k0[1]) + 1)}Q${f1(X(k1[0]))} ${f1(Z(k1[1]))} ${f1(X(k2[0]))} ${f1(Z(k2[1]))}" fill="none" stroke="var(--ink-2)" stroke-width="2"/>`; }
+  // Landekufe (unter t/4 der Flügelwurzel, wandert mit dem Flügel: beim Ziehen in der Seitenansicht mit dem Flügel verschoben) bzw. verstärkter Boden
+  if (P.landGear === 'skid') { const [k0, k1, k2] = skidSketch(g, P); wing += `<path d="M${f1(X(k0[0]))} ${f1(Z(k0[1]) + 1)}Q${f1(X(k1[0]))} ${f1(Z(k1[1]))} ${f1(X(k2[0]))} ${f1(Z(k2[1]))}" fill="none" stroke="var(--ink-2)" stroke-width="2"/>`; }
   else body += `<path d="M${f1(X(0.08 * P.fusL))} ${f1(Z(-P.fusD / 2) + 1.5)}L${f1(X(Math.min(P.fusL, 1.2) * 0.9))} ${f1(Z(-P.fusD / 2) + 1.5)}" stroke="var(--ink-2)" stroke-width="3" stroke-linecap="round" opacity="0.6"/>`;
   // Motor an Nase oder Rumpfende
   // Spinner: Spitze 0,3·d vor der Blattebene, Grundplatte dort, wo die Nase den Spinnerdurchmesser hat (layout.js spinnerOf)

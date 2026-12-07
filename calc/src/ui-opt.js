@@ -424,6 +424,9 @@ function optOutline(list, W) {
   return s + '</svg>';
 }
 const OPT_SHOW = ['mass', 'pCruise', 'tExc', 'socMin', 'sail', 'vfWing'];
+// Warnungen der Bauraumprüfung im Vorschlag, die der jetzige Entwurf nicht hat (z. B. Fahrtmesser oder Lichter neben dem Flügel nach geänderter
+// Flügellage, Spannweite, V-Form oder Grundriss): die Suche zählt nur Verletzungen („baubar“, kenn.js DESIGN_CHECKS), keine Warnungen
+const optWarnNeu = (C, C0) => { const alt = new Set((C0 && C0.bau ? C0.bau.items : []).filter(i => i.sev === 'warn').map(i => i.k)); return (C && C.bau ? C.bau.items : []).filter(i => i.sev === 'warn' && !alt.has(i.k)); };
 function optRenderRes() {
   const res = OPT.res, box = $('#op-res'); if (!res) return;
   const K = res.K, key = K.key, spec = res.b.spec, stale = keyOf() !== res.key && !(OPT.undo && OPT.undo.key === keyOf());
@@ -448,16 +451,17 @@ function optRenderRes() {
     const kv = showK.map(k => { const c = spec.cons.find(c => c.key === k), v = s.kv[k], b0 = kennValue(base, k), st = c ? rangeState(v, c.min, c.max, S.meta.knapp || 5, OPT_INT.has(k)).st : null; return `<div class="op-kv${st ? ' ' + st : ''}"><span class="k">${esc(KENN_BY[k].l)}</span><span class="v">${esc(kvText(k, v))}</span>${fin(b0) && Math.abs(b0 - v) > 1e-9 ? `<span class="s">jetzt ${esc(kvText(k, b0))}</span>` : ''}</div>`; }).join('');
     const failed = DESIGN_CHECKS.filter(c => spec.checks.includes(c.key) && s.chk[c.key] > OPT_EPS).map(c => pill('crit', s.sub && s.sub[c.key] && s.sub[c.key].length ? `${c.key === 'build' ? 'Nicht baubar' : c.l.split(':')[0]}: ${s.sub[c.key].map(i => i.l).join(', ')}` : c.l));
     const consBad = spec.cons.filter(c => s.cv[c.key] > OPT_EPS).map(c => pill('crit', `${KENN_BY[c.key].l}: ${kvText(c.key, s.kv[c.key])}`));
+    const warnNew = optWarnNeu(C, curC).map(i => pill('warn', i.txt));
     return `<article class="op-card${s.feasible ? '' : ' bad'}${applied ? ' applied' : ''}">
       <header><div><h3>${i === 0 ? 'Bester Vorschlag' : `Alternative ${i}`}</h3>${s.feasible ? pill('good', 'erfüllt alle Bedingungen') : pill('crit', 'Bedingungen verletzt')}</div>
         <div class="op-obj"><span class="k">${esc(K.l)}</span><span class="v">${esc(kvText(key, s.kv[key]))}</span>${fin(d) && Math.abs(d) > 1e-12 ? `<span class="d ${better ? 'good' : 'bad'}">${esc(nfs(d, K.d))}${K.u ? ' ' + esc(K.u) : ''} gegenüber jetzt</span>` : '<span class="d">wie jetzt</span>'}</div></header>
-      ${failed.length || consBad.length ? `<div class="op-fail">${consBad.join('')}${failed.join('')}</div>` : ''}
+      ${failed.length || consBad.length || warnNew.length ? `<div class="op-fail">${consBad.join('')}${failed.join('')}${warnNew.join('')}</div>` : ''}
       <div class="op-body"><div class="op-pic">${optOutline([{ C: curC, cls: 'cur' }, { C, cls: 'sug' }], W)}<div class="op-leg"><span class="cur">jetzt</span><span class="sug">Vorschlag</span></div></div>
         <div class="op-chg"><div class="op-chg-h">${s.diff.length} ${s.diff.length === 1 ? 'Änderung' : 'Änderungen'}: jetzt → Vorschlag</div><div class="table-wrap"><table class="data op-diff"><thead><tr><th>${s.diff.length} ${s.diff.length === 1 ? 'Änderung' : 'Änderungen'}</th><th>jetzt</th><th>Vorschlag</th></tr></thead><tbody>${diff || '<tr><td colspan="3" class="muted">keine – der jetzige Entwurf ist schon der beste gefundene</td></tr>'}</tbody></table></div></div></div>
       <div class="op-kvs">${kv}</div>
       <footer>${applied ? `<span class="pill good"><span class="ic" aria-hidden="true">✓</span>übernommen</span><button type="button" class="btn sm" data-opundo="1">Rückgängig</button>` : `<button type="button" class="btn primary sm" data-opapply="${i}"${s.diff.length ? '' : ' disabled'}>Übernehmen</button>`}</footer>
     </article>`;
-  }).join('') + `<p class="note op-foot">Die Suche rechnet mit dem Auslegungstag (klarer Himmel) wie die Übersicht. Flattern aller Fälle und Ruderflattern prüft sie nicht laufend – nach dem Übernehmen in Struktur und Robustheit nachsehen. Werte am Rand des Suchbereichs sind markiert.</p>`;
+  }).join('') + `<p class="note op-foot">Die Suche rechnet mit dem Auslegungstag (klarer Himmel) wie die Übersicht. Flattern aller Fälle und Ruderflattern prüft sie nicht laufend – nach dem Übernehmen in Struktur und Robustheit nachsehen. Werte am Rand des Suchbereichs sind markiert. Gelbe Hinweise sind Warnungen der Bauraumprüfung, die der jetzige Entwurf nicht hat (z. B. Komponenten neben dem Flügel); sie zählen nicht als Bedingung.</p>`;
 }
 function optApply(i) {
   const res = OPT.res, s = res && res.sugs[i]; if (!s) return;

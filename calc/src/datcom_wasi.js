@@ -1,5 +1,8 @@
 // Kopie von werkzeuge/datcom/datcom_lauf.js im Projektordner (übernommen mit werkzeuge/datcom/uebernehmen.cjs,
 // hier ohne die module.exports-Zeile). Änderungen bitte dort machen und neu übernehmen.
+// Für calc/src/datcom_wasi.js im Rechner gilt: die Quelle (datcom_lauf.js), uebernehmen.cjs und die Bauwerkzeuge von
+// datcom.wasm liegen im Projektordner des Teams, nicht im Rechner-Repository. calc/src/datcom_wasi.js nicht von Hand
+// ändern; Herkunft, Bauweg und Prüfsumme siehe calc/data/LICENSE-DATCOM.txt.
 // datcom_lauf.js - Digital DATCOM (build/datcom.wasm, WASI-Programm) ausführen: eigene
 // WASI-preview1-Laufzeit mit Dateisystem im Speicher, ohne Node-APIs.
 //

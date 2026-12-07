@@ -14,8 +14,9 @@ Profile, Komponenten, Energie, Wetter, Einsatz, Robustheit, SORA, Anforderungen,
   unbelastet und voll eingefedert (Kufenhöhe einstellbar), beim Katapult die Lagerhöhe über der Schiene;
   Leitwerk hinter der Gondel, Heckkegel nicht steiler als 15°. Nicht baubare Entwürfe meldet die Übersicht,
   die Seitenansicht zeigt den gesperrten Bereich rot; „Entwurf berechnen“ lässt nur baubare Entwürfe zu.
-  Einbauten in der Gondel als Hüllquader (Hüllmaß in der Komponentenliste, sonst Würfel aus der Masse; Akkublock)
-  gegen die Rumpfkontur und gegeneinander: nur Warnungen.
+  Einbauten in der Gondel bzw. im Seglerrumpf als Hüllquader (Hüllmaß in der Komponentenliste, sonst Würfel aus der
+  Masse; Akkublock) gegen die Rumpfkontur und gegeneinander, Komponenten am Flügel (Fahrtmesser, Lichter) gegen die
+  örtliche Flügeltiefe und die Höhe der Flügelsehne: nur Warnungen; die Entwurfsvorschläge zeigen, welche neu dazukämen.
 - **Struktur:** Böe bei V_B und mit halber Böe bei V_max (CS-23.333(c)), Gurtabstand aus der Profildicke am Holm,
   Stabilität des Druckgurts je nach Auflage (Steg, Kasten, Schaum: Knittern und Plattenbeulen), Leitwerksträger als
   Rohr mit exakten Querschnittswerten und so steif, dass das Leitwerk bei V_max mindestens 80 % wirkt (einstellbar).
@@ -70,9 +71,9 @@ Profile, Komponenten, Energie, Wetter, Einsatz, Robustheit, SORA, Anforderungen,
   Solarmodule (Ecken auf der Oberseite, gebogen oder eben) und alle Massen mit Gruppe, Eigenträgheit
   und Hüllquader, Schwerpunkt und Trägheitstensor mit I_xz um den Schwerpunkt, Servos einzeln, Landung (Bodenpunkt,
   Kufenhöhe, Federweg, Bodenfreiheit) und Katapult (Schienenhöhe, Lagerhöhe über der Schiene, Haken). Version 2 enthält dazu
-  `zusatz` (bisher die getrennte Datei aus `skripte/rechner_zusatz.cjs`): Propellerblatt und Freigänge, Landung, Start,
-  Bauraumprüfung, Servos, bemessene Struktur, Lasten und Verschaltung der Module. mm, x nach hinten ab der Rumpfnase,
-  y nach rechts, z nach oben, rechte Hälfte.
+  `zusatz` (bisher eine getrennte Datei aus einem Skript des CATIA-Arbeitsordners, nicht in diesem Repository):
+  Propellerblatt und Freigänge, Landung, Start, Bauraumprüfung, Servos, bemessene Struktur, Lasten und Verschaltung der
+  Module. mm, x nach hinten ab der Rumpfnase, y nach rechts, z nach oben, rechte Hälfte.
   Ohne Browser: `node calc/tools/cad_export.cjs modell.uav.json ausgabe.cad.json`. Übergabe für den Aufbau in CATIA:
   [`docs/catia/UEBERGABE.md`](docs/catia/UEBERGABE.md).
 - **Digital DATCOM und CATIA-Modell:** USAF Stability and Control Digital DATCOM (AFFDL-TR-79-3032, Fassung von PDAS)
@@ -163,7 +164,7 @@ Rechenkern in `calc/src/`:
 | `layout.js` | Rumpfformen, Leitwerk, drei Motoranordnungen, Massen in x/y/z, Schwerpunkt, Trägheit, Neutralpunkt, Trimmung |
 | `harness.js` | Verkabelung je Konfiguration (Spannungsfall, Erwärmung, Masse) |
 | `ground.js`, `tail.js` | Landung ohne Fahrwerk, Hand-/Katapultstart; Leitwerk, Träger, Rumpfröhre, Pylon und Motorgondel als tragende Bauteile |
-| `bau.js` | Bauraum und Freigang: Propellerkreis gegen alle Teile (14 CFR 23.925), Boden, Heck, Flügellage, Einbauten in der Gondel |
+| `bau.js` | Bauraum und Freigang: Propellerkreis gegen alle Teile (14 CFR 23.925), Boden, Heck, Flügellage, Einbauten in Gondel bzw. Rumpf, Komponenten am Flügel |
 | `shade.js` | Schatten von Seitenleitwerk, Motorgondel, Pylon und Propeller auf den Zellen, Verschaltung mit und ohne Bypassdioden |
 | `prop.js`, `power.js` | Propeller (Blattelement) und Motor; Propellerstrahl, Drall, Normalkraft, Schubmoment |
 | `aeroel.js`, `vib.js` | Balkenmodell, Divergenz, Flattern; freies Flugzeug, Leitwerks- und Ruderflattern, Propeller-Wirbelflattern, Massenausgleich, Standschwingversuch |

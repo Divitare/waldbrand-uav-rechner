@@ -68,8 +68,8 @@ function cadMassItem(it, bx) {
 }
 /* Zusatzdaten (zusatz): was der Rechner weiß und die Geometrie nicht enthält – Eingaben, Flugzustand, Neutralpunkt, Propellerblatt
    und Freigänge, Landung, Start, Bauraumprüfung, Servos, bemessene Struktur, Lasten, Solarmodule und Verschaltung. Schlüssel wie
-   die frühere Zusatzdatei (skripte/rechner_zusatz.cjs, *.zusatz.json); Längen in mm auf 0,01 mm, Einheit sonst im Feldnamen.
-   Feste Strukturmasse: struktur und lasten null (nichts bemessen). */
+   die frühere Zusatzdatei (*.zusatz.json aus skripte/rechner_zusatz.cjs im CATIA-Arbeitsordner, nicht in diesem Repository);
+   Längen in mm auf 0,01 mm, Einheit sonst im Feldnamen. Feste Strukturmasse: struktur und lasten null (nichts bemessen). */
 function cadZusatz(C, opt = {}) {
   const P = C.P, g = C.bal.g, so = C.solar, st = C.struct, mm = v => Math.round(v * 1e5) / 100, r3 = v => Math.round(v * 1000) / 1000;
   const pg = propGeometry(P), cl = C.bau.cl, pc = C.bau.pc, lc = launchCheck(C), ts = st ? st.tail : null, bo = ts && ts.boom;
@@ -267,7 +267,7 @@ function cadExport(C, opt = {}) {
       note: 'x, z: Bodenpunkt bei pitch_deg (Kufe: unbelastete Sohle, height unter der Rumpfunterkante; Bauchlandung: tiefster Punkt der Unterseite). clearance: tiefster Punkt von Gondel- bzw. Rumpfunterseite (nur Kufe), Trägeranfang und Heck über Grund, unbelastet und voll eingefedert (stroke); verlangt ≥ 20 und ≥ 0.' }))(groundPoint(C, g, P.landPitch * DEG)),
     launch: P.launch === 'catapult' ? { type: 'catapult', rail: cadMm(P.launchRail), angle_deg: P.launchAngle, rail_start_height: cadMm(LAUNCH_H0), cradle_min: cadMm(Math.max(0, C.bau.rail || 0)),
       hook_mass_g: Math.round(HOOK_M * 1000), hook: (lp => [cadMm(lp[0]), 0, cadMm(lp[1])])(landItemAt(g, P)),
-      note: 'Schienenanfang rail_start_height über Grund; cradle_min: Kufe bzw. Rumpfboden mindestens so hoch über der Schienenoberkante, damit der Propellerkreis mit dem radialen Mindestabstand frei bleibt (0: frei), sonst Motor erst nach der Schiene starten. Haken: Masse und Lage wie im Rechner (Lage im Massenposten Landung, Zuglinie offen).' }
+      note: 'Schienenanfang rail_start_height über Grund; cradle_min: Kufe bzw. Rumpfboden mindestens so hoch über der Schienenoberkante, damit der Propellerkreis mit dem radialen Mindestabstand frei bleibt (0: frei), sonst Motor erst nach der Schiene starten. Haken: Masse und Lage wie im Rechner (Lage im Massenposten Landung, bei Kufe unter t/4 der Flügelwurzel, wandert mit dem Flügel; Zuglinie offen).' }
       : { type: 'hand', release_height: cadMm(HAND_H0), release_angle_deg: HAND_GAM0 },
     solar: so.mode === 'area' ? { mount: 'area', note: 'Zellfläche frei eingegeben: keine Module zum Exportieren.' } : {
       mount: so.mount, cell: { name: so.spec.name, size: cadMm(so.spec.s), ingot_d: cadMm(so.spec.d), thickness_um: Math.round(so.spec.t * 1e6), gap: cadMm(so.g) },
@@ -283,7 +283,7 @@ function cadExport(C, opt = {}) {
       total: Math.round(C.m * 1000), cg: [cadMm(C.bal.xcg), 0, cadMm(C.bal.zcg)],
       inertia: C.bal.mi ? { Ixx: cadR(C.bal.mi.Ixx, 4), Iyy: cadR(C.bal.mi.Iyy, 4), Izz: cadR(C.bal.mi.Izz, 4), Ixz: cadR(C.bal.mi.Ixz, 4), about: 'Schwerpunkt',
         note: 'Achsen parallel zu x, y, z des Exports; Ixz = Σm·(x − x_S)·(z − z_S) (Deviationsprodukt, Vorzeichen wie Etkin; CATIA zeigt in der Trägheitsmatrix −Ixz)' } : null,
-      items_note: 'y > 0: Masse je zur Hälfte bei +y und −y (beide Flügelhälften bzw. Träger); Lage (x, y, z) mit y = mittleres |y|. grp: wing = wandert mit Flügel und Leitwerk, pod = bleibt in der Gondel. ' +
+      items_note: 'y > 0: Masse je zur Hälfte bei +y und −y (beide Flügelhälften bzw. Träger); Lage (x, y, z) mit y = mittleres |y|. grp: wing = wandert mit Flügel und Leitwerk (auch die Kufe unter t/4 der Flügelwurzel und Komponenten am Flügel), pod = bleibt in der Gondel. ' +
         'inertia_own = [Ixx, Iyy, Izz, Ixz] in kg·m² um den Schwerpunkt des Postens (Paare: auf y = 0); Σ(inertia_own + Steiner zum Gesamtschwerpunkt) = inertia. ' +
         'box_mm = Hüllquader L × B × H der Einbauten (box_estimated: aus der Masse bei 1 g/cm³ bzw. als 21700-Akkublock geschätzt; outside: außen angebaut).',
       items: items.map(it => cadMassItem(it, bxs.get(it.key)))
