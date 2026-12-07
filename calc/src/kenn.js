@@ -16,8 +16,8 @@ function dayTotals(ser) {
   for (let i = 0; i < NSTEP; i++) { eSol += ser.ps[i] * DT; eCons += ser.pc[i] * DT; if (ser.ps[i] < ser.pc[i]) eNight += (ser.pc[i] - ser.ps[i]) * DT; peak = Math.max(peak, ser.ps[i]); cold += ser.cold[i]; }
   return { eSol, eCons, eNight, peak, cold: cold * DT };
 }
-function baseResult(P, comps) {
-  const C = buildCase(P, comps), n = dayOfYear(P.date), y = yearOf(P.date);
+function baseResult(P, comps, ov) {
+  const C = buildCase(P, comps, undefined, ov), n = dayOfYear(P.date), y = yearOf(P.date);
   const e = envClear(P, n, y), ser = daySeries(C, e);
   const mis = mission(C, ser, ser, true), per = periodic(C, ser, true), margin = missionMargin(C, ser);
   const pc = powerCurve(C), so = sora(P, C.m), mp = missionPerf(C);
@@ -81,6 +81,7 @@ const KENN = [
   ['vRatio', 'Reise / Mindestfahrt', '', 2, 1, 'case', R => R.P.v / R.C.vs],
   ['sm', 'Stabilitätsmaß', '% MAC', 1, 0, 'case', R => R.C.bal.sm * 100],
   ['ballast', 'Trimmballast', 'g', 0, -1, 'case', R => R.C.bal.ballast * 1000],
+  ['etaVmax', 'Leitwerkswirkung bei V_max', '%', 0, 1, 'case', R => { const t = R.C.struct && R.C.struct.tail, p = t && (t.boom || t.cone); return p ? 100 * Math.min(p.etaH, p.etaV) : NaN; }, 'kleinerer Wert von Höhen- und Seitenleitwerk, elastischer Träger bzw. Rumpfröhre'],
   ['cap', 'Akkuenergie (kälteste Stunde)', 'Wh', 0, 1, 'case', R => R.C.cap],
   ['solarA', 'Aktive Zellfläche', 'm²', 2, 1, 'case', R => R.C.solar.a + R.C.solar.ht.a],
   ['nSol', 'Solarzellen Flügel', '', 0, 1, 'case', R => R.C.solar.n],
@@ -101,7 +102,7 @@ const KENN = [
   ['vfMin', 'Flattersicherheit (alle Fälle)', '× 1,2·V_D', 2, 1, 'high', R => { const V = extraOf(R, 'vib', () => vibAnalysis(R.C)); return V.vfMin ? V.vfMin / V.vReq : 3; }, 'kleinste Flatter- oder Divergenzgeschwindigkeit aller Fälle durch 1,2·V_D; 3 heißt nichts gefunden']
 ].map(([key, l, u, d, dir, cost, get, note]) => ({ key, l, u, d, dir, cost, get, note }));
 // Typische Größe je Kenngröße: Bezug der Verletzung, wenn eine Grenze bei oder nahe null liegt (z. B. Excess Time ≥ 0 h)
-const KENN_SC = { mass: 1, mStruct: 0.5, payload: 0.2, pCruise: 10, pProp: 10, ld: 1, wingLoad: 0.5, ar: 1, vs: 1, vRatio: 0.1, sm: 2, ballast: 20, cap: 50, solarA: 0.1, nSol: 4, wire: 0.1, sail: 1, grc: 1, ke: 1, rateIr: 0.5, windHold: 5, eSol: 100, socMin: 10, endur: 1, tExc: 1, margin: 10, vfWing: 5, blur: 0.2, roc: 0.3, vfMin: 0.1 };
+const KENN_SC = { mass: 1, mStruct: 0.5, payload: 0.2, pCruise: 10, pProp: 10, ld: 1, wingLoad: 0.5, ar: 1, vs: 1, vRatio: 0.1, sm: 2, ballast: 20, etaVmax: 2, cap: 50, solarA: 0.1, nSol: 4, wire: 0.1, sail: 1, grc: 1, ke: 1, rateIr: 0.5, windHold: 5, eSol: 100, socMin: 10, endur: 1, tExc: 1, margin: 10, vfWing: 5, blur: 0.2, roc: 0.3, vfMin: 0.1 };
 KENN.forEach(k => { k.sc = KENN_SC[k.key] || 0; });
 const KENN_BY = Object.fromEntries(KENN.map(k => [k.key, k]));
 // Für die Entwurfssuche: Kenngröße ohne Plateau. Reicht die Solarleistung nie für den Verbrauch (kein Gleichgewicht),

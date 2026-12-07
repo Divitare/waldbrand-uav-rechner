@@ -30,7 +30,7 @@ function sideViewSVG(el, C) {
   let s = `<svg class="viz sv" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="group" aria-label="Seitenansicht mit Massenlagen, Schwerpunkt, Schublinie und Neutralpunkt">`;
   s += `<g class="sv-wing">${parts.back}</g>` + parts.body + `<g class="sv-wing">${parts.wing}</g>`;
   // Komponenten als kleine Kästchen an ihrer Lage (x, z)
-  for (const it of mi.items) if ((it.key.startsWith('comp:') && it.key !== 'comp:servo' && it.y < 0.3) || (it.key === 'batt' && !P.battInWing)) {
+  for (const it of mi.items) if ((it.key.startsWith('comp:') && !it.key.startsWith('comp:servo') && it.y < 0.3) || (it.key === 'batt' && !P.battInWing)) {
     const w = Math.max(4, Math.min(0.14, 0.02 + it.m * 0.04) * sc), col = CATS[catOf(it)][1], hh = Math.min(P.fusD * sc * 0.6, w * 1.1);
     s += `<rect class="sv-box" data-for="${esc(it.key)}" x="${f1(X(it.x) - w / 2)}" y="${f1(Z(it.z) - hh / 2)}" width="${f1(w)}" height="${f1(hh)}" rx="2" fill="${col}" fill-opacity="0.55"/>`;
   }
@@ -45,7 +45,7 @@ function sideViewSVG(el, C) {
   const xt = niceTicks(xs0, xs1, Math.max(3, Math.floor(W / 90)));
   for (const v of xt) if (v >= xs0 && v <= xs1) s += `<line class="grid" x1="${X(v)}" x2="${X(v)}" y1="${base}" y2="${base + 4}"/><text class="tick" x="${X(v)}" y="${base + 16}" text-anchor="middle">${nf(v, 2)}</text>`;
   s += `<line class="axis" x1="10" x2="${W - 10}" y1="${base}" y2="${base}"/><text class="axis-label" x="${W - 10}" y="${base + 28}" text-anchor="end">Lage ab Bugspitze (m)</text>`;
-  const dragKey = it => it.key.startsWith('comp:') ? it.key : it.key === 'batt' && !P.battInWing && P.trimMode !== 'battery' ? 'batt' : it.key === 'wingstruct' && P.trimMode !== 'wing' ? 'wing' : '';
+  const dragKey = it => it.key.startsWith('comp:servo') ? '' : it.key.startsWith('comp:') ? it.key : it.key === 'batt' && !P.battInWing && P.trimMode !== 'battery' ? 'batt' : it.key === 'wingstruct' && P.trimMode !== 'wing' ? 'wing' : '';
   // Beschriftung der größten Massen, versetzt gegen Überdeckung
   const lab = items.slice().sort((a, b) => b.m - a.m).slice(0, W < 520 ? 3 : 6), placed = [];
   const short = n => n.replace(/ \(.*\)/, '').replace('Solarmodule ', 'Solar ').replace('Flügelstruktur', 'Flügel').replace('Höhenleitwerk', 'HLW');
@@ -86,9 +86,11 @@ function sideViewSVG(el, C) {
   svg.addEventListener('pointerout', ev => { if (!ev.relatedTarget || !ev.relatedTarget.closest || !ev.relatedTarget.closest('.lolli')) tip.hidden = true; });
   // Ziehen
   let drag = null;
-  const M = mi.M, Mx = mi.M * mi.xcg, mWing = items.filter(i => i.grp === 'wing').reduce((a, i) => a + i.m, 0);
+  // Flügel ziehen (x_VK): Flügel, Leitwerk, Träger und Servos wandern mit; Komponenten am Flügel (Gruppe Flügel) behalten ihre eingegebene Lage
+  const wingMove = (grp, key) => grp === 'wing' && !(key.startsWith('comp:') && !key.startsWith('comp:servo'));
+  const M = mi.M, Mx = mi.M * mi.xcg, mWing = items.filter(i => wingMove(i.grp, i.key)).reduce((a, i) => a + i.m, 0);
   const moved = (key, dx) => {
-    const sel = key === 'wing' ? $$('.lolli[data-grp="wing"]', svg) : $$(`.lolli[data-key="${CSS.escape(key)}"]`, svg);
+    const sel = key === 'wing' ? $$('.lolli[data-grp="wing"]', svg).filter(e => wingMove('wing', e.dataset.key)) : $$(`.lolli[data-key="${CSS.escape(key)}"]`, svg);
     sel.forEach(e => e.setAttribute('transform', `translate(${dx * sc},0)`));
     $$(`[data-for="${CSS.escape(key)}"]`, svg).forEach(e => e.setAttribute('transform', `translate(${dx * sc},0)`));
     if (key === 'wing') { $$('.sv-wing', svg).forEach(e => e.setAttribute('transform', `translate(${dx * sc},0)`)); $$('.sv-np, .sv-npl', svg).forEach(e => e.setAttribute('transform', `translate(${dx * sc},0)`)); }
@@ -101,7 +103,7 @@ function sideViewSVG(el, C) {
     if (Math.abs(dx) < 1e-4) return;
     if (key === 'wing') S.params.xWingLE = Math.round(clamp(P.xWingLE + dx, 0, 3) * 1000) / 1000;
     else if (key === 'batt') S.params.xBatt = Math.round(clamp(x0 + dx, 0.1, Math.max(0.15, P.fusL - 0.12)) * 1000) / 1000;
-    else { const c = S.comps.find(c => 'comp:' + c.id === key); if (c) c.x = Math.round(clamp(x0 + dx, -0.5, 6) * 1000) / 1000; renderCompTable(); }
+    else { const c = S.comps.find(c => 'comp:' + c.id === key); if (c) c.x = Math.round(clamp((c.x ?? 0.5) + dx, -0.5, 6) * 1000) / 1000; renderCompTable(); }   // gespeicherte Lage (am Flügel ohne Trimmverschiebung s)
     markPreset(); fillForms(); schedule(true);
   };
   svg.addEventListener('pointerdown', ev => {
@@ -140,11 +142,12 @@ function sweepStudy(P, comps) {
     return { sw, dNP: C.np.xnp - C0.np.xnp, xac: C.ll.xac, ballast: C.bal.ballast, xBatt: C.bal.xBatt, m: C.m, p: C.pProp, xRoot: P.xWingLE + Cw.bal.s, mW: Cw.m, pW: Cw.pProp, eta: C.stallEta, clb: fd.d.Clb, t2: sp ? sp.val : Infinity, VD: A ? A.VD : NaN, le: A ? A.liftEff : NaN, CLa: C.ll.CLa };
   });
 }
-function htStudy(P, comps) {
+// ov: DATCOM-Vorrang wie in der Hauptrechnung (die Belegung des Höhenleitwerks geht nicht in die DATCOM-Rechnung ein)
+function htStudy(P, comps, ov) {
   const cs = [[0, 'ohne Zellen']]; if (P.htSolar > 0 && Math.abs(P.htSolar - 80) > 0.5) cs.push([P.htSolar, `aktuell ${nf(P.htSolar, 0)} %`]); cs.push([80, '80 % belegt']);
   let e0 = null;
   return cs.map(([h, lab]) => {
-    const P2 = { ...P, htSolar: h }, C = buildCase(P2, comps), n = dayOfYear(P2.date), y = yearOf(P2.date), e = envClear(P2, n, y), ser = daySeries(C, e), per = periodic(C, ser), mis = mission(C, ser, ser, false);
+    const P2 = { ...P, htSolar: h }, C = buildCase(P2, comps, undefined, ov), n = dayOfYear(P2.date), y = yearOf(P2.date), e = envClear(P2, n, y), ser = daySeries(C, e), per = periodic(C, ser), mis = mission(C, ser, ser, false);
     let eS = 0, g0 = 0, g1 = 0; for (let i = 0; i < NSTEP; i++) { eS += ser.ps[i] * DT; if (C.sol.FbH && e.sinE[i] > 0) { g0 += e.dni[i] * e.sinE[i] + e.dhi[i]; g1 += e.dni[i] * fbAt(C.sol.FbH, e.sinE[i]) + e.dhi[i] * 0.97; } }
     if (e0 == null) e0 = eS;
     return { h, lab, C, area: C.htSolarArea, mSol: C.mass.solarHT, eS, dE: eS - e0, shade: g0 > 0 ? 1 - g1 / g0 : 0, ballast: C.bal.ballast, xBatt: C.bal.xBatt, m: C.m, per, mis };
@@ -168,11 +171,11 @@ RENDER.schwerpunkt = (R) => {
   $('#cg-msg').innerHTML = `<div class="flags">${msg.join('')}</div>`;
   $('#kpis-cg').innerHTML = [
     kpi('Schwerpunkt', nf(bal.xcg, 3), 'm', `${nf(pctMac(C, bal.xcg), 1)} % MAC · Ziel ${nf(bal.target, 3)} m`),
-    kpi('Neutralpunkt', nf(C.np.xnp, 3), 'm', `${nf(pctMac(C, C.np.xnp), 1)} % MAC · Flügel allein ${nf(pctMac(C, C.np.xacw), 1)} %`),
-    kpi('Stabilitätsmaß', nf(sm, 1), '%', `${nf(sm / 100 * mac * 100, 1)} cm · Ziel ${nf(P.smTarget, 0)} %`, sm < 3 ? 'bad' : ''),
+    kpi('Neutralpunkt', nf(C.np.xnp, 3), 'm', `${nf(pctMac(C, C.np.xnp), 1)} % MAC · Flügel allein ${nf(pctMac(C, C.np.xacw), 1)} %${srcOf(C, C.np, 'xnp', 3)}`),
+    kpi('Stabilitätsmaß', nf(sm, 1), '%', `${nf(sm / 100 * mac * 100, 1)} cm · Ziel ${nf(P.smTarget, 0)} %${srcOf(C, C.np, 'xnp', 3)}`, sm < 3 ? 'bad' : ''),
     kpi('Trimmung', P.trimMode === 'wing' ? nfs(bal.s * 100, 1) : P.trimMode === 'battery' && !P.battInWing ? nf(bal.xBatt, 3) : nf(bal.ballast * 1000, 0), P.trimMode === 'wing' ? 'cm' : P.trimMode === 'battery' && !P.battInWing ? 'm' : 'g',
       P.trimMode === 'wing' ? `Flügelwurzel bei ${nf(bal.g.xLE0, 3)} m` : P.trimMode === 'battery' && !P.battInWing ? `Akku-Schwerpunkt ab Bug · Ballast ${nf(bal.ballast * 1000, 0)} g` : `Ballast ${bal.xBal < bal.g.xLE0 ? 'in der Nase' : 'im Heck'}`, bal.ballast > 0.05 ? 'bad' : ''),
-    kpi('Einstellwinkeldifferenz', nf(ti.ewd * RAD, 2), '°', `Abwind ${nf(ti.eps * RAD, 2)}° · dε/dα ${nf(C.np.deda, 2)}`),
+    kpi('Einstellwinkeldifferenz', nf(ti.ewd * RAD, 2), '°', `Abwind ${nf(ti.eps * RAD, 2)}° · dε/dα ${nf(C.np.deda, 2)}${srcOf(C, C.np, 'deda', 3)}`),
     kpi('Leitwerkslast Reiseflug', nfs(ti.Lt, 2), 'N', `c_A,H ${nf(ti.CLh, 3)} · Trimmwiderstand ${nf(ti.Dtrim * P.v * 1000, 0)} mW`),
     kpi('Schwerpunkt Höhe', nfs(bal.zcg * 100, 1), 'cm', `über der Rumpfachse · Schublinie ${nfs((bal.g.zP - bal.zcg) * 100, 0)} cm darüber`),
     kpi('Trägheitsmomente', nf(mi.Ixx, 2), 'kg·m²', `Rollen I_x · Nicken I_y ${nf(mi.Iyy, 2)} · Gieren I_z ${nf(mi.Izz, 2)} · I_xz ${nfs(mi.Ixz, 3)}`),
@@ -184,7 +187,7 @@ RENDER.schwerpunkt = (R) => {
   const byCat = {}; for (const it of items) { const c = catOf(it); byCat[c] = (byCat[c] || 0) + it.m; }
   $('#tbl-cg').innerHTML = `<thead><tr><th>Masse</th><th>Gruppe</th><th class="n">g</th><th class="n">x ab Bug (m)</th><th class="n">z (m)</th><th class="n">Hebel x (cm)</th><th class="n">Hebel z (cm)</th><th class="n">Anteil</th></tr></thead><tbody>` +
     items.map(it => {
-      const cat = catOf(it), ci = it.key.startsWith('comp:') && it.key !== 'comp:servo' ? S.comps.findIndex(c => 'comp:' + c.id === it.key) : -1;
+      const cat = catOf(it), ci = it.key.startsWith('comp:') && !it.key.startsWith('comp:servo') ? S.comps.findIndex(c => 'comp:' + c.id === it.key) : -1;
       const xc = ci >= 0 ? `<input type="number" class="xin" data-cx="${ci}" value="${S.comps[ci].x ?? 0.5}" step="0.01" min="-0.5" max="6" aria-label="Lage von ${esc(it.name)} in m">` : nf(it.x, 3);
       const zc = ci >= 0 ? `<input type="number" class="xin" data-cz="${ci}" value="${S.comps[ci].z ?? 0}" step="0.01" min="-0.5" max="1" aria-label="Höhe von ${esc(it.name)} in m">` : nf(it.z, 3);
       return `<tr><td><span class="sw" style="background:${CATS[cat][1]}"></span>${esc(it.name)}</td><td class="muted">${esc(CATS[cat][0])}</td><td class="n">${nf(it.m * 1000, 0)}</td><td class="n">${xc}</td><td class="n">${zc}</td><td class="n">${nfs((it.x - bal.xcg) * 100, 1)}</td><td class="n">${nfs((it.z - bal.zcg) * 100, 1)}</td><td class="n">${nf(it.m / M * 100, 1)} %</td></tr>`;
@@ -203,7 +206,7 @@ $('#tbl-cg').addEventListener('change', e => {
 function renderMotorStudy(R) {
   const P = S.params, list = cached('motors', () => motorStudy(P, S.comps));
   const cur = list.find(r => r.k === P.motorPos) || list[0];
-  $('#mot-sub').textContent = `Gleiche Auslegung (${FUS_TYPES[R.C.cfg.fus].name}, ${TAIL_TYPES[R.C.cfg.tail].short}), nur die Motoranordnung getauscht; Trimmung wie eingestellt (${(SEL.trimMode.find(t => t[0] === P.trimMode) || ['', ''])[1]}). Alle Rumpfformen im Vergleich in der Ansicht Konfiguration. Zeile anklicken zum Übernehmen.`;
+  $('#mot-sub').textContent = `Gleiche Auslegung (${FUS_TYPES[R.C.cfg.fus].name}, ${TAIL_TYPES[R.C.cfg.tail].short}), nur die Motoranordnung getauscht; Trimmung wie eingestellt (${(SEL.trimMode.find(t => t[0] === P.trimMode) || ['', ''])[1]}). Alle Rumpfformen im Vergleich in der Ansicht Konfiguration. Zeile anklicken zum Übernehmen.${dcOhne(R.C)}`;
   $('#tbl-mot').innerHTML = `<thead><tr><th>Anordnung</th><th class="n">Abflugmasse</th><th class="n">Ballast</th><th class="n">Akku x</th><th class="n">Verkabelung</th><th class="n">Schublinie</th><th class="n">Einbau</th><th class="n">Leistung Reise</th><th class="n">Einsatz min. SoC</th></tr></thead><tbody>` +
     list.map(r => {
       const C = r.C, d = C.pProp - cur.C.pProp, sel = r.k === P.motorPos, soc = r.mis ? r.mis.minE / r.mis.cap * 100 : NaN;
@@ -216,7 +219,7 @@ $('#tbl-mot').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key 
 function renderSweepStudy(R) {
   const P = S.params, list = cached('sweep', () => sweepStudy(P, S.comps)), vReq = 1.2 * P.vmax;
   const cur = list.find(r => r.sw === P.sweep) || list[0];
-  $('#sw-sub').textContent = `Pfeilung der t/4-Linie von −15° (vorwärts) bis +15° (rückwärts). Flügelwurzel fest an der Gondel und alternativ der Flügel samt Leitwerk so verschoben, dass das Ziel-Stabilitätsmaß ohne Ballast erreicht wird.`;
+  $('#sw-sub').textContent = `Pfeilung der t/4-Linie von −15° (vorwärts) bis +15° (rückwärts). Flügelwurzel fest an der Gondel und alternativ der Flügel samt Leitwerk so verschoben, dass das Ziel-Stabilitätsmaß ohne Ballast erreicht wird.${dcOhne(R.C)}`;
   const xs = list.map(r => r.sw), x = { min: Math.min(...xs), max: Math.max(...xs), fmt: v => nf(v, 0) + '°', title: 'Pfeilung (°)' };
   const y1 = niceRange([...list.map(r => r.dNP * 100), ...list.map(r => (r.xRoot - P.xWingLE) * 100), 0], 0.08);
   lineChart($('#ch-sw1'), { h: 210, title: 'Wanderung des Neutralpunkts', x, y: { min: y1[0], max: y1[1], fmt: v => nf(v, 0) + ' cm' },
@@ -237,7 +240,7 @@ function renderSweepStudy(R) {
     `<span>Aeroelastik: Bei Vorwärtspfeilung dreht die Biegung des Flügels die Profilnase nach oben – mehr Auftrieb, mehr Biegung. ${crit ? `Mit dieser Steifigkeit tritt ab ${nfs(crit.sw, 0)}° Divergenz unterhalb von 1,2 × V_max auf (${nf(crit.VD, 0)} m/s).` : fw.length ? `Mit dieser Steifigkeit bleibt die Divergenz bis ${nfs(fw[fw.length - 1].sw, 0)}° oberhalb von 1,2 × V_max, aber der Abstand schrumpft schnell.` : ''} Rückwärtspfeilung nimmt bei Böen Auftrieb weg (Auftriebswirksamkeit unter 100 %) und entlastet die Struktur. Vorwärtspfeilung bei diesem schlanken Flügel nur mit sehr torsionssteifer, gezielt gekoppelter Bauweise (vgl. X-29).</span>`;
 }
 function renderHtStudy(R) {
-  const P = S.params, list = cached('htsol', () => htStudy(P, S.comps)), b0 = list[0];
+  const P = S.params, list = cached('htsol', () => htStudy(P, S.comps, dcOvFuer(['htSolar']))), b0 = list[0];
   $('#hts-sub').textContent = `Waagerechte Zellen auf dem Höhenleitwerk (${nf(R.C.tail.Sh, 3)} m²) am Auslegungstag ${fmtDoy(R.n, R.y)}. Gleiche Wirkungsgradkette wie am Flügel, Schatten von Seitenleitwerk, Motorgondel und Propeller über alle Kurse gemittelt (Verschaltung: ${P.bypass === 'none' ? 'ohne Bypassdioden' : 'Bypassdiode je Zelle'}). Nur ganze Zellen, die mit ihrer Biegung vor das Höhenruder passen. Die Zusatzmasse sitzt weit hinten und muss ausgetrimmt werden.`;
   $('#tbl-hts').innerHTML = `<thead><tr><th>Belegung</th><th class="n">Zellfläche</th><th class="n">Masse Zellen</th><th class="n">Solarertrag</th><th class="n">Mehrertrag</th><th class="n">Schattenverlust</th><th class="n">Ballast</th><th class="n">Akku x</th><th class="n">Abflugmasse</th><th class="n">Excess Time</th><th class="n">Einsatz min. SoC</th></tr></thead><tbody>` +
     list.map(r => `<tr class="${Math.abs(r.h - P.htSolar) < 0.5 ? 'sel' : ''}"><td>${esc(r.lab)}</td><td class="n">${nf(r.area, 3)} m²</td><td class="n">${nf(r.mSol * 1000, 0)} g</td><td class="n">${nf(r.eS, 0)} Wh</td><td class="n ${r.dE > 0 ? 'good' : ''}">${r.h ? nfs(r.dE, 0) + ' Wh (' + nfs(r.dE / Math.max(1, b0.eS) * 100, 1) + ' %)' : '–'}</td><td class="n">${r.h ? nf(r.shade * 100, 0) + ' %' : '–'}</td>` +
@@ -261,7 +264,7 @@ function transportPieces(C) {
     if (!sd) return NaN; let m = 0; const dy = h / sd.y.length;
     const wl = C.harness ? C.harness.wingLin : null;
     sd.y.forEach((y, k) => { if (y >= a && y < b) { let mm = wl ? wl(y) : 0; for (const f of ['mCap', 'mWeb', 'mLE', 'mRib', 'mSkin', 'mTE']) mm += sd[f][k] * (1 + P.rugged / 100); m += mm * dy; } });
-    const eta = C.solarEta || 0, sa = Math.max(0, Math.min(b, eta * h) - a) / Math.max(1e-9, eta * h); m += C.mass.solar / 2 * Math.max(0, sa);
+    m += solarStrip(C, a, b).m; // Solarmodule nach der Belegung (solar.js)
     if (P.battInWing) { const bb = Math.max(0, Math.min(b, 0.6 * h) - a) / (0.6 * h); m += C.mass.batt / 2 * Math.max(0, bb); }
     return m;
   };
@@ -275,23 +278,38 @@ function transportPieces(C) {
   const tg = C.tail, kR = 1 + P.rugged / 100, g = C.bal.g, cf = C.cfg, pp = st && st.parts ? st.parts : null;
   if (cf.fus === 'glider') out.push({ name: 'Rumpf mit Röhre und Einbauten', n: 1, len: g.fus.L, c: P.fusD, m: pp ? (pp.fus + pp.cone + pp.land + pp.pylon) * kR : NaN });
   else {
-    out.push({ name: 'Rumpfgondel mit Einbauten', n: 1, len: P.fusL, c: P.fusD, m: pp ? (pp.fus + pp.land) * kR : NaN });
+    out.push({ name: g.fair ? 'Rumpfgondel mit Einbauten und Rückenhutze' : 'Rumpfgondel mit Einbauten', n: 1, len: P.fusL, c: P.fusD, m: pp ? (pp.fus + pp.land + (pp.fair || 0)) * kR : NaN });
     out.push({ name: cf.nBoom > 1 ? 'Leitwerksträger' : 'Leitwerksträger (steckbar)', n: cf.nBoom, len: g.lBoom, c: P.boomD, m: pp ? pp.boom / cf.nBoom * kR : NaN });
   }
   out.push({ name: cf.tail === 'T' ? 'Höhenleitwerk (T)' : 'Höhenleitwerk', n: 1, len: tg.bh, c: tg.ch, m: P.wTail * tg.Sh * kR + (C.mass.solarHT || 0) });
-  out.push({ name: tg.nFin > 1 ? 'Seitenleitwerk' : 'Seitenleitwerk', n: tg.nFin, len: tg.bv, c: tg.cv, m: pp ? pp.fin / tg.nFin * kR : NaN });
+  out.push({ name: tg.nFin > 1 ? 'Seitenleitwerk' : 'Seitenleitwerk', n: tg.nFin, len: tg.bv, c: tg.cvR, m: pp ? pp.fin / tg.nFin * kR : NaN });
   return out;
 }
 RENDER.struktur = (R) => {
   const { C, P } = R, st = C.struct;
   if (!st) {
     $('#kpis-ae').innerHTML = ''; $('#tbl-matcmp').innerHTML = ''; $('#tr-joints').innerHTML = ''; $('#ae-msg').innerHTML = pill('info', 'Feste Strukturmasse eingestellt: Steifigkeiten und Eigenschwingungen brauchen das Bauweisen-Modell (Ansicht Flugzeug, Strukturmasse).');
-    ['#ch-stiff', '#ch-axes', '#ch-modes', '#ch-vg', '#ch-vf', '#ch-camp'].forEach(s => { $(s).innerHTML = ''; }); $('#tbl-modes-s').innerHTML = ''; $('#camp-msg').innerHTML = ''; $('#tbl-transport').innerHTML = ''; $('#tbl-mat').innerHTML = ''; renderVib(R); return;
+    ['#ch-stiff', '#ch-axes', '#ch-modes', '#ch-vg', '#ch-vf', '#ch-camp', '#ch-cap', '#ch-capt', '#cap-sub'].forEach(s => { $(s).innerHTML = ''; }); $('#tbl-modes-s').innerHTML = ''; $('#camp-msg').innerHTML = ''; $('#tbl-transport').innerHTML = ''; $('#tbl-mat').innerHTML = ''; renderVib(R); return;
   }
   $('#ae-sub').textContent = 'Halbflügel als Biege-Torsions-Balken an der Gondel eingespannt (symmetrische Formen), Luftkräfte nach Theodorsen mit instationärem Auftriebsaufbau. Wird nach jeder Änderung neu gerechnet …';
   $('#vib-sub').textContent = 'Wird gerechnet …';
   later(() => renderStrukturMain(R)); later(() => renderVib(R));
 };
+// Druckgurt: Spannung bei Bruchlast, zulässige und kritische Spannung (Knittern, Plattenbeulen) über der Halbspannweite, Gurtdicke
+function renderCapStab(st, h) {
+  const sb = st.stab, ys = st.stations.y;
+  if (!sb) { $('#cap-sub').textContent = 'Rohrholm: Stabilität der Gurte wird nicht gerechnet.'; $('#ch-cap').innerHTML = ''; $('#ch-capt').innerHTML = ''; return; }
+  const sz = st.sig / 1e6, top = niceRange([sz, ...sb.map(s => s.sig / 1e6)], 0.05, true)[1] * 1.5, cut = v => Math.min(v, top);
+  const bedL = { web: 'auf Steg oder Holz gleicher Breite', box: `zwischen zwei Stegen im Abstand ${nf(st.capW * 1000, 1)} mm über ${st.capCore.name}`, foam: `nur auf ${st.capCore.name}` }[st.capBed] || '';
+  $('#cap-sub').textContent = `Gurt ${nf(st.capW * 1000, 1)} mm breit, ${bedL}. Spannung bei Bruchlast gegen die zulässige Spannung (${nf(sz, 0)} MPa) und die kritische Spannung: Knittern auf der Auflage (Hoff und Mautner), im Kasten Plattenbeulen zwischen den Stegen mit dem Schaum als Bettung.` +
+    (st.stabF > 1.001 ? ` Wo die Stabilität begrenzt, ist der Gurt verstärkt (bis × ${nf(st.stabF, 2)}).` : ' Die Stabilität begrenzt nirgends.');
+  const ax = { min: 0, max: h, fmt: v => nf(v, 1) + ' m', title: 'Abstand von der Rumpfmitte' };
+  lineChart($('#ch-cap'), { h: 190, title: 'Druckgurt bei Bruchlast', x: ax, y: { min: 0, max: top, fmt: v => nf(v, 0) },
+    series: [{ name: 'Spannung (MPa)', c: 1, pts: sb.map((s, k) => [ys[k], s.sig / 1e6]), fmt: v => nf(v, 0) + ' MPa' }, { name: 'zulässig (MPa)', c: 3, pts: [[0, sz], [h, sz]], dash: true, fmt: v => nf(v, 0) + ' MPa' },
+      { name: 'kritisch (MPa)', c: 2, pts: sb.map((s, k) => [ys[k], cut(s.scr / 1e6)]), fmt: v => (v >= top - 1e-9 ? 'über ' : '') + nf(v, 0) + ' MPa' }] });
+  lineChart($('#ch-capt'), { h: 190, title: 'Dicke eines Gurts', x: ax, y: { min: 0, max: niceRange(sb.map(s => s.t * 1000), 0.05, true)[1], fmt: v => nf(v, 2) },
+    series: [{ name: 'Gurtdicke (mm)', c: 1, pts: sb.map((s, k) => [ys[k], s.t * 1000]), fmt: v => nf(v, 2) + ' mm' }] });
+}
 function renderStrukturMain(RR) {
   if (RR !== R) return; // inzwischen neu gerechnet
   const { C, P } = RR, st = C.struct, d = aeData(C), A = d.A, tb = d.tb, vReq = A.vReq, fl = A.flutter, m1 = A.modes[0], mt = A.modes.find(m => m.tors > 0.5) || A.modes[1];
@@ -324,6 +342,7 @@ function renderStrukturMain(RR) {
     series: [{ name: 'EI Biegung (N·m²)', c: 1, pts: sec.map(s => [s.y, s.EI]), fmt: v => nf(v, 0) + ' N·m²' }, { name: 'GJ Torsion (N·m²)', c: 2, pts: sec.map(s => [s.y, s.GJ]), fmt: v => nf(v, 0) + ' N·m²' }] });
   lineChart($('#ch-axes'), { h: 170, title: 'Lagen über der Profiltiefe', x: { min: 0, max: h, fmt: v => nf(v, 1) + ' m' }, y: { min: 0, max: 0.6, ticks: [0, 0.2, 0.4, 0.6], fmt: v => nf(v * 100, 0) + ' %' },
     series: [{ name: 'Profilschwerpunkt', c: 2, pts: sec.map(s => [s.y, s.xcg]), fmt: v => nf(v * 100, 1) + ' %' }, { name: 'elastische Achse', c: 1, pts: sec.map(s => [s.y, s.xea]), fmt: v => nf(v * 100, 1) + ' %' }, { name: 'Profil-Neutralpunkt (25 %)', c: 3, pts: [[0, 0.25], [h, 0.25]], dash: true, fmt: v => nf(v * 100, 0) + ' %' }] });
+  renderCapStab(st, h);
   // Eigenformen
   const nm = Math.min(4, A.modes.length); UI.modeSel = clamp(UI.modeSel || 0, 0, nm - 1);
   const md = A.modes[UI.modeSel], bm = A.bm, l = bm.l, cosL = bm.cosL;
@@ -388,15 +407,16 @@ function renderStrukturMain(RR) {
 }
 $('#modes-sub').addEventListener('click', e => { const b = e.target.closest('[data-mi]'); if (!b) return; UI.modeSel = Number(b.dataset.mi); renderStrukturMain(R); });
 // Vergleich der Nasenwerkstoffe und Gurtwerkstoffe (Flattern, Masse)
-function skinStudy(P, comps) {
+// ov: DATCOM-Vorrang wie in der Hauptrechnung (Werkstoffe gehen nicht in die DATCOM-Rechnung ein)
+function skinStudy(P, comps, ov) {
   const rows = [];
-  for (const k of MAT_SEL.matSkin) { const C = buildCase({ ...P, matSkin: k }, comps), A = aeroelastic(C, { nStep: 30 }); rows.push({ kind: 'Nase', k, m: C.m, ms: C.mass.struct, ft: (A.modes.find(m => m.tors > 0.5) || A.modes[1]).f, vf: A.flutter.vf, vd: A.VD }); }
-  for (const k of MAT_SEL.matCap) { const C = buildCase({ ...P, matCap: k }, comps), A = aeroelastic(C, { nStep: 30 }); rows.push({ kind: 'Gurte', k, m: C.m, ms: C.mass.struct, fb: A.modes[0].f, d: C.struct.dTip, vf: A.flutter.vf, vd: A.VD }); }
+  for (const k of MAT_SEL.matSkin) { const C = buildCase({ ...P, matSkin: k }, comps, undefined, ov), A = aeroelastic(C, { nStep: 30 }); rows.push({ kind: 'Nase', k, m: C.m, ms: C.mass.struct, ft: (A.modes.find(m => m.tors > 0.5) || A.modes[1]).f, vf: A.flutter.vf, vd: A.VD }); }
+  for (const k of MAT_SEL.matCap) { const C = buildCase({ ...P, matCap: k }, comps, undefined, ov), A = aeroelastic(C, { nStep: 30 }); rows.push({ kind: 'Gurte', k, m: C.m, ms: C.mass.struct, fb: A.modes[0].f, d: C.struct.dTip, vf: A.flutter.vf, vd: A.VD }); }
   return rows;
 }
 function renderSkinStudy(RR) {
   if (RR !== R) return;
-  const P = S.params, host = $('#tbl-matcmp'), rows = cached('skin', () => skinStudy(P, S.comps)), vReq = 1.2 * P.vmax, cur = { Nase: P.matSkin, Gurte: P.matCap };
+  const P = S.params, host = $('#tbl-matcmp'), rows = cached('skin', () => skinStudy(P, S.comps, dcOvFuer(['matSkin', 'matCap']))), vReq = 1.2 * P.vmax, cur = { Nase: P.matSkin, Gurte: P.matCap };
   const grp = (kind, l, fl) => `<tr class="grp"><th colspan="4">${l}</th></tr>` + rows.filter(r => r.kind === kind).map(r => `<tr class="${cur[r.kind] === r.k ? 'sel' : ''} pick" data-mk="${kind === 'Nase' ? 'matSkin' : 'matCap'}" data-mv="${r.k}" tabindex="0"><td>${esc(MAT[r.k].name)}</td><td class="n">${nf(r.ms, 2)} kg</td><td class="n">${nf(kind === 'Nase' ? r.ft : r.fb, 1)} Hz</td><td class="n ${r.vf && r.vf < vReq ? 'crit' : 'good'}">${r.vf ? nf(r.vf, 0) + ' m/s' : 'keins'}</td></tr>`).join('');
   host.innerHTML = `<thead><tr><th>Alternative</th><th class="n">Struktur</th><th class="n">Frequenz</th><th class="n">Flattern</th></tr></thead><tbody>` +
     grp('Nase', 'Nasenbeplankung · Frequenz = 1. Torsion') + grp('Gurte', 'Holmgurte · Frequenz = 1. Biegung') +
@@ -462,13 +482,19 @@ RENDER.antrieb = (R) => {
     kpi('Gleitstrecke', nf(cg.bestG.LD * P.hAGL / 1000, 2), 'km', `aus ${nf(P.hAGL, 0)} m über Grund, Propeller gefaltet`)
   ].join('') : '';
   const msg = [];
-  if (!op || !op.ok) msg.push(pill('crit', 'Reiseflug-Schub mit diesem Motor nicht erreichbar (Spannung oder Strom am Limit)'));
+  if (!op || !op.ok) msg.push(pill('crit', `Reiseflug-Schub mit diesem Motor nicht erreichbar (Spannung oder Strom am Limit)${P.propModel === 'bemt' ? ': der Energiehaushalt rechnet ersatzweise mit der Wirkungsgradkette' : ''}`));
+  // Kaufteile (prop.js): Klapppropeller aus der Liste, Motorwerte wie Datenblätter, Wirkungsgradkette gegen Kennfeld und Motor
+  if (P.propGeom !== 'apc10x7') { const b = propBuyable(P); if (!b.ok) msg.push(pillF('warn', `Klapppropeller ${nf(P.propD * 39.37, 1)} × ${nf(P.propPitch * 39.37, 1)}″ nicht gelistet – nächster ${b.name}${b.hub82 ? ` (mit Mittelstück Ø 82 mm wirksam ≈ ${nf(b.hub82.D * 39.37, 1)} × ${nf(b.hub82.H * 39.37, 1)}″)` : ''}`, 'prop-geom')); }
+  if (motorIdeal(P)) msg.push(pillF('warn', `Motorwerte idealer als vergleichbare Datenblätter (I₀ < 0,5 A oder R < 0,08 Ω bei Kv ≤ 300): ${nf(P.motI0, 2)} A, ${nf(P.motR * 1000, 0)} mΩ`, 'prop-motor'));
+  const cdv = propChainDev(C);
+  if (cdv && Math.abs(cdv.dev) > 0.05) msg.push(pillF('warn', `Wirkungsgradkette weicht vom Motor- und Propellermodell ab: ${nf(cdv.etaChain * 100, 1)} statt ${nf(cdv.etaMap * 100, 1)} %, Antrieb ${nf(cdv.pChain, 1)} statt ${nf(cdv.pMap, 1)} W`, 'prop-bemt'));
   if (op && op.J > 0.9 * pd.tab.J0) msg.push(pill('warn', 'Propeller arbeitet nahe am Schubnullpunkt: Steigung zu klein oder Drehzahl zu niedrig'));
   if (tipM > 0.6) msg.push(pill('warn', `Blattspitze bei Vollgas Mach ${nf(tipM, 2)}: laut und verlustreich`));
   if (op && op.ok && op.etaTot < 0.5) msg.push(pillF('warn', `Gesamtwirkungsgrad nur ${nf(op.etaTot * 100, 0)} %: Propeller größer und langsamer, Kv anpassen`, 'prop-bemt'));
   if (cg.bestC.roc < 1) msg.push(pillF('warn', 'Weniger als 1 m/s Steigen: Startphase und Aufwinde-Ausgleich knapp', 'drag-climb', 'roc'));
   if (!msg.length) msg.push(pill('good', `Motor im Reiseflug bei ${nf(op.throttle * 100, 0)} % Gas, Reserve bis ${nf(pd.mx.T, 1)} N Schub`));
   $('#op-msg').innerHTML = `<div class="flags">${msg.join('')}</div>`;
+  syncPartPicks();
   $('#map-sub').textContent = `Akkuleistung bis Schubleistung: Propeller (Blattelementmethode mit Prandtl-Verlusten) × Motor (Ersatzschaltbild nach Drela) × Regler × Getriebe${C.motor.eta < 1 ? ' × Einbauverlust' : ''}. Leer: mit diesem Motor nicht erreichbar.`;
   propHeatSVG($('#svg-pmap'), C, pd, R.pc);
   renderSlip(R);
@@ -486,7 +512,7 @@ RENDER.antrieb = (R) => {
     kpi('Schnellster Horizontalflug', fin(lvlMax) ? (lvlMax >= pts[pts.length - 1].V - 1e-6 ? '> ' : '') + nf(lvlMax, 1) : '–', 'm/s', 'Vollgas, Schub gleich Widerstand')
   ].join('');
   const tb = pd.tab.pts;
-  $('#ct-sub').textContent = `${g.name} bei ${nf(P.v, 1)} m/s, Reynoldszahl der Blätter aus Drehzahl und Tiefe. Punkt: Reiseflug.`;
+  $('#ct-sub').textContent = `${g.name} bei ${nf(P.v, 1)} m/s, unter J = 0,3 bei fester Drehzahl bis zum Stand. Reynoldszahl der Blätter aus Drehzahl und Tiefe. Punkt: Reiseflug.`;
   lineChart($('#ch-eta'), { h: 180, title: 'Propellerwirkungsgrad', x: { min: 0, max: Math.max(...tb.map(p => p.J)), fmt: v => nf(v, 1), title: 'Fortschrittsgrad J = V/(n·D)' }, y: { min: 0, max: 1, ticks: [0, 0.25, 0.5, 0.75, 1], fmt: v => nf(v * 100, 0) + ' %' },
     series: [{ name: 'η Propeller', c: 1, pts: tb.filter(p => p.CT > 0).map(p => [p.J, p.eta]), fmt: v => nf(v * 100, 1) + ' %' }], marks: op && op.n ? [{ x: op.J, y: op.etaP, c: 2, label: 'Reise' }] : [], legend: false });
   const cmax = niceRange(tb.flatMap(p => [p.CT, p.CP]).filter(v => fin(v) && v > 0), 0.05, true)[1];
@@ -498,6 +524,26 @@ RENDER.antrieb = (R) => {
     rows.map(([l, V, T]) => { const o = propOperate(C, T, V, C.rho); return `<tr><td>${esc(l)}</td><td class="n">${nf(V, 1)} m/s</td><td class="n">${nf(T, 2)} N</td><td class="n">${o.n ? nf(o.rpm, 0) : '–'}</td><td class="n">${o.n ? nf(o.J, 2) : '–'}</td><td class="n">${o.n ? nf(o.etaP * 100, 1) + ' %' : '–'}</td><td class="n">${o.n ? nf(o.etaM * 100, 1) + ' %' : '–'}</td><td class="n ${o.I > P.motImax ? 'crit' : ''}">${o.n ? nf(o.I, 1) + ' A' : '–'}</td><td class="n">${o.n ? nf(o.U, 1) + ' V' : '–'}</td><td class="n ${o.throttle > 1 ? 'crit' : ''}">${o.n ? nf(o.throttle * 100, 0) + ' %' : '–'}</td><td class="n">${o.n ? nf(o.Pbat / C.motor.eta, 1) + ' W' : '–'}</td></tr>`; }).join('') + '</tbody>';
 };
 $('#op-act').addEventListener('click', e => { const b = e.target.closest('[data-pm]'); if (!b) return; S.params.propModel = b.dataset.pm; markPreset(); fillForms(); schedule(true); });
+// Kaufteile aus der Liste (prop.js · MOTOR_DB, FOLD_PROPS): die Auswahl übernimmt die Datenblattwerte in die Eingaben
+const PROP_PICK = [...FOLD_PROPS.map(f => ({ name: f.name, D: f.D, H: f.H })), ...FOLD_PROPS.filter(f => f.hub82).map(f => ({ name: `${f.name} am Mittelstück Ø 82 mm (wirksam ${nf(f.hub82.D * 39.37, 1)} × ${nf(f.hub82.H * 39.37, 1)}″)`, D: f.hub82.D, H: f.hub82.H }))];
+const MOT_KEYS = ['motKv', 'motR', 'motI0', 'motImax'];
+$('#sel-motdb').innerHTML = '<option value="">eigene Werte</option>' + Object.entries(MOTOR_DB).map(([k, m]) => `<option value="${k}">${esc(m.name)} (${nf(m.m * 1000, 0)} g)</option>`).join('');
+$('#sel-propdb').innerHTML = '<option value="">eigene Werte</option>' + PROP_PICK.map((p, i) => `<option value="${i}">${esc(p.name)}</option>`).join('');
+function syncPartPicks() {
+  const P = S.params, mk = Object.keys(MOTOR_DB).find(k => MOT_KEYS.every(f => MOTOR_DB[k][f] === undefined || Math.abs(MOTOR_DB[k][f] - P[f]) < 1e-9));
+  const pi = PROP_PICK.findIndex(p => Math.abs(p.D - P.propD) < 5e-4 && Math.abs(p.H - P.propPitch) < 5e-4);
+  $('#sel-motdb').value = mk || ''; $('#sel-propdb').value = pi >= 0 && P.propGeom !== 'apc10x7' ? String(pi) : '';
+}
+$('#sel-motdb').addEventListener('change', e => {
+  const m = MOTOR_DB[e.target.value]; if (!m) return;
+  for (const f of MOT_KEYS) if (m[f] !== undefined) S.params[f] = m[f];
+  $('#motdb-note').textContent = `Übernommen: ${m.name}. Masse Antrieb (jetzt ${nf(S.params.mAntrieb, 2)} kg) selbst anpassen: Motor allein ${nf(m.m * 1000, 0)} g, dazu Regler, Propeller und Mittelstück (P1 mit MN501-S, VESC und 82-mm-Mittelstück ≈ 0,42 kg).`;
+  markPreset(); fillForms(); schedule(true);
+});
+$('#sel-propdb').addEventListener('change', e => {
+  const p = e.target.value === '' ? null : PROP_PICK[Number(e.target.value)]; if (!p) return;
+  S.params.propD = p.D; S.params.propPitch = p.H; S.params.propGeom = 'design'; markPreset(); fillForms(); schedule(true);
+});
 
 /* ---------- Ansicht Flugdynamik ---------- */
 UI.dynTab = 'flex';
@@ -540,9 +586,10 @@ RENDER.flugdynamik = (R) => {
   $('#dyn-sub').textContent = `Lineare Bewegungsgleichungen um den Reiseflug (${nf(P.v, 1)} m/s, ${nf(C.m, 2)} kg), Derivative aus Wirbelgitter, Leitwerk und Rumpf. Bewertung nach MIL-F-8785C, kleine Flugzeuge, Reiseflug. ${UI.dynTab === 'flex' ? `Elastisch: die Flügelbiegung bei 1 g wirkt als zusätzliche V-Form von ${nf(d.gFlex * RAD, 1)}° (Lehre aus dem Helios-Absturz).` : 'Starr: Flügel ohne Biegung.'}`;
   const crit = k => fd.crit.find(c => c.k === k), sp = crit('spiral');
   $('#kpis-dyn').innerHTML = [
-    kpi('Stabilitätsmaß', nf(d.sm * 100, 1), '%', `Cm_α ${nf(d.Cma, 3)} je rad`, d.sm < 0.03 ? 'bad' : ''),
-    kpi('Richtungsstabilität', nf(d.Cnb, 3), 'Cn_β', `Seitenleitwerksvolumen ${nf(d.VV, 3)}`, d.Cnb <= 0 ? 'bad' : ''),
-    kpi('Rollstabilität', nf(d.Clb, 3), 'Cl_β', `V-Form ${nf(d.ClbDih, 3)} · elastisch ${nf(d.ClbFlex, 3)} · Pfeilung ${nf(d.ClbSweep, 3)}`, d.Clb >= 0 ? 'bad' : ''),
+    kpi('Stabilitätsmaß', nf(d.sm * 100, 1), '%', `Cm_α ${nf(d.Cma, 3)} je rad${srcOf(C, C.np, 'xnp', 3)}`, d.sm < 0.03 ? 'bad' : ''),
+    kpi('Richtungsstabilität', nf(d.Cnb, 3), 'Cn_β', `${srcOf(C, d, 'Cnb') ? srcOf(C, d, 'Cnb') + ' · ' : ''}Seitenleitwerksvolumen ${nf(d.VV, 3)}`, d.Cnb <= 0 ? 'bad' : ''),
+    // mit DATCOM-Vorrang ist die Aufteilung (V-Form, Pfeilung) die der Formel; die Summe kommt aus DATCOM + Flügelbiegung
+    kpi('Rollstabilität', nf(d.Clb, 3), 'Cl_β', `${srcOf(C, d, 'Clb') ? srcOf(C, d, 'Clb') + ' · ' : ''}${d.src && d.src.Clb === 'd' ? 'Aufteilung der Formel: ' : ''}V-Form ${nf(d.ClbDih, 3)} · elastisch ${nf(d.ClbFlex, 3)} · Pfeilung ${nf(d.ClbSweep, 3)}`, d.Clb >= 0 ? 'bad' : ''),
     kpi('V-Form für Spirale Level 1', fd.dih1.ok ? 'erfüllt' : fin(fd.dih1.deg) ? nf(fd.dih1.deg, 1) : '> 30', fd.dih1.ok ? '' : '°', `Außenflügel, eingestellt ${nf(P.dihedral, 1)}° · Level 2 ${fd.dih2.ok ? 'erfüllt' : 'ab ' + nf(fd.dih2.deg, 1) + '°'} · neutral ab ${fin(fd.dihNeutral) ? nf(Math.max(0, fd.dihNeutral), 1) + '°' : '–'}`, sp && sp.level > 2 ? 'bad' : '')
   ].join('');
   const rows = [['sp', 'Anstellwinkelschwingung', fd.lon.sp], ['ph', 'Phygoide', fd.lon.ph], ['dr', 'Taumelschwingung', fd.lat.dr], ['roll', 'Rollbewegung', fd.lat.roll], ['spiral', 'Spiralbewegung', fd.lat.spiral]];
@@ -567,9 +614,11 @@ RENDER.flugdynamik = (R) => {
   lineChart($('#ch-resp-lat'), { h: 190, title: 'Seitenbewegung', x: { min: 0, max: 20, fmt: v => nf(v, 0) + ' s' }, y: { min: yr2[0], max: yr2[1], fmt: v => nf(v, 0) + '°' },
     series: [{ name: 'Schiebewinkel β', c: 1, pts: latP.map(p => [p[0], p[1]]), fmt: v => nfs(v, 2) + '°' }, { name: 'Hängewinkel φ', c: 2, pts: latP.map(p => [p[0], p[2]]), fmt: v => nfs(v, 1) + '°' }, { name: 'Kurswinkel ψ', c: 3, pts: latP.map(p => [p[0], p[3]]), fmt: v => nfs(v, 1) + '°', dash: true }] });
   // Derivative
-  const tr = (l, v, d2, note) => `<tr><td>${l}</td><td class="n">${nf(v, d2)}</td><td class="small muted">${note}</td></tr>`;
+  // Quelle je Derivativ (nur bei aktivem DATCOM-Ergebnis): Spalte mit Marke, im Tooltip der Formelwert
+  const DK = { 'C_L,α': 'CLa', 'C_m,α': 'Cma', 'C_m,q': 'Cmq', 'C_m,α̇': 'Cmad', 'C_L,q': 'CLq', 'C_Y,β': 'CYb', 'Cl_β': 'Clb', 'Cn_β': 'Cnb', 'Cl_p': 'Clp', 'Cn_p': 'Cnp', 'C_Y,p': 'CYp', 'Cl_r': 'Clr', 'Cn_r': 'Cnr', 'C_Y,r': 'CYr' };
+  const tr = (l, v, d2, note) => `<tr><td>${l}</td><td class="n">${nf(v, d2)}</td><td class="small muted">${note}</td>${C.ov ? `<td>${srcOf(C, d, DK[l], d2)}</td>` : ''}</tr>`;
   $('#der-sub').textContent = 'Beiwerte je Radiant; Drehgeschwindigkeiten dimensionslos mit c/(2V) bzw. b/(2V).';
-  $('#tbl-deriv').innerHTML = `<thead><tr><th>Derivativ</th><th class="n">Wert</th><th>Bedeutung und Quelle</th></tr></thead><tbody>` +
+  $('#tbl-deriv').innerHTML = `<thead><tr><th>Derivativ</th><th class="n">Wert</th><th>Bedeutung und Quelle</th>${C.ov ? '<th>Wert aus</th>' : ''}</tr></thead><tbody>` +
     tr('C_L,α', d.CLa, 3, 'Auftriebsanstieg Flugzeug: Flügel aus Wirbelgitter, Leitwerk mit Abwind (DATCOM)') + tr('C_m,α', d.Cma, 3, '= −C_L,α · Stabilitätsmaß; negativ heißt längsstabil') +
     tr('C_m,q', d.Cmq, 2, `Nickdämpfung: Leitwerk ${nf(d.Cmq - d.CmqW, 2)}, Flügel ${nf(d.CmqW, 2)} (Wirbelgitter)`) + tr('C_m,α̇', d.Cmad, 2, 'Abwindverzug am Leitwerk') + tr('C_L,q', d.CLq, 2, 'Auftrieb durch Nickdrehung') +
     tr('C_Y,β', d.CYb, 3, 'Seitenkraft: Seitenleitwerk (Helmbold, Endscheibe Höhenleitwerk) und Gondel') +

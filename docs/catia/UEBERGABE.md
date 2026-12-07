@@ -74,8 +74,9 @@ Eintrag „CAD-Export der Geometrie“).
 - Profile normiert auf Tiefe 1 (Nase (0, 0), Hinterkante (1, 0)), **Selig-Reihenfolge**: Hinterkante → Oberseite →
   Nase → Unterseite → Hinterkante. Originalkoordinaten (UIUC bzw. ETH), 60–300 Punkte.
 - Schnitt bauen: Profil mit der Tiefe skalieren, um den **t/4-Punkt** um `twist_deg` drehen (**positiv = Nase hoch**),
-  so verschieben, dass die Vorderkante auf `le` liegt. `le`/`te` sind die Punkte **nach** der Drehung; Kontrolle:
-  |te − le| = chord. Schnitte stehen **senkrecht** (Ebenen parallel zur xz-Ebene), auch im V-Form-Bereich.
+  so verschieben, dass die Vorderkante auf `le` liegt. `le`/`te` sind die Punkte **nach** der Drehung und nach dem
+  Flügelsitz `wing.seat` (der ganze Flügel ist so verschoben, dass die Wurzel-Hinterkante auf der Gondeloberkante bleibt);
+  Kontrolle: |te − le| = chord. Schnitte stehen **senkrecht** (Ebenen parallel zur xz-Ebene), auch im V-Form-Bereich.
 
 ### Inhalt (Schlüssel)
 
@@ -83,18 +84,21 @@ Eintrag „CAD-Export der Geometrie“).
 |---|---|
 | `airfoils.wing`, `airfoils.tail` | Profilname, Dicke `t`, `coords` [[x, z], …] |
 | `wing.sections[]` | `eta`, `label` (Wurzel, Knick, Querruder innen/außen, Teilung, Spitze), `y`, `chord`, `le`, `te`, `twist_deg`; bei ebenen Modulen `facets` [[x/c vorn, x/c hinten], …] je Modulreihe an diesem Schnitt |
-| `wing.incidence_deg` | Einstellwinkel (Anstellwinkel der Wurzelsehne im Reiseflug, Rumpf liegt dann in Flugrichtung); ist in `twist_deg` schon enthalten |
+| `wing.incidence_deg` | Einstellwinkel (Anstellwinkel der Wurzelsehne im Reiseflug, Rumpf liegt dann in Flugrichtung); ist in `twist_deg` schon enthalten. `incidence_basis`: Zustand, für den er gilt (Fahrt, Dichte, c_A, Höhe, Temperatur) |
+| `wing.seat` | Flügelsitz: Verschiebung `dx`, `dz` nach der Drehung um t/4, damit die Wurzel-Hinterkante (negativer Winkel: Vorderkante) auf der Gondeloberkante bleibt; in `le`/`te` schon enthalten |
 | `wing.dihedral` | V-Form `deg` ab `from_y` (in den `le`-Höhen schon enthalten) |
-| `wing.spar` | Holmart, Lage `x_c`, Höhe je Schnitt |
-| `wing.ailerons` | `eta0`, `eta1`, Anzahl Segmente, Drehachse `hinge_x_c`, `hinge_line` (zwei 3D-Punkte), Ausschlag |
+| `wing.spar` | Holmart, Lage `x_c`, je Schnitt `height` = Abstand der Gurtschwerpunkte (Hebelarm, aus der Profildicke am Holm) und `depth` = Profildicke am Holm |
+| `wing.ailerons` | `eta0`, `eta1`, Anzahl Segmente, Segmentgrenzen `segment_eta`, Drehachse `hinge_x_c`, `hinge_line` (nur Anfang und Ende), `hinge_polyline` mit `hinge_polyline_eta` (Linienzug durch Knick, Teilungen und Segmentgrenzen, so bauen), Ausschlag; Werte wie in der Ruderrechnung begrenzt |
 | `wing.splits` | Flügelteilungen (`eta`, `y`) |
-| `htail` | Spannweite, Tiefe, `x_le`, `z`, `incidence_deg` (Vorschlag für Trimmung bei Ruder null), Höhenruder bzw. Pendelruder |
-| `vtail` | Anzahl, `y`, Höhe, Wurzel-/Spitzentiefe, `x_le_root`/`x_le_tip`, `z_root`/`z_tip`, Seitenruderachse |
-| `fuselage` | Typ, Länge, Durchmesser, `stations` [{x, z, d}] (Kreise mit Mittelpunkt z), `boom` (Rohr von `start` nach `end`, Durchmesser `d`, bei Doppelträger y = ±`y`) |
-| `propulsion` | Anordnung, Propellerdurchmesser, Propellerebene `prop_plane_x`, Nabe `hub_z`, Motor, Gondel, Pylon |
-| `landing` | Kufe (x, z) oder Bauchlandung |
-| `solar` | `mount` (`bent` gebogen / `flat` eben), Zelle, Modulformat, bei eben `facet` (größte Abweichung, Knicke, Umschlag, Flächenanteil); `wing_modules[]` und `ht_modules[]`: je Modulreihe `corners` = vier 3D-Ecken auf der Oberseite (vorn innen, vorn außen, hinten außen, hinten innen) |
-| `mass` | Gesamtmasse, Schwerpunkt `cg`, Trägheitsmomente, `items[]` mit Lage; **y > 0 heißt: je zur Hälfte bei +y und −y** |
+| `htail` | Spannweite, Tiefe, `x_le`, `z` (vor der Drehung um t/4, `pivot_x_c`), `sections` (Vorder- und Hinterkante nach der Drehung), `layout` (`conventional` = Normalleitwerk, `T`; `layout_key` ist der Schlüssel im Rechner), `incidence_deg` (unbelastet, so bauen) und `incidence_loaded_deg` (im Reiseflug, Träger durch die Leitwerkslast gebogen), Höhenruder bzw. Pendelruder mit Aussparung `cutout_halfwidth` um Seitenleitwerk bzw. Träger |
+| `vtail` | Anzahl, `y`, Höhe, Wurzel-/Spitzentiefe (flächentreues Trapez, Spitze 62 %), `x_le_root`/`x_le_tip`, `z_root`/`z_tip`, Seitenruderachse, Seitenruder ab `z_from` (bzw. bis `z_to` beim T-Leitwerk) über dem Fuß |
+| `fuselage` | Typ, Länge, Durchmesser, `contour` (Konturgesetz: elliptische Nase bis `n1`, Zylinder bis `t0`, Heck), `stations` [{x, z, d}] (Kreise mit Mittelpunkt z; Nase verdichtet, Knicke als Stationen), `boom` (Rohr von `start` nach `end`, Durchmesser `d`, bei Doppelträger y = ±`y`; `fairing`: Rückenhutze zwischen Gondel und Rohr), `tail_mount` (Leitwerksbock zwischen Träger und waagerechtem Leitwerksfuß; Bauform offen) |
+| `propulsion` | Anordnung, Propellerdurchmesser, Propellerebene `prop_plane_x`, Nabe `hub_z`, `hub_r`, Blattlänge `blade_len`, Motor, Gondel, Pylon; Zugpropeller in der Nase: `spinner` (Ø `d` von `x_tip` bis `x_base`) und Motorspant `firewall_x` (Skizze) |
+| `landing` | Kufe oder Bauchlandung: Bodenpunkt `x`, `z` in der Landelage `pitch_deg` (Kufe: unbelastete Sohle, `height` unter der Rumpfunterkante; Bauchlandung: tiefster Punkt der Unterseite), Federweg `stroke`, `clearance` (tiefster Punkt von Unterseite, Trägeranfang und Heck über Grund, unbelastet und voll eingefedert, Ort `at_x`, Teil `part`) |
+| `launch` | Katapult: Schiene `rail`, Neigung, Schienenanfang `rail_start_height` über Grund, `cradle_min` (Lagerhöhe über der Schienenoberkante, damit der Propellerkreis frei bleibt; 0 = frei), Haken `hook` und `hook_mass_g` (Lage wie der Massenposten Landung); Handstart: Abwurfhöhe und Bahnwinkel |
+| `solar` | `mount` (`bent` gebogen / `flat` eben), Zelle, Modulformat (`module.rows` = `cells_deep` = Zellen in der Tiefe je Modul, `depth` = abgewickelte Modultiefe inkl. Rand), bei eben `facet` (größte Abweichung, Knicke, Umschlag, Flächenanteil); `wing_modules[]` und `ht_modules[]`: je belegte Modulreihe `corners` = vier 3D-Ecken auf der Oberseite (vorn innen, vorn außen, hinten außen, hinten innen), `module_row` (Reihe in Flugrichtung, wie `row`), `cells_span` Zellen in Spannweitenrichtung × `cells_deep` in der Tiefe, davon `cells` belegt (bei fester Zellzahl endet die Reihe hinter ihrer letzten belegten Zelle); Zellen entlang der Spannweite nach `cells_span`, nicht nach `cells`. Gedrehte Module (gepfeiltes Zellband) sind Rechtecke |
+| `mass` | Gesamtmasse, Schwerpunkt `cg`, `inertia` (Ixx, Iyy, Izz, Ixz um den Schwerpunkt, Achsen wie der Export; CATIA zeigt −Ixz), `items[]` mit Lage, Gruppe `grp` (`wing` wandert mit dem Flügel, auch Komponenten am Flügel wie Fahrtmesser und Lichter; `pod` bleibt), Eigenträgheit `inertia_own` [Ixx, Iyy, Izz, Ixz] um den Schwerpunkt des Postens (Paare mit y > 0: Schwerpunkt des Postens auf y = 0, die Anteile m·y² beider Hälften stecken schon in `inertia_own`; Steiner zum Gesamtschwerpunkt deshalb nur mit x und z) und bei Einbauten Hüllquader `box_mm` (`box_estimated`: aus der Masse geschätzt); Σ(inertia_own + Steiner) = inertia; Servos einzeln je Querrudersegment, Höhen- und Seitenruder. **y > 0 heißt: je zur Hälfte bei +y und −y** |
+| `zusatz` | ab Version 2, gleiche Schlüssel wie die frühere `*.zusatz.json` aus `skripte/rechner_zusatz.cjs`: Eingaben, Flugzustand, Neutralpunkt, Propellerblatt mit Nabe, Sperrzylinder und Landefreigang (offen und als angelegtes Klappblatt mit Spitze `gefaltet_spitze_x_r`, je unbelastet und eingefedert; `gefaltet` ist der tiefere von Gelenk und Spitze, `gefaltet_gelenk` der frühere Prüfpunkt 35 mm unter der Nabe), Landung mit Kufenskizze (hinteres Ende = Bodenpunkt) und Bodenfreiheit der Unterseite, Start, Bauraumprüfung (mit Werten), Servos, bemessene Struktur (Holmstationen mit Gurtquerschnitt und -dicke, Steckungen, Träger), Lasten (Böe bei V_B und V_max) und Solar (Module, Bandkanten, Stränge); bei fester Strukturmasse `struktur` und `lasten` = null |
 
 Geprüft: Fläche aus den Schnitten = `wing.area_mm2`; Modulecken höchstens 0,3 mm neben der Profiloberseite
 (zwischen den Schnitten linear).

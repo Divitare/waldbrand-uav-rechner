@@ -10,17 +10,26 @@
       last 100/0 % (CS-23.427) als Rollmoment; Motordrehmoment.
    4  Seitlicher Landestoß 0,5 × n_Landung auf die hoch liegenden Massen
       (Biegung und Torsion des Trägers).
-   Dünnwandiges Rohr: σ = M/(π r² t), τ = T/(2π r² t), (σ/σ_zul)² + (τ/τ_zul)² ≤ 1;
+   Rohr mit Außenradius r_a: I = π/4·(r_a⁴ − r_i⁴), J = 2I; Randspannungen σ = M·r_a/I,
+   τ = T·r_a/J, (σ/σ_zul)² + (τ/τ_zul)² ≤ 1;
    Beulen unter Biegung nach NASA SP-8007: γ = 1 − 0,731(1 − e^−φ), φ = √(r/t)/16,
    σ_kr = 0,605·γ·√(E_x·E_θ)·t/r (orthotrope Näherung).
+   Träger bzw. Rumpfröhre zusätzlich so steif, dass das Leitwerk bei V_max mindestens
+   mit η_min wirkt: EI ≥ q·S·a·l²/2 · η_min/(1 − η_min).
    Seitenleitwerk mit Motor: Holmgurte für die Spitzenlasten und so steif,
    dass die 1. Biegeeigenfrequenz über 1,2 × Höchstdrehzahl liegt (überkritisch).
    =================================================================== */
+// Rohr aus Außenradius ra und Längenmasse lin (Dichte rho): Wand, Innenradius, Flächenmomente (exakt, nicht dünnwandig)
+function tubeOf(ra, lin, rho) { const A = Math.min(Math.PI * ra * ra, lin / rho), ri = Math.sqrt(Math.max(0, ra * ra - A / Math.PI)), I = Math.PI / 4 * (ra ** 4 - ri ** 4); return { t: ra - ri, ri, I, J: 2 * I, A }; }
+// Längenmasse für ein verlangtes Flächenmoment I bei Außenradius ra; reicht der Vollstab nicht, dessen Längenmasse
+function tubeLinForI(ra, I, rho) { const r4 = ra ** 4 - 4 * I / Math.PI; return r4 <= 0 ? rho * Math.PI * ra * ra : rho * Math.PI * (ra * ra - Math.sqrt(r4)); }
 const SHELL_QI = { name: 'CFK-Schale quasiisotrop', E: 45, Eh: 45, G: 17, rho: 1500, sc: 400, ss: 130 };
-// Mindestwanddicke eines Rohrs (Radius r) für Biegemoment M und Torsion T (Bruchlasten)
+// Mindestwanddicke eines Rohrs (Außenradius r) für Biegemoment M und Torsion T (Bruchlasten)
 function tubeWall(M, T, r, mat, knock) {
   const sa = mat.sc * 1e6 * knock, ta = (mat.ss || 0.3 * mat.sc) * 1e6 * knock, Eb = Math.sqrt(mat.E * (mat.Eh || mat.E)) * 1e9;
-  let t = Math.hypot(M / (Math.PI * r * r * sa), T / (2 * Math.PI * r * r * ta));
+  // Festigkeit mit den Randspannungen: I ≥ r·√((M/σ_zul)² + (T/(2τ_zul))²); reicht der Vollstab nicht, t = r
+  const Ireq = r * Math.hypot(M / sa, T / (2 * ta)), r4 = r ** 4 - 4 * Ireq / Math.PI;
+  let t = r4 > 0 ? r - Math.sqrt(Math.sqrt(r4)) : r;
   // Beulen: σ = M/(π r² t) ≤ 0,605·γ·E·t/r, γ hängt von r/t ab → zwei Iterationen
   let tb = Math.sqrt(M / (Math.PI * r * 0.605 * 0.5 * Eb));
   for (let i = 0; i < 3; i++) { const ph = Math.sqrt(r / Math.max(1e-6, tb)) / 16, gam = 1 - 0.731 * (1 - Math.exp(-ph)); tb = Math.sqrt(M / (Math.PI * r * 0.605 * gam * Eb)); }
@@ -39,14 +48,14 @@ function tailStructure(C, m, g) {
   const hFinCP = 0.42 * tg.bv, hMot = g.zP - g.zRoot, hH = g.zH - g.zRoot;
   const aH = Math.PI * tg.arH / (1 + Math.sqrt(1 + (Math.PI * tg.arH / 5.7) ** 2)), aV = Math.PI * 1.55 * P.arV / (1 + Math.sqrt(1 + (Math.PI * 1.55 * P.arV / 5.7) ** 2));
   const gust = gustLoad(P, pf, m, { clmax: CLm }, rho0), deda = C.bal ? C.bal.np.deda : 0.35;
-  const LHman = qA * tg.Sh * 0.9, LHgust = 0.5 * rho0 * P.vGust * P.gustU * aH * tg.Sh * gust.Kg * (1 - deda), LH = Math.max(LHman, LHgust);
+  const LHman = qA * tg.Sh * 0.9, LHgust = 0.5 * rho0 * gust.VU * aH * tg.Sh * gust.Kg * (1 - deda), LH = Math.max(LHman, LHgust);
   const Iz = C.bal && C.bal.mi ? C.bal.mi.Izz : m * (0.3 * pf.b / 2) ** 2, lv = Math.max(0.3, tg.lt), muV = 2 * m / (rho0 * tg.cv * aV * tg.Sv) * (Iz / m) / (lv * lv), KgV = 0.88 * muV / (5.3 + muV);
-  const LVman = qA * tg.Svf * 0.9, LVgust = 0.5 * rho0 * P.vGust * P.gustU * aV * tg.Svf * KgV, LV = Math.max(LVman, LVgust);
+  const LVman = qA * tg.Svf * 0.9, LVgust = 0.5 * rho0 * gust.VU * aV * tg.Svf * KgV, LV = Math.max(LVman, LVgust);
   // Motor oben am Seitenleitwerk: Höchstschub (Näherung T ≈ 0,5·W), Drehmoment bei Höchstleistung
   const nMax = P.motKv * P.nCells * P.cellV * 0.97 * 0.85 / 60 / Math.max(1, P.gearRatio);
   const Qmot = mMot > 0 ? P.motImax * P.nCells * P.cellV * 0.8 / (2 * Math.PI * Math.max(5, nMax)) : 0, Tmot = mMot > 0 ? 0.5 * m * G : 0;
   // Hebel vom Trägeranschluss (je Träger)
-  const x0 = cf.nBoom ? g.boom0 : P.fusL, lH = g.xact - x0, xVcp = g.xvLE + 0.25 * tg.cv + g.vSw * hFinCP, lV = xVcp - x0;
+  const x0 = cf.nBoom ? g.boom0 : P.fusL, lH = g.xact - x0, xVcp = g.finX(hFinCP, 0.25), lV = xVcp - x0;
   const mFin0 = P.wTail * tg.Sv * kR / nF;
   const tailMasses = [[mH / nb, g.xhLE + 0.4 * tg.ch, hH], [mFin0, xVcp, hFinCP], [mMot, g.xMot, hMot], [0.06, g.xTail, 0]]; // 0,06 kg Servos/Beschläge
   const sumML = (x) => tailMasses.reduce((s, [mm, xm]) => s + mm * Math.max(0, xm - x), 0), sumMH = () => tailMasses.reduce((s, [mm, , h]) => s + mm * h, 0);
@@ -61,17 +70,26 @@ function tailStructure(C, m, g) {
       { k: 'lat', name: 'Landestoß seitlich', M: SF * nY * G * sumML(x), T: SF * nY * G * sumMH() }
     ];
   };
-  const out = { VA, qA, LH, LHman, LHgust, LV, LVman, LVgust, nLand, nY, Qmot, Tmot, nMax, asym, lH, lV, mMot, mH, land };
+  const out = { VA, qA, LH, LHman, LHgust, LV, LVman, LVgust, nLand, nY, Qmot, Tmot, nMax, asym, lH, lV, mMot, mH, land, gust: { VU: gust.VU, atVmax: gust.D.V * gust.D.U > gust.B.V * gust.B.U, B: gust.B, D: gust.D } };
+  // Steifigkeit: Leitwerk wirkt bei V_max mindestens mit η_min (Grenze 95 %, 0 = aus); η = 1/(1 + q·S·a·θ/F) ≥ η_min
+  // ⇔ q·S·a·θ/F ≤ 1/k_E mit k_E = η_min/(1 − η_min), θ/F Drehung des Leitwerks je Newton Leitwerkslast
+  const eMin = clamp((P.etaTailMin ?? 80) / 100, 0, 0.95), kE = eMin / (1 - eMin), qM = 0.5 * C.rho * P.vmax ** 2;
+  out.etaMin = eMin;
   // Träger (Rohr)
   const bm = MAT[P.matBoom] || MAT.cfk_roll, rB = P.boomD / 2;
   if (cf.nBoom) {
     const cs = cuts(x0); let worst = null;
     for (const c of cs) { c.w = tubeWall(c.M, c.T, rB, bm, kn); if (!worst || c.w.t > worst.w.t) worst = c; }
-    const tReq = Math.max(worst.w.t, 0.3e-3), linReq = bm.rho * 2 * Math.PI * rB * tReq, lin = Math.max(P.boomLin, linReq);
-    const tHave = lin / (bm.rho * 2 * Math.PI * rB), EI = bm.E * 1e9 * Math.PI * rB ** 3 * tHave, GJ = bm.G * 1e9 * 2 * Math.PI * rB ** 3 * tHave;
-    // elastische Wirksamkeit bei V_max: Leitwerk dreht sich mit der Trägerbiegung zurück
-    const qM = 0.5 * C.rho * P.vmax ** 2, etaH = 1 / (1 + qM * tg.Sh / nb * aH * lH * lH / (2 * EI)), etaV = 1 / (1 + qM * tg.Svf * aV * lV * lV / (2 * EI));
-    out.boom = { cases: cs, worst, tReq, linReq, lin, tHave, util: linReq / lin, mass: lin * g.lBoom * nb, EI, GJ, etaH, etaV, mat: bm, r: rB };
+    const tReq = Math.max(worst.w.t, 0.3e-3), linStr = bm.rho * Math.PI * (rB * rB - Math.max(0, rB - tReq) ** 2);
+    // Steifigkeit (Träger als Kragarm, θ/F = l²/(2EI)): EI ≥ k_E·q·max(S_H/n·a_H·l_H², S_S·a_S·l_S²)/2; höchstens Vollstab
+    const EIreq = kE * qM * Math.max(tg.Sh / nb * aH * lH * lH, tg.Svf * aV * lV * lV) / 2, linStf = EIreq > 0 ? tubeLinForI(rB, EIreq / (bm.E * 1e9), bm.rho) : 0;
+    const linReq = Math.max(linStr, linStf), lin = Math.max(P.boomLin, linReq);
+    const tb = tubeOf(rB, lin, bm.rho), tHave = tb.t, EI = bm.E * 1e9 * tb.I, GJ = bm.G * 1e9 * tb.J;
+    // elastische Wirksamkeit bei V_max: Leitwerk dreht sich mit der Trägerbiegung zurück (eta0: mit dem eingestellten Rohr)
+    const etaOf = EIx => [1 / (1 + qM * tg.Sh / nb * aH * lH * lH / (2 * EIx)), 1 / (1 + qM * tg.Svf * aV * lV * lV / (2 * EIx))];
+    const [etaH, etaV] = etaOf(EI), EI0 = bm.E * 1e9 * tubeOf(rB, P.boomLin, bm.rho).I, eta0 = EI0 > 0 ? Math.min(...etaOf(EI0)) : 0;
+    out.boom = { cases: cs, worst, tReq, linStr, linStf, EIreq, by: linStf > linStr ? 'Steifigkeit' : 'Festigkeit', linReq, lin, tHave, ri: tb.ri,
+      util: P.boomLin > 0 ? linReq / P.boomLin : Infinity, mass: lin * g.lBoom * nb, EI, GJ, etaH, etaV, eta0, stiffOk: Math.min(etaH, etaV) >= eMin - 1e-6, mat: bm, r: rB };
     out.flex = { H: lH * lH / (2 * EI), V: lV * lV / (2 * EI), nb };   // Drehung des Leitwerks je Newton Leitwerkslast (je Träger)
   }
   // Rumpfröhre des Seglerrumpfs: Wanddicke je Station, Schale mindestens wCone
@@ -88,13 +106,16 @@ function tailStructure(C, m, g) {
       const EIx = sh.E * 1e9 * Math.PI * r ** 3 * (w / sh.rho);
       flexH += Math.max(0, g.xact - xm) * dx / EIx; flexV += Math.max(0, xVcp - xm) * dx / EIx;
     }
-    const tw = wMin / sh.rho, r0 = (g.fus.st.find(s => s.x >= g.fus.L1) || { d: P.fusD }).d / 2, qM = 0.5 * C.rho * P.vmax ** 2;
-    out.cone = { mass, util: utilMax, worst, prof, wEff: mass / Math.max(1e-9, g.fus.cone.S), EI: sh.E * 1e9 * Math.PI * r0 ** 3 * tw, flexH, flexV,
+    // Steifigkeit: ganze Schale gleichmäßig dicker, bis das Leitwerk bei V_max mit η_min wirkt (Masse und Steifigkeit × k_S)
+    const eta0 = Math.min(1 / (1 + qM * tg.Sh * aH * flexH), 1 / (1 + qM * tg.Svf * aV * flexV)), kS = Math.max(1, kE * qM * tg.Sh * aH * flexH, kE * qM * tg.Svf * aV * flexV);
+    mass *= kS; flexH /= kS; flexV /= kS;
+    const tw = wMin / sh.rho, r0 = (g.fus.st.find(s => s.x >= g.fus.L1) || { d: P.fusD }).d / 2;
+    out.cone = { mass, util: utilMax, worst, prof, wEff: mass / Math.max(1e-9, g.fus.cone.S), EI: sh.E * 1e9 * Math.PI * r0 ** 3 * tw * kS, flexH, flexV, kS, eta0, stiffOk: true,
       etaH: 1 / (1 + qM * tg.Sh * aH * flexH), etaV: 1 / (1 + qM * tg.Svf * aV * flexV) };
     out.flex = { H: flexH, V: flexV, nb: 1 };
   }
   // Seitenleitwerk: Zusatzholm für Spitzenlasten (Motor, T-Leitwerk)
-  const capM = MAT[P.matCap] || MAT.cfk_ud, tv = C.tfoil ? C.tfoil.t : 0.1, hr = 0.85 * tv * tg.cv * 1.2, bv = tg.bv;
+  const capM = MAT[P.matCap] || MAT.cfk_ud, tv = C.tfoil ? C.tfoil.t : 0.1, hr = 0.85 * tv * tg.cvR, bv = tg.bv;
   const mTip = mMot + (cf.tail === 'T' ? mH / nF : 0);
   let finExtra = 0, finInfo = null;
   if (mTip > 0) {

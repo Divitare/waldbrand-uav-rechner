@@ -5,20 +5,28 @@ Auslegungsrechner für ein solarbetriebenes Starrflügel-UAV zur Waldbrandüberw
 Cloudflare-Worker liefert die Seite aus, hält gemeinsame Teammodelle live synchron und holt PVGIS-Wetterdaten.
 
 Ansichten: Übersicht, Flugzeug, Konfiguration, Schwerpunkt, Struktur, Antrieb, Flugdynamik, Ruder,
-Profile, Komponenten, Energie, Wetter, Einsatz, Robustheit, SORA, Anforderungen, Entwurf, Validierung, Formeln, Team.
+Profile, Komponenten, Energie, Wetter, Einsatz, Robustheit, SORA, Anforderungen, Entwurf, Validierung, DATCOM, Formeln, Team.
 
 - **Bauraum und Freigang:** Motor, Motorgondel und Pylon liegen so, dass die Propellerblätter die Mindestabstände
-  nach 14 CFR 23.925 einhalten (25,4 mm zur Struktur, 12,7 mm zur Blattebene, einstellbar). Geprüft wird der
-  Propellerkreis gegen Rumpf, Träger, Flügel, Seiten- und Höhenleitwerk, dazu Boden und Heck bei der Landung,
+  nach 14 CFR 23.925 einhalten (25,4 mm zur Struktur, 12,7 mm zwischen Blättern und feststehenden Teilen, einstellbar).
+  Geprüft wird der Propellerkreis gegen Rumpf, Träger, Flügel, Seiten- und Höhenleitwerk, dazu der Boden bei der
+  Landung: Propeller offen und als angelegtes Klappblatt, Gondel- bzw. Rumpfunterseite, Trägeranfang und Heck, je
+  unbelastet und voll eingefedert (Kufenhöhe einstellbar), beim Katapult die Lagerhöhe über der Schiene;
   Leitwerk hinter der Gondel, Heckkegel nicht steiler als 15°. Nicht baubare Entwürfe meldet die Übersicht,
   die Seitenansicht zeigt den gesperrten Bereich rot; „Entwurf berechnen“ lässt nur baubare Entwürfe zu.
+  Einbauten in der Gondel als Hüllquader (Hüllmaß in der Komponentenliste, sonst Würfel aus der Masse; Akkublock)
+  gegen die Rumpfkontur und gegeneinander: nur Warnungen.
+- **Struktur:** Böe bei V_B und mit halber Böe bei V_max (CS-23.333(c)), Gurtabstand aus der Profildicke am Holm,
+  Stabilität des Druckgurts je nach Auflage (Steg, Kasten, Schaum: Knittern und Plattenbeulen), Leitwerksträger als
+  Rohr mit exakten Querschnittswerten und so steif, dass das Leitwerk bei V_max mindestens 80 % wirkt (einstellbar).
+  Feste Strukturmasse mit eigenen Anteilen für Flügel, Leitwerk und Träger.
 - **Solarzellen:** nur ganze quadratische Zellen (SunPower E60 wie AtlantikSolar, C60, 125 mm, oder eigene) in
   rechteckigen, geraden Modulen: Vorgabe Streifen eine Zelle tief und bis 6 Zellen lang wie bei AtlantikSolar (ETH),
   einstellbar bis zu eigenen Rechteckmodulen oder Einzelzellen. Ein Modul liegt auf ganzer Länge im Zellband, ist
-  höchstens 10° gedreht und überquert weder Teilung noch Ruderachse. Moduldaten wie AtlantikSolar (Oettershagen
-  2018): 23,7 % am fertigen Modul, 590 g/m², 0,3 %/K, im Flug höchstens rund 12 K über der Luft; ein Knopf übernimmt
-  sie in ein bestehendes Modell. Schatten von Seitenleitwerk, Motorgondel, Pylon und Propellerkreis auf Flügel- und
-  Leitwerkszellen, mit und ohne Bypassdioden.
+  höchstens 10° gedreht (nur wenn so mehr Modulreihen passen) und überquert weder Teilung noch Knick der Grundform
+  noch Ruderachse. Moduldaten wie AtlantikSolar (Oettershagen 2018): 23,7 % am fertigen Modul, 590 g/m², 0,3 %/K,
+  im Flug höchstens rund 12 K über der Luft; ein Knopf übernimmt sie in ein bestehendes Modell. Schatten von
+  Seitenleitwerk, Motorgondel, Pylon und Propellerkreis auf Flügel- und Leitwerkszellen, mit und ohne Bypassdioden.
 - **Module gebogen oder eben:** gebogen folgt jede Zelle der gewölbten Oberseite (Grenzen: Stich 10 % je Zelle und
   Randdehnung), die Kontur bleibt glatt. Eben liegt jedes Modul als gerade Sehne auf der Kontur (Grenze: Abweichung,
   Vorgabe 1,5 % der Tiefe); das Profil bekommt ebene Abschnitte mit Knicken. Dessen Polaren rechnet NeuralFoil (Netz
@@ -27,6 +35,15 @@ Profile, Komponenten, Energie, Wetter, Einsatz, Robustheit, SORA, Anforderungen,
   Profilwiderstand, Leistung, Solarertrag, Excess Time, Ausdauer) und zeigt den Profilschnitt.
 - **Motor auf dem Seitenleitwerk:** Abschätzung des Propeller-Wirbelflatterns (Whirl Flutter) aus den
   Eigenformen von Seitenleitwerk und Träger, Blattelement-Luftkräften und Kreiselkopplung.
+- **Antrieb und Akku:** Propeller-Kennfeld nach der Blattelementmethode bis zum Stand (Gleichgewicht in
+  Geschwindigkeitsform, Abrissverzögerung drehender Blätter nach Snel; geprüft an der APC-10×7E-Messung nahe am Stand).
+  Vorgabe wie vom Team gewählt: T-Motor MN501-S KV240 mit GM-Klappblättern 22 × 14″ am Mittelstück Ø 82 mm (wirksam
+  23,5 × 15,4″). Motoren und Klapppropeller aus einer Liste mit Datenblattwerten; der Leerlaufstrom I₀ der Datenblätter
+  gilt bei 18 V und steigt mit der Spannung, deshalb Kv, R und I₀ nach Lieferung selbst messen. Hinweise, wenn der
+  Propeller nicht gelistet ist, die Motorwerte idealer als Datenblätter sind oder die Wirkungsgradkette mehr als 5 % neben
+  Kennfeld und Motor liegt. Akku wahlweise aus Zellen (in Reihe × parallel, Zellladung, Zellmasse, Halter/BMS/Verbinder).
+  Bordleistung am Akku mit Grundlast der Geräte, Spannungswandlern und Leerlauf des Motorreglers; Solarleitungen mit dem
+  Zellstrom je Strang über die Länge ihres Wegs bemessen.
 - **Ruder als Bedingung:** Grundbedingung „Ruder reichen“ der Entwurfssuche (Höhenruder höchstens 80 % des
   Vollausschlags, Rollen Level 1 nach MIL-F-8785C, Querruderumkehr über 1,2 × V_max, Seitenruder mit Reserve),
   Rudergrößen als freie Größen, Richtwerte nach Raymer als Hinweis; dazu eine Mindest-Reynoldszahl an der Flügelspitze.
@@ -46,11 +63,47 @@ Profile, Komponenten, Energie, Wetter, Einsatz, Robustheit, SORA, Anforderungen,
   Vorschläge mit Grundriss-Vergleich und Übernehmen/Rückgängig.
 - **Datei:** Export und Import eines Modells mit allem (Eingaben, Komponenten, Wetter, Anforderungen, Kommentare).
 - **CAD-Export:** Geometrie des Entwurfs als JSON für CATIA V5 (Generative Shape Design, Python-Skripte): Flügelschnitte
-  mit Profilkoordinaten, Einstellwinkel und Verwindung, Holm, Querruderachse und Teilungen, Leitwerke mit Ruderachsen,
-  Rumpf als Drehkörper, Träger, Antrieb, Solarmodule (Ecken auf der Oberseite, gebogen oder eben) und alle Massen mit
-  Schwerpunkt und Trägheitsmomenten; mm, x nach hinten ab der Rumpfnase, y nach rechts, z nach oben, rechte Hälfte.
+  mit Profilkoordinaten, Einstellwinkel und Verwindung, Flügelsitz (Wurzel-Hinterkante auf der Gondel), Holm (Gurtabstand
+  und Profildicke am Holm), Querruderachse als Linienzug über Knick, Segmentgrenzen und Teilungen, Leitwerke mit Ruderachsen
+  und Aussparungen (Normalleitwerk als `conventional`, Seitenleitwerk flächentreu, Höhenleitwerk unbelastet und belastet),
+  Rumpf als Drehkörper mit Konturgesetz, Träger mit Rückenhutze und Leitwerksbock, Antrieb mit Nabe und Spinner,
+  Solarmodule (Ecken auf der Oberseite, gebogen oder eben) und alle Massen mit Gruppe, Eigenträgheit
+  und Hüllquader, Schwerpunkt und Trägheitstensor mit I_xz um den Schwerpunkt, Servos einzeln, Landung (Bodenpunkt,
+  Kufenhöhe, Federweg, Bodenfreiheit) und Katapult (Schienenhöhe, Lagerhöhe über der Schiene, Haken). Version 2 enthält dazu
+  `zusatz` (bisher die getrennte Datei aus `skripte/rechner_zusatz.cjs`): Propellerblatt und Freigänge, Landung, Start,
+  Bauraumprüfung, Servos, bemessene Struktur, Lasten und Verschaltung der Module. mm, x nach hinten ab der Rumpfnase,
+  y nach rechts, z nach oben, rechte Hälfte.
   Ohne Browser: `node calc/tools/cad_export.cjs modell.uav.json ausgabe.cad.json`. Übergabe für den Aufbau in CATIA:
   [`docs/catia/UEBERGABE.md`](docs/catia/UEBERGABE.md).
+- **Digital DATCOM und CATIA-Modell:** USAF Stability and Control Digital DATCOM (AFFDL-TR-79-3032, Fassung von PDAS)
+  läuft als WebAssembly im Browser. Ansicht *DATCOM*: STEP-Datei aus CATIA ablegen; der Rechner erkennt die Bauteile
+  (Rolle änderbar), misst Flügel (Grundriss mit Knick, V-Form, Verwindung, Einstellwinkel, Profil), Rumpf (bis 20
+  Querschnitte) und Leitwerke aus und gibt sie an DATCOM. Was im Modell fehlt (z. B. das Leitwerk), kommt aus dem
+  Rechner. Ohne CATIA rechnet DATCOM mit der Geometrie des Rechners. Die Rechenläufe (Komplettflugzeug im Reiseflug und
+  bei den übrigen Geschwindigkeiten, dasselbe mit DATCOMs Profilmodul, Flügel mit der Gondel ohne Leitwerksträger für
+  C_nβ und C_Yβ des Rumpfes, Höhenruder mit Trimmung, Querruder, Propeller, danach die Nickdämpfung mit einer α-Tabelle
+  ab dem Reiseflug-α; jeder Lauf mit genau einer Machzahl, mindestens 0,02, und höchstens 19 Anstellwinkeln, vom Flügel
+  im Abtrieb bis hinter den Abriss, solange der Flügel noch Auftrieb hat, um den Reiseflug und am Abriss in Schritten
+  von 1°) liefern Auftriebsanstieg, Neutralpunkt, Abwind,
+  Dämpfungs- und Seitenbeiwerte, Ruderwirkung und Gelenkmomente des Höhenruders, abgelesen beim Reiseflug-α von DATCOM.
+  DATCOM rechnet starr und ohne Antrieb; Flügelbiegung, nachgiebigen Träger, Propellerstrahl und Normalkraft legt der
+  Rechner überall wie beim Neutralpunkt dazu. Diese Werte haben Vorrang vor
+  den Formeln des Rechners (je Gruppe abwählbar); Dämpfungsbeiwerte, die DATCOM unplausibel liefert, bleiben mit Hinweis
+  bei der Formel, ein Lauf mit NaN oder unendlichen Werten in seinen Ergebnissen gilt als gescheitert. DATCOMs Methode
+  für Knickflügel passt nicht zu unseren Grundrissen; der Flügel geht als gleichwertiges Trapez ein. Widerstand,
+  c_A,max und die Gelenkmomente des Höhenruders (Servo) bleiben vorgegeben bei den Formeln, weil DATCOM dafür bei
+  unseren Reynoldszahlen außerhalb seines Bereichs liegt; so bleibt der Servo konservativ ausgelegt. Erreicht DATCOM
+  den Auftrieb des Reiseflugs nicht (Entwurf nach DATCOM über dem Abriss), gelten für Auftriebsanstieg, Neutralpunkt,
+  Abwind und Ableitungen die Formeln. Jeder Wert trägt eine Quellenmarke (CATIA, Rechner,
+  Eingabe, Formel, Annahme, Digital DATCOM, Profilpolare). Extrapolationen und Warnungen von DATCOM werden angezeigt,
+  Eingabe- und Ausgabedateien lassen sich herunterladen. Die STEP-Datei selbst wird nicht gespeichert, nur die
+  ausgemessene Geometrie und die Ergebnisse.
+  Ein Ergebnis gilt nur für die Eingaben beim Start der Rechnung (ändert sich eine davon, ist es „veraltet“). Studien,
+  die solche Eingaben verändern (Rumpf und Motor, Pfeilung, Spannweite und Flügeltiefe, Profil, Einbau der Module, Fahrt,
+  Flughöhe, Robustheit, Einfluss der Stellgrößen), und die Entwurfssuche rechnen alle Varianten ohne DATCOM-Vorrang mit
+  den Formeln und sagen das dazu; Studien zu Akku, Zellfläche, Zellen auf dem Höhenleitwerk und Werkstoffen rechnen mit
+  DATCOM wie die Hauptrechnung. Ergebnisse aus Modelldateien und Teammodellen werden beim Laden geprüft (Aufbau, Zahlen,
+  Namen der Läufe); ein beschädigtes Ergebnis wird nicht verwendet.
 - **Team:** gemeinsame Modelle mit einem Team-Passwort. Änderungen erscheinen sofort bei allen, die das Modell offen
   haben; verschiedene Stellen gelten beide, an derselben Stelle gilt die spätere. Anzeige, wer wo arbeitet,
   Verlauf mit Rückgängig, gespeicherte Stände, Papierkorb. Ohne Netz geht die Arbeit weiter und wird nachgereicht.
@@ -69,7 +122,8 @@ Cloudflare Workers Builds führt bei jedem Push auf `main` aus:
 
 1. `npm run build` – erzeugt `public/index.html` aus `calc/`, prüft, ob `docs/BERECHNUNGEN.md` zum
    Formelkatalog passt, und prüft die Rechenkerne (AtlantikSolar, Goland-Flügel, typischer Profilschnitt
-   mit Ruder, Navion, APC-Propeller, Standardentwurf, freies Flugzeug gegen Flugdynamik).
+   mit Ruder, Navion, APC-Propeller, Standardentwurf, freies Flugzeug gegen Flugdynamik, Digital DATCOM an allen 11
+   Beispielfällen aus AFFDL-TR-79-3032 und mit allen Läufen des Standardentwurfs).
    **Schlägt eine Prüfung fehl, wird nichts veröffentlicht** – die alte Version bleibt online.
 2. `npx wrangler deploy` – lädt Worker und Seite hoch.
 
@@ -89,7 +143,7 @@ das Passwort `test` gilt nur in diesem Lauf. Von Hand: Reiter *Actions* → *Tea
 | `calc/src/` | Rechenkern und Oberfläche, Reihenfolge in `calc/tools/modules.json` (siehe unten) |
 | `calc/src/formulas.js` | Formelkatalog mit Quellen; daraus entstehen Ansicht *Formeln* und `docs/BERECHNUNGEN.md` |
 | `docs/BERECHNUNGEN.md` | erzeugt mit `npm run docs`, nicht von Hand ändern |
-| `calc/data/` | Profilpolaren, Profilkoordinaten, NeuralFoil-Netz (MIT-Lizenz, `LICENSE-NeuralFoil.txt`), Wetterdaten, Komponententexte (eingebettet in die Seite) |
+| `calc/data/` | Profilpolaren, Profilkoordinaten, NeuralFoil-Netz (MIT-Lizenz, `LICENSE-NeuralFoil.txt`), Wetterdaten, Komponententexte (eingebettet in die Seite); `datcom.wasm` (Digital DATCOM als WebAssembly; Herkunft, Bauweg und Lizenzen in `LICENSE-DATCOM.txt`) |
 | `calc/tools/build.mjs` | baut `dist/uav-budget.html` (Einzelseite) und `public/index.html` (Worker-Seite) |
 | `calc/tools/*.py` | erzeugen `calc/data/` neu (nur bei Bedarf, brauchen externe Quellen unter `ext/`); `make_polars.py --nn-only` erneuert nur Netz, Profilkoordinaten und Beschreibungen |
 | `calc/tests/` | `check.cjs` (Prüfung vor dem Deploy), weitere Rechen- und Browsertests, `cfsim.mjs` (Cloudflare-Nachbildung) |
@@ -97,7 +151,8 @@ das Passwort `test` gilt nur in diesem Lauf. Von Hand: Reiter *Actions* → *Tea
 | `worker/schema.sql` | Tabelle `models` der D1-Datenbank (legt der Worker auch selbst an) |
 | `wrangler.jsonc` | Worker-Konfiguration: D1-Datenbank `uav-budget`, Durable Object `ModelRoom` (SQLite) |
 
-`public/index.html` und `dist/` sind Build-Ergebnisse und stehen nicht im Repository.
+`public/index.html`, `public/datcom.wasm` und `dist/` sind Build-Ergebnisse und stehen nicht im Repository. Die Einzelseite
+enthält DATCOM eingebettet (gzip, Base64), die Worker-Seite lädt `datcom.wasm` erst, wenn jemand DATCOM rechnet.
 
 Rechenkern in `calc/src/`:
 
@@ -108,7 +163,7 @@ Rechenkern in `calc/src/`:
 | `layout.js` | Rumpfformen, Leitwerk, drei Motoranordnungen, Massen in x/y/z, Schwerpunkt, Trägheit, Neutralpunkt, Trimmung |
 | `harness.js` | Verkabelung je Konfiguration (Spannungsfall, Erwärmung, Masse) |
 | `ground.js`, `tail.js` | Landung ohne Fahrwerk, Hand-/Katapultstart; Leitwerk, Träger, Rumpfröhre, Pylon und Motorgondel als tragende Bauteile |
-| `bau.js` | Bauraum und Freigang: Propellerkreis gegen alle Teile (14 CFR 23.925), Boden, Heck, Flügellage |
+| `bau.js` | Bauraum und Freigang: Propellerkreis gegen alle Teile (14 CFR 23.925), Boden, Heck, Flügellage, Einbauten in der Gondel |
 | `shade.js` | Schatten von Seitenleitwerk, Motorgondel, Pylon und Propeller auf den Zellen, Verschaltung mit und ohne Bypassdioden |
 | `prop.js`, `power.js` | Propeller (Blattelement) und Motor; Propellerstrahl, Drall, Normalkraft, Schubmoment |
 | `aeroel.js`, `vib.js` | Balkenmodell, Divergenz, Flattern; freies Flugzeug, Leitwerks- und Ruderflattern, Propeller-Wirbelflattern, Massenausgleich, Standschwingversuch |
@@ -118,9 +173,11 @@ Rechenkern in `calc/src/`:
 | `solar.js` | ganze quadratische Zellen in rechteckigen Modulen auf Flügel und Höhenleitwerk packen; Zellband je Profil und Tiefe aus Stich und Dehnung der gebogenen Zelle bzw. aus der Abweichung des ebenen Moduls |
 | `facet.js` | NeuralFoil (Netz xlarge) im Browser: Kulfan-Anpassung, Polaren des Profils mit ebenen Modulen als Differenz zum Originalprofil |
 | `cad.js` | CAD-Export der Geometrie (JSON für CATIA) |
+| `step.js` | STEP-Leser (ISO 10303-21, AP203/AP214): Baugruppe und Einheiten, Flächen (Ebene bis NURBS) abtasten, Flügel-, Leitwerks- und Rumpfschnitte |
+| `datcom_wasi.js`, `datcom_ein.js`, `datcom_aus.js`, `datcom.js`, `datcom_stand.js` | Digital DATCOM: WASI-Laufzeit für `datcom.wasm`, Eingabedeck, Leser der Druckausgabe; Geometrie aus Rechner oder CATIA, Rechenläufe, Kennwerte, Vorrang vor den Formeln mit Quellenmarke; gespeichertes Ergebnis prüfen (Speicher, Datei, Team), Zustand, Vorrang in Studien |
 | `kenn.js`, `opt.js` | Kenngrößen mit Richtung und Rechenaufwand, Grundbedingungen; Entwurfsvorschläge (Optimierer, auch im Web Worker) |
 
-Oberfläche: `ui-*.js` (Ansichten, `ui-doc.js` Datei, `ui-req.js` Anforderungen und Kommentare, `ui-opt.js` Entwurf),
+Oberfläche: `ui-*.js` (Ansichten, `ui-doc.js` Datei, `ui-req.js` Anforderungen und Kommentare, `ui-opt.js` Entwurf, `ui-datcom.js` DATCOM),
 `team.js`/`team.html`/`team.css` nur in der Worker-Seite.
 
 ## Einmalige Einrichtung

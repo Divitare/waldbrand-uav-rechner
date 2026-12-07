@@ -54,7 +54,9 @@ const OPT_CAT = [
   { k: 'propBlades', g: 'prop', lo: 2, hi: 3, st: 1, int: true, when: P => P.propModel === 'bemt' && P.propGeom !== 'apc10x7' },
   { k: 'gearRatio', g: 'prop', lo: 1, hi: 6, st: 0.1, when: P => P.propModel === 'bemt' },
   { k: 'nCells', g: 'prop', lo: 3, hi: 12, st: 1, int: true, when: P => P.propModel === 'bemt' },
-  { k: 'mBatt', g: 'energy', lo: 0.5, hi: 8, st: 0.05 },
+  // Akku: Masse frei oder, beim Pack aus Zellen, die Zahl paralleler Zellen
+  { k: 'mBatt', g: 'energy', lo: 0.5, hi: 8, st: 0.05, when: P => !(P.battNP > 0) },
+  { k: 'battNP', g: 'energy', lo: 1, hi: 12, st: 1, int: true, when: P => P.battNP > 0 },
   { k: 'htSolar', g: 'energy', lo: 0, hi: 90, st: 5 },
   { k: 'nCellsWing', g: 'energy', lo: 20, hi: 800, st: 2, int: true, when: P => P.solarMode === 'count' },
   { k: 'solarArea', g: 'energy', lo: 0.3, hi: 2.5, st: 0.01, when: P => P.solarMode === 'area' },
@@ -88,7 +90,8 @@ const OPT_CAT_BY = Object.fromEntries(OPT_CAT.map(v => [v.k, v]));
 // Nicht im Suchkatalog, aber für „Woran hängt es?“ probeweise verändert (Bauraum, Landung, Propeller)
 const OPT_PROBE = [
   { k: 'fusL', lo: 0.6, hi: 2, st: 0.05 }, { k: 'fusD', lo: 0.08, hi: 0.3, st: 0.01 }, { k: 'boomD', lo: 0.015, hi: 0.05, st: 0.001 },
-  { k: 'landPitch', lo: 0, hi: 12, st: 1 }, { k: 'propD', lo: 0.3, hi: 0.9, st: 0.02 }, { k: 'landGear', opts: ['skid', 'belly'] }
+  { k: 'landPitch', lo: 0, hi: 12, st: 1 }, { k: 'propD', lo: 0.3, hi: 0.9, st: 0.02 }, { k: 'landGear', opts: ['skid', 'belly'] },
+  { k: 'skidH', lo: 0.03, hi: 0.2, st: 0.005 }
 ];
 const OPT_COST = { case: 0, day: 1, mid: 2, high: 3 };
 const OPT_EPS = 1e-9;

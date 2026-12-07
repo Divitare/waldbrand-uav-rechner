@@ -11,12 +11,12 @@
      Geprüft am Goland-Flügel.
    =================================================================== */
 const MAT = {
-  // Holmgurte: E-Modul längs (GPa), G (GPa), Dichte (kg/m³), Druckfestigkeit (MPa)
-  cfk_ud: { name: 'CFK UD (Rovings/Prepreg)', E: 125, G: 5, rho: 1550, sc: 1100 },
-  cfk_rod: { name: 'CFK-Stäbe pultrudiert', E: 135, G: 5, rho: 1600, sc: 1200 },
-  gfk_ud: { name: 'GFK UD (E-Glas)', E: 40, G: 4.5, rho: 1950, sc: 650 },
-  spruce: { name: 'Kiefer/Fichte', E: 10, G: 0.65, rho: 450, sc: 40 },
-  alu: { name: 'Aluminium 7075', E: 71, G: 26.9, rho: 2810, sc: 480 },
+  // Holmgurte: E-Modul längs und quer (GPa), G (GPa), Dichte (kg/m³), Druckfestigkeit (MPa)
+  cfk_ud: { name: 'CFK UD (Rovings/Prepreg)', E: 125, E2: 8, G: 5, rho: 1550, sc: 1100 },
+  cfk_rod: { name: 'CFK-Stäbe pultrudiert', E: 135, E2: 8, G: 5, rho: 1600, sc: 1200 },
+  gfk_ud: { name: 'GFK UD (E-Glas)', E: 40, E2: 10, G: 4.5, rho: 1950, sc: 650 },
+  spruce: { name: 'Kiefer/Fichte', E: 10, E2: 0.8, G: 0.65, rho: 450, sc: 40 },
+  alu: { name: 'Aluminium 7075', E: 71, E2: 71, G: 26.9, rho: 2810, sc: 480 },
   // Schalen und Stege: Schubsteifigkeit und Dehnsteifigkeit je Flächengewicht (G/ρ, E/ρ in MN·m/kg), Schubfestigkeit je Flächengewicht
   gfk45: { name: 'GFK-Gewebe ±45°', gs: 4.7, es: 6.1, ts: 44 },
   cfk45: { name: 'CFK-Gewebe ±45°', gs: 16.7, es: 10.7, ts: 73 },
@@ -35,6 +35,19 @@ const MAT_SEL = {
   matSkin: ['balsa_gfk', 'gfk45', 'cfk45', 'cfk090', 'foam_cfk'],
   matBoom: ['cfk_roll', 'cfk_pult', 'gfk_tube', 'alu_tube']
 };
+// Schaumkerne unter dem Druckgurt (E, G in MPa); Steg oder Holz gleicher Breite unter dem Gurt wie Balsa
+const CAP_CORE = { xps: { name: 'XPS', E: 20, G: 8 }, eps: { name: 'EPS', E: 6, G: 3 }, r31: { name: 'Rohacell 31', E: 36, G: 13 }, r51: { name: 'Rohacell 51', E: 70, G: 19 } };
+const CAP_BALSA = { name: 'Balsa', E: 3000, G: 150 };
+// Kritische Druckspannung eines Gurts (MPa) mit Dicke t, Breite b und Gurtabstand h (mm), Werkstoff cap (MAT, GPa), Kern core:
+// Knittern auf der Auflage nach Hoff & Mautner: σ = 0,5·∛(E₁·E_K·G_K); im Kasten ('box') zusätzlich Plattenbeulen zwischen
+// den Stegen im Abstand b (orthotrop, Längsränder gelenkig) mit dem Schaum als Bettung k = E_K/(h/2):
+// σ·t = 2·√(D₁₁·(D₂₂·p⁴ + k)) + 2·H·p², p = π/b, D₁₁ = E₁t³/12, D₂₂ = E₂t³/12, H = (ν₁₂E₂ + 2G₁₂)·t³/12 (Timoshenko & Gere)
+function capCrit(bed, t, b, h, cap, core) {
+  const E1 = cap.E * 1e3, E2 = (cap.E2 || 8) * 1e3, G12 = (cap.G || 5) * 1e3, sWr = 0.5 * Math.cbrt(E1 * core.E * core.G);
+  if (bed !== 'box' || !(t > 0)) return sWr;
+  const D11 = E1 * t ** 3 / 12, D22 = E2 * t ** 3 / 12, H = (0.3 * E2 + 2 * G12) * t ** 3 / 12, p = Math.PI / b, kB = core.E / (h / 2);
+  return Math.max(sWr, (2 * Math.sqrt(D11 * (D22 * p ** 4 + kB)) + 2 * H * p * p) / t);
+}
 // Fläche und Umfang der Torsionsnase (vor dem Holm) aus der Profilkontur, je c² bzw. c
 const dboxCache = new Map();
 function dboxGeom(foil, xs) {
@@ -56,8 +69,10 @@ function wingSections(C) {
   const xs = P.xSpar / 100, xea = xs - 0.04, gsSkin = (MAT[P.matSkin] || MAT.balsa_gfk).gs * 1e6, gsWeb = (MAT[P.matWeb] || MAT.balsa_gfk).gs * 1e6;
   const db = dboxGeom(C.foil, xs), x0 = C.solar ? C.solar.x0 : 0.1, x1 = C.solar ? C.solar.x1 : 0.85;
   const mSolTot = C.mass.solar, mBat = P.battInWing ? C.mass.batt : 0, wl = C.harness ? C.harness.wingLin : (C.bal && C.bal.mi.harness ? C.bal.mi.harness.wingLin : null), kR = 1 + P.rugged / 100;
+  // Solarmodule je Streifen aus der Belegung (solar.js solarStrip): Masse, Schwerpunkt und gleichwertige Breite in der Tiefe
+  const dyS = C.pf.b / 2 / sd.y.length;
   return sd.y.map((y, k) => {
-    const c = sd.c[k], eta = y / (C.pf.b / 2);
+    const c = sd.c[k], eta = y / (C.pf.b / 2), sS = C.solar ? solarStrip(C, y - dyS / 2, y + dyS / 2, c) : null;
     const EI = cap.E * 1e9 * sd.A[k] * sd.h[k] ** 2 / (P.sparType === 'tube' ? 8 : 4);
     const Gt = P.wLE * gsSkin, Gtw = P.wWeb * gsWeb, Aenc = db.A * c * c, per = db.s * c;
     let GJ = 4 * Aenc * Aenc / (per / Gt + sd.h[k] / Gtw);
@@ -65,7 +80,7 @@ function wingSections(C) {
     // Massenanteile je Meter Spannweite mit Lage (Anteil der Tiefe) und Streuung
     const parts = [
       [sd.mCap[k] * kR, xs, 0.02], [sd.mWeb[k] * kR, xs, 0.01], [sd.mLE[k] * kR, 0.12, 0.25], [sd.mRib[k] * kR, 0.42, 0.9], [sd.mSkin[k] * kR, 0.45, 0.9], [sd.mTE[k] * kR, 0.93, 0.12],
-      [wl ? wl(y) : 0, xs, 0.05], [eta <= C.solarEta ? mSolTot / C.solarSpan : 0, (x0 + x1) / 2, x1 - x0], [eta < 0.6 ? mBat / (0.6 * C.pf.b) : 0, xs, 0.15]
+      [wl ? wl(y) : 0, xs, 0.05], (sS ? [sS.m / dyS, sS.xr, sS.d] : [eta <= C.solarEta ? mSolTot / C.solarSpan : 0, (x0 + x1) / 2, x1 - x0]), [eta < 0.6 ? mBat / (0.6 * C.pf.b) : 0, xs, 0.15]
     ];
     let m = 0, mx = 0; for (const [mm, x] of parts) { m += mm; mx += mm * x; }
     const xcg = mx / Math.max(1e-9, m);
@@ -163,9 +178,12 @@ function beamModes(bm, nm = 6) {
   let nb = 0, nt = 0, nr = 0; modes.forEach(m => { m.label = m.rigid ? `Starrkörper ${++nr}` : m.kind === 'Torsion' ? `${++nt}. Torsion` : `${++nb}. Biegung`; });
   return modes;
 }
-// Divergenz: K·u = q·Ka·u → größter positiver Eigenwert von K⁻¹Ka ist 1/q_D
+// Divergenz: K·u = q·Ka·u → größter positiver Eigenwert von K⁻¹Ka ist 1/q_D. Freiheitsgrade ohne Luftkraftsteifigkeit
+// (Nullspalten von K⁻¹Ka) haben den Eigenwert 0 und werden abgetrennt: die vielen gleichen Nulleigenwerte ließen die
+// QR-Iteration je nach Rundung nicht konvergieren (Doppelträger mit Druckpropeller, Fichtengurte, Fahrtmesser bei y = 0,6 m)
 function divergence(bm) {
-  const Ki = matInv(bm.K), A = matMul(Ki, bm.Ka), ev = eigReal(A);
+  const Ki = matInv(bm.K), A = matMul(Ki, bm.Ka), nz = A.length ? A[0].map((_, j) => j).filter(j => A.some(r => r[j] !== 0)) : [];
+  const ev = eigReal(nz.map(i => nz.map(j => A[i][j])));
   let mu = 0; for (const z of ev) if (Math.abs(z.im) < 1e-9 * (1 + Math.abs(z.re)) && z.re > mu) mu = z.re;
   return mu > 0 ? 1 / mu : Infinity; // q_D in Pa
 }
@@ -294,7 +312,7 @@ function flutterFreeTo(bm, modes, rho, vReq, zeta, cs = [], opt = {}, n = 14) {
 }
 // Leitwerksträger als Kragarm mit Endmasse (Rayleigh)
 function boomModes(C, L, d, lin, mat, mTip, Jtip) {
-  const M = MAT[mat] || MAT.cfk_roll, r = d / 2, t = lin / (M.rho * 2 * Math.PI * r), I = Math.PI * r ** 3 * t, J = 2 * Math.PI * r ** 3 * t;
+  const M = MAT[mat] || MAT.cfk_roll, r = d / 2, tb = tubeOf(r, lin, M.rho), t = tb.t, I = tb.I, J = tb.J;   // Rohr exakt (Außenradius r)
   const fb = Math.sqrt(3 * M.E * 1e9 * I / (L ** 3 * (mTip + 0.2357 * lin * L))) / (2 * Math.PI);
   const ft = Math.sqrt(M.G * 1e9 * J / (L * (Jtip + lin * r * r * L / 3))) / (2 * Math.PI);
   const defl = mTip * G * L ** 3 / (3 * M.E * 1e9 * I);

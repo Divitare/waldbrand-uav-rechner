@@ -151,7 +151,8 @@ function histogram(el, cfg) {
 /* ---------- Balken (HTML) ---------- */
 function barsHTML(rows, opt = {}) {
   const mx = opt.max || Math.max(1e-9, ...rows.filter(r => !r.total).map(r => Math.abs(r.v)));
-  return rows.map(r => `<div class="bar-row${r.total ? ' total' : ''}"><span class="lbl">${esc(r.l)}${r.sub ? ` <span class="muted small">${esc(r.sub)}</span>` : ''}</span><span class="bar-track">${r.total ? '' : `<span class="bar-fill" style="width:${clamp(Math.abs(r.v) / mx * 100, 0, 100).toFixed(1)}%${r.color ? ';background:var(--' + r.color + ')' : ''}"></span>`}</span><span class="val">${esc(r.t ?? nf(r.v, opt.d ?? 1))}</span></div>`).join('');
+  // r.tag: fertiges HTML hinter der Bezeichnung (Quellenmarke srcTag), nur aus dem eigenen Code
+  return rows.map(r => `<div class="bar-row${r.total ? ' total' : ''}"><span class="lbl">${esc(r.l)}${r.sub ? ` <span class="muted small">${esc(r.sub)}</span>` : ''}${r.tag ? ' ' + r.tag : ''}</span><span class="bar-track">${r.total ? '' : `<span class="bar-fill" style="width:${clamp(Math.abs(r.v) / mx * 100, 0, 100).toFixed(1)}%${r.color ? ';background:var(--' + r.color + ')' : ''}"></span>`}</span><span class="val">${esc(r.t ?? nf(r.v, opt.d ?? 1))}</span></div>`).join('');
 }
 function tornadoHTML(rows, unit, d = 1) {
   const mx = Math.max(0.05, ...rows.map(r => Math.max(Math.abs(r.lo), Math.abs(r.hi))));
@@ -203,7 +204,7 @@ function planformSVG(el, C) {
   const bx0 = g ? rel(g.boom0) : P.fusL - x0, bx1 = g ? rel(g.xTail) : xht + tg.ch;
   let boom = ''; for (const o of bys) boom += `<line x1="${X(o)}" x2="${X(o)}" y1="${Y(bx0)}" y2="${Y(bx1)}" stroke="var(--ink-2)" stroke-width="${Math.max(1.5, P.boomD * sc)}"/>`;
   const ht = `<rect x="${X(-tg.bh / 2)}" y="${Y(xht)}" width="${tg.bh * sc}" height="${tg.ch * sc}" fill="${C.mass.solarHT > 0 ? 'var(--c2)' : 'var(--sunken)'}" fill-opacity="${C.mass.solarHT > 0 ? 0.22 : 1}" stroke="var(--ink-2)" stroke-width="1.2"/>`;
-  let vt = ''; for (const o of fys) vt += `<rect x="${X(o - 0.006)}" y="${Y(g ? rel(g.xvLE) : xht + tg.ch - tg.cv)}" width="${Math.max(2, 0.012 * sc)}" height="${tg.cv * sc}" fill="var(--ink-2)"/>`;
+  let vt = ''; for (const o of fys) vt += `<rect x="${X(o - 0.006)}" y="${Y(g ? rel(g.xvLE) : xht + tg.ch - tg.cvR)}" width="${Math.max(2, 0.012 * sc)}" height="${tg.cvR * sc}" fill="var(--ink-2)"/>`;
   const propL = (yc, x) => `<line x1="${X(yc - Dp / 2)}" x2="${X(yc + Dp / 2)}" y1="${Y(x)}" y2="${Y(x)}" stroke="var(--c4)" stroke-width="2.5" stroke-linecap="round" opacity="0.85"/>`;
   let mot = '';
   if (g) {
@@ -218,13 +219,13 @@ function planformSVG(el, C) {
   s += `<path d="M${X(-b / 2)} ${Y(xLE(1) + pf.ct / 4)}L${X(0)} ${Y(pf.cr / 4)}L${X(b / 2)} ${Y(xLE(1) + pf.ct / 4)}" fill="none" stroke="var(--muted)" stroke-dasharray="4 4"/>`;
   // Ruder: Querruder an der Flügelhinterkante, Höhenruder am Höhenleitwerk
   let ctl = '';
-  const a0 = clamp(P.ailEta0, 0.1, 0.95), a1 = clamp(P.ailEta1, a0 + 0.02, 1), cfA = clamp(P.ailCf, 0.05, 0.6), nS = Math.max(1, Math.round(P.nAilSeg || 1));
+  const rg = ctrlGeom(P), a0 = rg.e0, a1 = rg.e1, cfA = rg.E, nS = rg.nSeg;
   for (const sgn of [1, -1]) {
     const pts = []; for (let i = 0; i <= 12; i++) { const e = a0 + (a1 - a0) * i / 12; pts.push(e); }
     ctl += `<path d="M${pts.map(e => `${X(sgn * e * b / 2).toFixed(1)} ${Y(xLE(e) + (1 - cfA) * pf.chordAt(e)).toFixed(1)}`).join('L')}L${pts.slice().reverse().map(e => `${X(sgn * e * b / 2).toFixed(1)} ${Y(xLE(e) + pf.chordAt(e)).toFixed(1)}`).join('L')}Z" fill="var(--c5)" fill-opacity="0.25" stroke="var(--c5)" stroke-width="1"/>`;
     for (let k = 1; k < nS; k++) { const e = a0 + (a1 - a0) * k / nS; ctl += `<line x1="${X(sgn * e * b / 2)}" x2="${X(sgn * e * b / 2)}" y1="${Y(xLE(e) + (1 - cfA) * pf.chordAt(e))}" y2="${Y(xLE(e) + pf.chordAt(e))}" stroke="var(--c5)"/>`; }
   }
-  const cfE = clamp(P.elevCf, 0.1, 1);
+  const cfE = rg.Ee;
   ctl += `<rect x="${X(-tg.bh / 2)}" y="${Y(xht + (1 - cfE) * tg.ch)}" width="${tg.bh * sc}" height="${cfE * tg.ch * sc}" fill="var(--c5)" fill-opacity="0.25" stroke="var(--c5)" stroke-width="1"/>`;
   s += boom + fus + ht + vt + mot + ctl;
   if (C.bal) {
@@ -240,20 +241,12 @@ function planformSVG(el, C) {
   return { etaC, full };
 }
 
-// Umrisse der rechteckigen Module (gedreht um t = dx/dy); mirror: auch die linke Flügelhälfte
+// Umrisse der Module, je belegte Modulreihe (solar.js modRowsOf, wie im CAD-Export); mirror: auch die linke Flügelhälfte
 function modOutlines(so, mods, X, Y, mirror) {
   if (!so.ms || so.ms.type === 'cell' || !mods || !mods.length) return '';
   let r = '';
-  for (const md of mods) {
-    const cp = md.cphi || 1, xd = md.D / (md.k * cp);
-    for (let q = 0; q < md.m; q++) {
-      const off = q * (md.D + so.ms.gm) / (md.k * cp), xa0 = md.x0 + off, xa1 = md.x0 + md.t * (md.y1 - md.y0) + off;
-      for (const sgn of mirror ? [1, -1] : [1]) {
-        const ya = sgn * md.y0, yb = sgn * md.y1;
-        r += `<path d="M${X(ya).toFixed(1)} ${Y(xa0).toFixed(1)}L${X(yb).toFixed(1)} ${Y(xa1).toFixed(1)}L${X(yb).toFixed(1)} ${Y(xa1 + xd).toFixed(1)}L${X(ya).toFixed(1)} ${Y(xa0 + xd).toFixed(1)}Z" fill="none" stroke="var(--c2)" stroke-width="1.4"/>`;
-      }
-    }
-  }
+  for (const md of mods) for (const q of modRowsOf(md, so)) for (const sgn of mirror ? [1, -1] : [1])
+    r += `<path d="M${q.corners.map(([y, x]) => `${X(sgn * y).toFixed(1)} ${Y(x).toFixed(1)}`).join('L')}Z" fill="none" stroke="var(--c2)" stroke-width="1.4"/>`;
   return r;
 }
 /* ---------- Zellbelegung einer Flügelhälfte (Draufsicht, Wurzel links) ---------- */
@@ -268,7 +261,7 @@ function cellsSVG(el, C) {
   let s = `<svg class="viz" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Zellbelegung einer Flügelhälfte von oben">`;
   s += `<path d="${poly(edge(() => 0), edge(() => 1))}" fill="var(--panel)" stroke="var(--ink-2)" stroke-width="1.3"/>`;
   // Querruder
-  const a0 = clamp(P.ailEta0, 0.1, 0.95), a1 = clamp(P.ailEta1, a0 + 0.02, 1), cfA = clamp(P.ailCf, 0.05, 0.6);
+  const rg = ctrlGeom(P), a0 = rg.e0, a1 = rg.e1, cfA = rg.E;
   s += `<path d="${poly(edge(() => 1 - cfA, a0, a1), edge(() => 1, a0, a1))}" fill="var(--c5)" fill-opacity="0.18" stroke="var(--c5)" stroke-width="1"/>`;
   // Zellband: vordere und hintere Grenze aus der Biegung der Zellen (je Flügeltiefe), Lücken ohne Band
   const bandLine = j => { let d = '', pen = false; for (const e of so.edge) { if (e[j] == null) { pen = false; continue; } const y = e[0] * h, x = pf.xLE(e[0]) + e[j] * pf.chordAt(e[0]); d += `${pen ? 'L' : 'M'}${f1(X(y))} ${f1(Y(x))}`; pen = true; } return d ? `<path d="${d}" fill="none" stroke="var(--c2)" stroke-width="1" stroke-dasharray="4 3" opacity="0.8"/>` : ''; };
@@ -398,25 +391,31 @@ function aircraftSide(C, X, Z, sc, opt = {}) {
     back += `<path d="M${up.join('L')}L${lo.reverse().join('L')}Z" fill="var(--c4)" fill-opacity="0.09" stroke="var(--c4)" stroke-opacity="0.35" stroke-dasharray="2 3"/>`;
   }
   // Träger
+  if (g.tmount) { const pr = g.tmount.prof; back += `<path d="M${pr.map(p => `${f1(X(p[0]))} ${f1(Z(p[1]))}`).join('L')}L${f1(X(pr[pr.length - 1][0]))} ${f1(Z(g.zRoot))}L${f1(X(pr[0][0]))} ${f1(Z(g.zRoot))}Z" fill="var(--sunken)" ${stroke}/>`; }   // Leitwerksbock
+  if (g.fair) { const pr = g.fair.prof; back += `<path d="M${pr.map(p => `${f1(X(p[0]))} ${f1(Z(p[2]))}`).join('L')}L${pr.slice().reverse().map(p => `${f1(X(p[0]))} ${f1(Z(p[1]))}`).join('L')}Z" fill="var(--sunken)" ${stroke}/>`; }   // Rückenhutze
   if (cf.nBoom) back += `<line x1="${f1(X(g.boom0))}" y1="${f1(Z(g.zB0))}" x2="${f1(X(g.boom1))}" y2="${f1(Z(g.zB1))}" stroke="var(--ink-2)" stroke-width="${f1(Math.max(2, P.boomD * sc))}" stroke-linecap="round"/>`;
   // Rumpf aus der Kontur
   const st = g.fus.st;
   body += `<path d="M${st.map(p => `${f1(X(p.x))} ${f1(Z(p.top))}`).join('L')}L${st.slice().reverse().map(p => `${f1(X(p.x))} ${f1(Z(p.bot))}`).join('L')}Z" fill="var(--sunken)" ${stroke}/>`;
   // Landekufe bzw. verstärkter Boden
-  if (P.landGear === 'skid') { const r = P.fusD / 2; body += `<path d="M${f1(X(g.xSkid - 0.12))} ${f1(Z(-r) + 1)}Q${f1(X(g.xSkid - 0.02))} ${f1(Z(g.zLow))} ${f1(X(g.xSkid + 0.12))} ${f1(Z(g.zLow))}" fill="none" stroke="var(--ink-2)" stroke-width="2"/>`; }
+  if (P.landGear === 'skid') { const [k0, k1, k2] = skidSketch(g, P); body += `<path d="M${f1(X(k0[0]))} ${f1(Z(k0[1]) + 1)}Q${f1(X(k1[0]))} ${f1(Z(k1[1]))} ${f1(X(k2[0]))} ${f1(Z(k2[1]))}" fill="none" stroke="var(--ink-2)" stroke-width="2"/>`; }
   else body += `<path d="M${f1(X(0.08 * P.fusL))} ${f1(Z(-P.fusD / 2) + 1.5)}L${f1(X(Math.min(P.fusL, 1.2) * 0.9))} ${f1(Z(-P.fusD / 2) + 1.5)}" stroke="var(--ink-2)" stroke-width="3" stroke-linecap="round" opacity="0.6"/>`;
   // Motor an Nase oder Rumpfende
-  if (cf.mot === 'nose') body += `<path d="M${f1(X(0))} ${f1(Z(0.035))}L${f1(X(-0.035))} ${f1(Z(0))}L${f1(X(0))} ${f1(Z(-0.035))}Z" fill="var(--ink-2)"/>` + prop(g.xProp, g.zP);
+  // Spinner: Spitze 0,3·d vor der Blattebene, Grundplatte dort, wo die Nase den Spinnerdurchmesser hat (layout.js spinnerOf)
+  if (cf.mot === 'nose') { const sp = spinnerOf(g, P), xm = sp.xTip + 0.45 * (sp.xBase - sp.xTip); body += `<path d="M${f1(X(sp.xBase))} ${f1(Z(sp.d / 2))}C${f1(X(xm))} ${f1(Z(sp.d / 2))} ${f1(X(sp.xTip))} ${f1(Z(0.12 * sp.d))} ${f1(X(sp.xTip))} ${f1(Z(0))}C${f1(X(sp.xTip))} ${f1(Z(-0.12 * sp.d))} ${f1(X(xm))} ${f1(Z(-sp.d / 2))} ${f1(X(sp.xBase))} ${f1(Z(-sp.d / 2))}Z" fill="var(--ink-2)"/>` + prop(g.xProp, g.zP); }
   else if (cf.mot === 'pusher' && !(g.pylon > 0)) body += `<path d="M${f1(X(P.fusL))} ${f1(Z(0.03))}L${f1(X(P.fusL + 0.05))} ${f1(Z(0))}L${f1(X(P.fusL))} ${f1(Z(-0.03))}Z" fill="var(--ink-2)"/>` + prop(g.xProp, g.zP);
-  // Flügel (Spitze gestrichelt mit V-Form) und Solarzellen
-  const xTip = g.xLE0 + pf.xLE(1), zTip = zWingAt(g, pf.b / 2);
-  wing += `<path d="${foilPath(C.foil, xTip, zTip, pf.ct)}" fill="none" stroke="var(--muted)" stroke-width="1" stroke-dasharray="3 3"/>`;
-  wing += `<path d="${foilPath(C.foil, g.xLE0, g.zw, pf.cr)}" fill="var(--panel)" ${stroke}/>`;
-  const b0 = C.solar.bands && C.solar.bands[0] && C.solar.bands[0].b, sx0 = g.xLE0 + (b0 ? b0.x0 : C.solar.x0) * pf.cr, sx1 = g.xLE0 + (b0 ? b0.x1 : C.solar.x1) * pf.cr;
-  if (P.solarArea > 0) wing += `<line x1="${f1(X(sx0))}" x2="${f1(X(sx1))}" y1="${f1(Z(g.zw + C.foil.t * pf.cr * 0.75) - 3)}" y2="${f1(Z(g.zw + C.foil.t * pf.cr * 0.75) - 3)}" stroke="var(--c2)" stroke-width="3"/>`;
-  // Seitenleitwerk (Vorderkante zurückgesetzt, Spitzentiefe 62 %)
+  // Flügel (Spitze gestrichelt mit V-Form) wie gebaut: Einstellwinkel, Verwindung und Flügelsitz (layout.js wingPt); Solarzellen
+  const ws = wingSeat(C), foilBuilt = y => {
+    const sh = C.foil.shape, pt = (xr, zr) => { const p = wingPt(C, g, y, xr, zr, ws); return `${f1(X(p[0]))} ${f1(Z(p[2]))}`; };
+    return 'M' + sh.x.map((x, i) => pt(x, sh.yu[i])).join('L') + 'L' + sh.x.map((x, i) => pt(x, sh.yl[i])).reverse().join('L') + 'Z';
+  };
+  wing += `<path d="${foilBuilt(pf.b / 2)}" fill="none" stroke="var(--muted)" stroke-width="1" stroke-dasharray="3 3"/>`;
+  wing += `<path d="${foilBuilt(0)}" fill="var(--panel)" ${stroke}/>`;
+  const b0 = C.solar.bands && C.solar.bands[0] && C.solar.bands[0].b, s0 = wingPt(C, g, 0, b0 ? b0.x0 : C.solar.x0, 0.75 * C.foil.t, ws), s1 = wingPt(C, g, 0, b0 ? b0.x1 : C.solar.x1, 0.75 * C.foil.t, ws);
+  if (P.solarArea > 0) wing += `<line x1="${f1(X(s0[0]))}" x2="${f1(X(s1[0]))}" y1="${f1(Z(s0[2]) - 3)}" y2="${f1(Z(s1[2]) - 3)}" stroke="var(--c2)" stroke-width="3"/>`;
+  // Seitenleitwerk (flächentreues Trapez: Vorderkante zurückgesetzt, Spitzentiefe 62 %)
   const xv0 = g.xvLE, xvt = xv0 + g.vSw * tg.bv;
-  wing += `<path d="M${f1(X(xv0))} ${f1(Z(g.zV0))}L${f1(X(xvt))} ${f1(Z(g.zV1))}L${f1(X(xvt + 0.62 * tg.cv))} ${f1(Z(g.zV1))}L${f1(X(g.xvTE))} ${f1(Z(g.zV0))}Z" fill="var(--sunken)" ${stroke}/>`;
+  wing += `<path d="M${f1(X(xv0))} ${f1(Z(g.zV0))}L${f1(X(xvt))} ${f1(Z(g.zV1))}L${f1(X(xvt + tg.cvT))} ${f1(Z(g.zV1))}L${f1(X(g.xvTE))} ${f1(Z(g.zV0))}Z" fill="var(--sunken)" ${stroke}/>`;
   // Höhenleitwerk
   wing += `<path d="${foilPath(C.tfoil, g.xhLE, g.zH, tg.ch)}" fill="var(--panel)" ${stroke}/>`;
   if (C.mass.solarHT > 0) wing += `<line x1="${f1(X(g.xhLE + 0.08 * tg.ch))}" x2="${f1(X(g.xhLE + 0.85 * tg.ch))}" y1="${f1(Z(g.zH) - 3)}" y2="${f1(Z(g.zH) - 3)}" stroke="var(--c2)" stroke-width="3"/>`;

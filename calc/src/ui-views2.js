@@ -15,32 +15,51 @@ function markCompPreset() {
   });
 }
 const openInfo = new Set();
+// Hüllmaß einer Komponente als Text „L × B × H“ in mm, „außen“ für außen angebaute Geräte; leer: Würfel aus der Masse (geschätzt).
+// Ohne Tausenderpunkt und auf 0,01 mm, damit boxParse den angezeigten Text unverändert zurückliest („1.200“ wäre 1,2 mm)
+const boxText = c => (c.ext ? 'außen' : Array.isArray(c.box) && c.box.every(v => v > 0) ? c.box.map(v => String(Math.round(v * 100) / 100).replace('.', ',')).join(' × ') : '');
+const boxGuess = c => { const b = compBox({ m: c.m }); return '≈ ' + nf(b.l * 1000, 0) + ' × ' + nf(b.w * 1000, 0) + ' × ' + nf(b.h * 1000, 0); };
+function boxParse(t) {
+  t = String(t || '').trim(); if (!t) return { box: null, ext: false };
+  if (/^au(ß|ss)en$/i.test(t)) return { box: null, ext: true };
+  const v = t.split(/\s*[×xX*;]\s*|\s+/).filter(Boolean).map(s => Number(s.replace(',', '.')));
+  return v.length === 3 && v.every(x => fin(x) && x > 0) ? { box: v, ext: false } : null;
+}
 function renderCompTable() {
   const G = GROUPS, tb = $('#tbl-comps');
   const sel = (c, i) => `<select data-ci="${i}" data-cf="sched" aria-label="Zeitplan">${SCHED.map(([v, l]) => `<option value="${v}"${c.sched === v ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
-  let h = `<thead><tr><th>An</th><th>Komponente</th><th class="r">Masse g</th><th class="r" title="Lage des Schwerpunkts ab Bugspitze">x m</th><th class="r">Leistung W</th><th class="r">Dauer %</th><th>Zeitplan</th><th class="r">cW·A cm²</th><th class="r">Mittel W</th><th></th></tr></thead>`;
+  let h = `<thead><tr><th>An</th><th>Komponente</th><th class="r">Masse g</th><th class="r" title="Lage des Schwerpunkts ab Bugspitze">x m</th><th class="r" title="Hüllmaß Länge × Breite × Höhe in mm für die Einbauprüfung in der Gondel; leer: Würfel aus der Masse geschätzt; „außen“: außen angebaut">Hülle mm</th><th class="r">Leistung W</th><th class="r" title="Grundlast, die auch in der Aus-Zeit der Einschaltdauer anliegt (z. B. Leerlauf des Rechners)">Grundlast W</th><th class="r">Dauer %</th><th>Zeitplan</th><th class="r">cW·A cm²</th><th class="r">Mittel W</th><th></th></tr></thead>`;
   for (const [g, gl] of G) {
     const list = S.comps.map((c, i) => [c, i]).filter(([c]) => c.group === g); if (!list.length) continue;
-    const gm = list.reduce((s, [c]) => s + (c.on ? c.m : 0), 0), gp = list.reduce((s, [c]) => s + (c.on ? c.p * c.d / 100 : 0), 0);
-    h += `<tbody><tr class="grp"><th colspan="10">${esc(gl)}<span class="gsum">${nf(gm, 0)} g · ${nf(gp, 1)} W</span></th></tr>`;
+    const gm = list.reduce((s, [c]) => s + (c.on ? c.m : 0), 0), gp = list.reduce((s, [c]) => s + (c.on ? compMeanP(c) : 0), 0);
+    h += `<tbody><tr class="grp"><th colspan="12">${esc(gl)}<span class="gsum">${nf(gm, 0)} g · ${nf(gp, 1)} W</span></th></tr>`;
     for (const [c, i] of list) {
       const inf = INFO[c.id], open = openInfo.has(c.id);
       h += `<tr class="row${c.on ? '' : ' off'}"><td><input type="checkbox" data-ci="${i}" data-cf="on" ${c.on ? 'checked' : ''} aria-label="${esc(c.name)} an"></td>` +
         `<td><div class="namecell">${inf ? `<button class="info-btn" type="button" data-info="${esc(c.id)}" aria-expanded="${open}" aria-label="Info zu ${esc(c.name)}">i</button>` : ''}<input class="name" type="text" data-ci="${i}" data-cf="name" value="${esc(c.name)}" aria-label="Name"></div></td>` +
-        `<td class="r"><input type="number" data-ci="${i}" data-cf="m" value="${c.m}" step="5" min="0" aria-label="Masse"></td><td class="r"><input type="number" data-ci="${i}" data-cf="x" value="${c.x ?? 0.5}" step="0.01" min="-0.5" max="6" aria-label="Lage ab Bug in m"></td><td class="r"><input type="number" data-ci="${i}" data-cf="p" value="${c.p}" step="0.1" min="0" aria-label="Leistung"></td>` +
+        `<td class="r"><input type="number" data-ci="${i}" data-cf="m" value="${c.m}" step="5" min="0" aria-label="Masse"></td>` +
+        // Servos: Lagen aus der Ruderaufteilung, die Lage der Komponente wird nicht benutzt
+        (c.id === 'servo' ? '<td class="r muted small" title="Die Servos sitzen an den Rudern (Lagen aus der Ruderaufteilung)">an den Rudern</td><td></td>' : `<td class="r"><input type="number" data-ci="${i}" data-cf="x" value="${c.x ?? 0.5}" step="0.01" min="-0.5" max="6" aria-label="Lage ab Bug in m"></td>` +
+          `<td class="r"><input type="text" data-ci="${i}" data-cf="box" value="${esc(boxText(c))}" placeholder="${esc(boxGuess(c))}" size="11" aria-label="Hüllmaß L × B × H in mm oder außen"></td>`) +
+        `<td class="r"><input type="number" data-ci="${i}" data-cf="p" value="${c.p}" step="0.1" min="0" aria-label="Leistung"></td>` +
+        `<td class="r"><input type="number" data-ci="${i}" data-cf="p0" value="${c.p0 || 0}" step="0.1" min="0" aria-label="Grundlast"></td>` +
         `<td class="r"><input type="number" data-ci="${i}" data-cf="d" value="${c.d}" step="5" min="0" max="100" aria-label="Einschaltdauer"></td><td>${sel(c, i)}</td>` +
-        `<td class="r"><input type="number" data-ci="${i}" data-cf="cda" value="${c.cda || 0}" step="1" min="0" aria-label="Widerstandsfläche"></td><td class="r calc">${nf(c.on ? c.p * c.d / 100 : 0, 2)}</td>` +
+        `<td class="r"><input type="number" data-ci="${i}" data-cf="cda" value="${c.cda || 0}" step="1" min="0" aria-label="Widerstandsfläche"></td><td class="r calc">${nf(c.on ? compMeanP(c) : 0, 2)}</td>` +
         `<td>${c.group === 'own' ? `<button class="del" type="button" data-del="${i}" aria-label="${esc(c.name)} entfernen">×</button>` : ''}</td></tr>`;
       if (inf && open) {
         const rates = CFG.map(([k, l], j) => { const r = inf.r[j]; return `<li class="rate-${r}"><span class="dot"></span><span>${esc(l)}: <b>${esc(RATE[r])}</b></span></li>`; }).join('');
-        h += `<tr class="info-row"><td></td><td colspan="9"><div class="info"><div class="info-text"><p><b>Was:</b> ${esc(inf.what)}</p><p><b>Wofür:</b> ${esc(inf.why)}</p><p><b>Tipp:</b> ${esc(inf.tip)}</p></div><div><ul class="rates">${rates}</ul><textarea class="note" rows="2" data-ci="${i}" data-cf="note" placeholder="Eigene Notiz" aria-label="Notiz" style="margin-top:8px">${esc(c.note || '')}</textarea></div></div></td></tr>`;
+        h += `<tr class="info-row"><td></td><td colspan="11"><div class="info"><div class="info-text"><p><b>Was:</b> ${esc(inf.what)}</p><p><b>Wofür:</b> ${esc(inf.why)}</p><p><b>Tipp:</b> ${esc(inf.tip)}</p></div><div><ul class="rates">${rates}</ul><textarea class="note" rows="2" data-ci="${i}" data-cf="note" placeholder="Eigene Notiz" aria-label="Notiz" style="margin-top:8px">${esc(c.note || '')}</textarea></div></div></td></tr>`;
       }
     }
     h += '</tbody>';
   }
   const on = S.comps.filter(c => c.on), M = on.reduce((s, c) => s + c.m, 0), cda = on.reduce((s, c) => s + (c.cda || 0), 0);
-  const pw = k => on.filter(c => c.sched === k).reduce((s, c) => s + c.p * c.d / 100, 0);
-  h += `<tfoot><tr><td></td><td class="lbl">Summe eingeschaltet</td><td class="r">${nf(M, 0)}</td><td class="r">${M > 0 ? nf(on.reduce((a, c) => a + c.m * (c.x ?? 0.5), 0) / M, 2) : '–'}</td><td></td><td></td><td></td><td class="r">${nf(cda, 0)}</td><td class="r">${nf(pw('always') + pw('mission') + pw('day'), 1)}</td><td></td></tr></tfoot>`;
+  // Geräte (Mittel W) und am Akku: über die Spannungswandler des Bordnetzes, Leerlauf des Motorreglers dauernd (wie buildCase)
+  const pw0 = k => on.filter(c => c.sched === k).reduce((s, c) => s + compMeanP(c), 0), onX = on.filter(c => c.id !== 'servo'), MX = onX.reduce((s, c) => s + c.m, 0);
+  const etaB = clamp(S.params.etaBus ?? 100, 50, 100), pEsc = Math.max(0, S.params.pEscIdle || 0), pw = k => pw0(k) * 100 / etaB + (k === 'always' ? pEsc : 0);
+  const dev = pw0('always') + pw0('mission') + pw0('day'), bus = pw('always') + pw('mission') + pw('day');
+  h += `<tfoot><tr><td></td><td class="lbl">Summe eingeschaltet</td><td class="r">${nf(M, 0)}</td><td class="r" title="Mittlere Lage ohne die Servos an den Rudern">${MX > 0 ? nf(onX.reduce((a, c) => a + c.m * (c.x ?? 0.5), 0) / MX, 2) : '–'}</td><td></td><td></td><td></td><td></td><td></td><td class="r">${nf(cda, 0)}</td><td class="r">${nf(dev, 1)}</td><td></td></tr>` +
+    `<tr><td></td><td class="lbl" colspan="9">Am Akku: + ${nf(dev * (100 / etaB - 1), 1)} W Spannungswandler (${nf(etaB, 0)} %), + ${nf(pEsc, 1)} W Leerlauf des Motorreglers</td><td class="r">${nf(bus, 1)}</td><td></td></tr></tfoot>`;
   tb.innerHTML = h;
   $('#comp-presets').innerHTML = COMP_PRESETS.map(([k, l]) => `<button class="chip" type="button" data-cp="${k}" aria-pressed="false">${esc(l)}</button>`).join('');
   markCompPreset();
@@ -50,17 +69,23 @@ const tblC = $('#tbl-comps');
 tblC.addEventListener('input', e => {
   const el = e.target, i = Number(el.dataset.ci), f = el.dataset.cf; if (!fin(i) || !f || !S.comps[i]) return;
   if (f === 'name' || f === 'note') { S.comps[i][f] = el.value; save(); return; }
-  if (f === 'on' || f === 'sched') return;
+  if (f === 'on' || f === 'sched' || f === 'box') return;
   const x = Number(el.value); if (el.value === '' || !fin(x)) return;
   S.comps[i][f] = f === 'd' ? clamp(x, 0, 100) : f === 'x' ? clamp(x, -0.5, 6) : Math.max(0, x);
-  const row = el.closest('tr'), c = S.comps[i]; if (row) row.querySelector('.calc').textContent = nf(c.on ? c.p * c.d / 100 : 0, 2);
+  const row = el.closest('tr'), c = S.comps[i]; if (row) row.querySelector('.calc').textContent = nf(c.on ? compMeanP(c) : 0, 2);
   schedule();
 });
 tblC.addEventListener('change', e => {
   const el = e.target, i = Number(el.dataset.ci), f = el.dataset.cf; if (!fin(i) || !S.comps[i]) return;
   if (f === 'on') { S.comps[i].on = el.checked; renderCompTable(); schedule(); }
   else if (f === 'sched') { S.comps[i].sched = el.value; renderCompTable(); schedule(); }
-  else if (f === 'm' || f === 'p' || f === 'd' || f === 'cda') renderCompTable();
+  else if (f === 'box') {
+    const v = boxParse(el.value), c = S.comps[i]; if (!v) { el.value = boxText(c); return; }
+    if (v.box) c.box = v.box; else delete c.box;
+    if (v.ext) c.ext = true; else delete c.ext;
+    renderCompTable(); schedule();
+  }
+  else if (f === 'm' || f === 'p' || f === 'p0' || f === 'd' || f === 'cda') renderCompTable();
 });
 tblC.addEventListener('click', e => {
   const ib = e.target.closest('[data-info]'); if (ib) { const id = ib.dataset.info; if (openInfo.has(id)) openInfo.delete(id); else openInfo.add(id); renderCompTable(); return; }
@@ -73,14 +98,14 @@ $('#comp-presets').addEventListener('click', e => {
   renderCompTable(); schedule();
   $('#comp-msg').textContent = `Konfiguration „${b.textContent}“: Kernkomponenten eingeschaltet, alles andere aus. Eigene Komponenten bleiben unverändert.`;
 });
-$('#comp-add').addEventListener('click', () => { S.comps.push({ id: 'own-' + Date.now().toString(36), name: 'Neue Komponente', group: 'own', m: 50, p: 1, d: 100, on: true, sched: 'always', cda: 0, x: 0.5, y: 0 }); renderCompTable(); schedule(); });
+$('#comp-add').addEventListener('click', () => { S.comps.push({ id: 'own-' + Date.now().toString(36), name: 'Neue Komponente', group: 'own', m: 50, p: 1, p0: 0, d: 100, on: true, sched: 'always', cda: 0, x: 0.5, y: 0 }); renderCompTable(); schedule(); });
 RENDER.komponenten = () => { if (!document.activeElement || !document.activeElement.closest || !document.activeElement.closest('#tbl-comps')) renderCompTable(); };
 
 /* ---------- Energie ---------- */
 RENDER.energie = (R) => {
   const { C, P, per, mis } = R;
   const night = R.e.rise != null ? (R.e.rise + 24 - R.e.set) % 24 : NaN;
-  const flat = cached('flat', () => { const Q = { ...P, solarGeom: 'flach', camberEta: 100, laminateLoss: P.laminateLoss }; const C2 = buildCase(Q, S.comps); const s2 = daySeries(C2, envClear(Q, R.n, R.y)); let e = 0; for (let i = 0; i < NSTEP; i++) e += s2.ps[i] * DT; return e; });
+  const flat = cached('flat', () => { const Q = { ...P, solarGeom: 'flach', camberEta: 100, laminateLoss: P.laminateLoss }; const C2 = buildCase(Q, S.comps, undefined, dcOvFuer(['solarGeom', 'camberEta', 'laminateLoss'])); const s2 = daySeries(C2, envClear(Q, R.n, R.y)); let e = 0; for (let i = 0; i < NSTEP; i++) e += s2.ps[i] * DT; return e; });
   let tc = 0, tw = 0; for (let i = 0; i < NSTEP; i++) if (R.ser.ps[i] > 0) { const g = R.ser.ps[i] / C.solK; tc += (R.e.T[i] + P.cellHeat * g) * R.ser.ps[i]; tw += R.ser.ps[i]; }
   $('#kpis-energy').innerHTML = [
     kpi('Solarertrag', nf(R.eSol, 0), 'Wh', `Spitze ${nf(R.peak, 0)} W · ${nf(R.eSol / Math.max(0.01, C.solar.a + C.solar.ht.a), 0)} Wh/m² Zellen`),
@@ -186,7 +211,7 @@ function renderCells(R) {
   $('#tbl-band').innerHTML = area ? '' : `<thead><tr><th>Stelle</th><th class="n">Tiefe</th><th class="n">vorn</th><th class="n">hinten</th><th class="n">Zellen in Flugrichtung</th><th>begrenzt durch</th>${flat ? '<th class="n">Abweichung max.</th><th class="n">je Tiefe</th>' : '<th class="n">Stich max.</th><th class="n">Dehnung max.</th>'}</tr></thead><tbody>` +
     so.bands.map(r => { const b = r.b; return `<tr><td>${esc(r.l)} <span class="muted small">η ${nf(r.eta, 2)}</span></td><td class="n">${nf(r.c * 100, 1)} cm</td>` + (b ? `<td class="n">${nf(b.x0 * 100, 1)} %</td><td class="n">${nf(b.x1 * 100, 1)} %</td><td class="n">${b.n}</td><td>${why[b.why0]} / ${why[b.why1]}</td>${bandCells(b, r.c)}` : `<td class="n crit" colspan="3">keine Zelle</td><td colspan="3" class="muted">${flat ? 'kein ebenes Modul mit der zulässigen Abweichung' : 'Profil zu stark gewölbt oder Tiefe zu klein'}</td>`) + '</tr>'; }).join('') +
     (so.bandH ? `<tr><td>Höhenleitwerk</td><td class="n">${nf(C.tail.ch * 100, 1)} cm</td><td class="n">${nf(so.bandH.x0 * 100, 1)} %</td><td class="n">${nf(so.bandH.x1 * 100, 1)} %</td><td class="n">${so.bandH.n}</td><td>${why[so.bandH.why0]} / ${why[so.bandH.why1]}</td>${bandCells(so.bandH, C.tail.ch)}</tr>` : '') +
-    `</tbody><caption>Vorn und hinten: erste und letzte Zellkante in % der örtlichen Tiefe. ${flat ? 'Abweichung: größter Abstand der Profilkontur von der ebenen Modulfläche (Sehne zwischen Vorder- und Hinterkante des Moduls), in mm und bezogen auf die Tiefe.' : 'Stich: größter Abstand der Kontur von der Sehne einer Zelle, bezogen auf ihre Länge. Dehnung: ε = κ·t/2 mit der Krümmung über rund 1 cm.'} Profil ${esc((C.foil0 || C.foil).name)}.</caption>`;
+    `</tbody><caption>Vorn und hinten: erste und letzte Zellkante in % der örtlichen Tiefe. ${flat ? 'Abweichung: größter Abstand der Profilkontur von der ebenen Modulfläche (Sehne zwischen Vorder- und Hinterkante des Moduls), in mm und bezogen auf die Tiefe.' : 'Stich: größter Abstand der Kontur von der Sehne einer Zelle, bezogen auf ihre Länge. Dehnung: ε = κ·t/2 mit der größten örtlichen Krümmung über die Zelle.'} Profil ${esc((C.foil0 || C.foil).name)}.</caption>`;
 }
 // Einbau der Module: gebogen (glatt oder mit Umschlag an der Kante) oder eben (Facetten), nebeneinander gerechnet (ext.js)
 function renderMount(R) {
@@ -197,7 +222,7 @@ function renderMount(R) {
   }
   const list = cached('mount', () => mountStudy(P, S.comps)), cur = P.cellMount === 'flat' ? 'flat' : P.transition === 'trip' ? 'trip' : 'bent', b0 = list[0];
   const fl = list.find(r => r.k === 'flat'), fc = fl.C.solar.facet, so0 = b0.C.solar;
-  $('#mount-sub').textContent = `Gleiche Auslegung, nur der Einbau der Module verschieden, Auslegungstag ${fmtDoy(R.n, R.y)}. Gebogen folgt jede Zelle der Oberseite, die Kontur bleibt glatt (Grenze: Biegung der Zelle). Eben liegt jedes Modul als gerade Sehne auf der Kontur, höchstens ${nf(clamp(P.facetDev ?? 1.5, 0.1, 5), 1)} % der Tiefe darunter: Das Profil wird dünner und flacher und knickt an den Modulkanten. Seine Polaren rechnet NeuralFoil nach; die Knicke lösen den Umschlag aus, angenommen an der Vorderkante des ersten Moduls. Zeile anklicken zum Übernehmen.`;
+  $('#mount-sub').textContent = `Gleiche Auslegung, nur der Einbau der Module verschieden, Auslegungstag ${fmtDoy(R.n, R.y)}. Gebogen folgt jede Zelle der Oberseite, die Kontur bleibt glatt (Grenze: Biegung der Zelle). Eben liegt jedes Modul als gerade Sehne auf der Kontur, höchstens ${nf(clamp(P.facetDev ?? 1.5, 0.1, 5), 1)} % der Tiefe darunter: Das Profil wird dünner und flacher und knickt an den Modulkanten. Seine Polaren rechnet NeuralFoil nach; die Knicke lösen den Umschlag aus, angenommen an der Vorderkante des ersten Moduls. Zeile anklicken zum Übernehmen.${dcOhne(R.C)}`;
   mountSVG($('#svg-mount'), list);
   const d = (v, v0, dig, good) => (Math.abs(v - v0) < 0.5 * Math.pow(10, -dig) ? '' : ` <span class="${(v > v0) === good ? 'good' : 'crit'}">${nfs(v - v0, dig)}</span>`);
   const tx = r => (fin(r.tExc) ? r.tExc : null), en = r => (r.endur == null ? null : r.endur);
@@ -234,13 +259,15 @@ function renderStudy(R) {
   const P = S.params, tabs = $('#study-tabs');
   if (!tabs.children.length) tabs.innerHTML = Object.entries(SWEEPS).map(([k, s]) => `<button class="tab" role="tab" type="button" data-st="${k}">${esc(s.label.replace(/ \(.*\)/, k === 'spanAR' ? ' (Streckung fest)' : ''))}</button>`).join('');
   $$('#study-tabs .tab').forEach(t => t.setAttribute('aria-selected', String(t.dataset.st === UI.studyTab)));
-  const sw = SWEEPS[UI.studyTab], res = cached('study-' + UI.studyTab, () => sweep(P, S.comps, sw.vals(P), sw.map));
-  const x0 = res[0].x, x1 = res[res.length - 1].x, cur = UI.studyTab === 'chord' ? P.area / P.span : UI.studyTab === 'solarArea' ? R.C.solar.a : P[UI.studyTab === 'spanAR' ? 'span' : UI.studyTab];
+  // DATCOM-Vorrang nur, wenn die Studie keine Eingabe der DATCOM-Rechnung verändert (Akkumasse, Zellfläche); sonst alle mit den Formeln
+  const sw = SWEEPS[UI.studyTab], vals = sw.vals(P), keys = [...new Set(vals.flatMap(v => { const Q = sw.map(P, v); return Object.keys(Q).filter(k => Q[k] !== P[k]); }))];
+  const ov = dcOvFuer(keys), res = cached('study-' + UI.studyTab, () => sweep(P, S.comps, vals, sw.map, ov));
+  const x0 = res[0].x, x1 = res[res.length - 1].x, cur = UI.studyTab === 'chord' ? P.area / P.span : UI.studyTab === 'solarArea' ? R.C.solar.a : UI.studyTab === 'mBatt' ? R.C.mass.batt : P[UI.studyTab === 'spanAR' ? 'span' : UI.studyTab];
   const tx = res.map(r => [r.x, fin(r.tExc) ? r.tExc : NaN]), en = res.map(r => [r.x, r.endur ?? 48]), pt = res.map(r => [r.x, r.pTot]), ms = res.map(r => [r.x, r.m]);
   const bestT = res.filter(r => fin(r.tExc)).reduce((a, b) => (b.tExc > (a ? a.tExc : -1e9) ? b : a), null);
   lineChart($('#ch-study'), { h: 210, title: `Excess Time über ${sw.label}`, x: { min: x0, max: x1, fmt: v => nf(v, x1 - x0 < 3 ? 2 : 1), tipFmt: v => nf(v, 2) + ' ' + sw.unit, title: `${sw.label} (${sw.unit})` }, y: { min: Math.min(-12, ...tx.map(p => p[1]).filter(fin)), max: Math.max(8, ...tx.map(p => p[1]).filter(fin)), fmt: v => nf(v, 0) + ' h' }, series: [{ name: 'Excess Time', c: 1, pts: tx, fmt: v => nfs(v, 1) + ' h' }], hlines: [{ y: P.tExcReq, label: 'gefordert' }], vlines: [{ x: cur, label: 'aktuell' }], marks: bestT ? [{ x: bestT.x, y: bestT.tExc, c: 1, label: 'Optimum' }] : [], tipExtra: x => { const r = res.reduce((a, b) => (Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a)); return `<div class="row"><span>Abflugmasse</span><b>${nf(r.m, 2)} kg</b></div><div class="row"><span>Leistung Tag</span><b>${nf(r.pTot, 1)} W</b></div><div class="row"><span>Struktur</span><b>${nf(r.mStruct, 2)} kg</b></div>`; } });
   lineChart($('#ch-study2'), { h: 180, title: `Ausdauer ab ${P.tStart} mit vollem Akku`, x: { min: x0, max: x1, fmt: v => nf(v, x1 - x0 < 3 ? 2 : 1), tipFmt: v => nf(v, 2) + ' ' + sw.unit }, y: { min: 0, max: 48, ticks: [0, 12, 24, 36, 48], fmt: v => nf(v, 0) + ' h' }, series: [{ name: 'Ausdauer', c: 3, pts: en, fmt: v => (v >= 48 ? '≥ 48' : nf(v, 1)) + ' h' }], vlines: [{ x: cur, label: 'aktuell' }] });
-  $('#study-sub').textContent = `Eine Größe verändert, alles andere fest. Strukturmasse, Zellfläche und Polaren werden jeweils neu gerechnet${UI.studyTab === 'span' || UI.studyTab === 'spanAR' || UI.studyTab === 'chord' ? (P.solarMode === 'fill' ? ' (so viele ganze Zellen, wie jeweils passen)' : P.solarMode === 'count' ? ' (feste Zellzahl)' : ' (Zellfläche wächst mit der Flügelfläche)') : UI.studyTab === 'solarArea' ? ' (Zellfläche frei vorgegeben, ohne Zellraster)' : ''}. Auslegungstag ${fmtDoy(R.n, R.y)}.`;
+  $('#study-sub').textContent = `Eine Größe verändert, alles andere fest. Strukturmasse, Zellfläche und Polaren werden jeweils neu gerechnet${UI.studyTab === 'span' || UI.studyTab === 'spanAR' || UI.studyTab === 'chord' ? (P.solarMode === 'fill' ? ' (so viele ganze Zellen, wie jeweils passen)' : P.solarMode === 'count' ? ' (feste Zellzahl)' : ' (Zellfläche wächst mit der Flügelfläche)') : UI.studyTab === 'solarArea' ? ' (Zellfläche frei vorgegeben, ohne Zellraster)' : ''}. Auslegungstag ${fmtDoy(R.n, R.y)}.${ov ? '' : dcOhne(R.C)}`;
 }
 $('#study-tabs').addEventListener('click', e => { const t = e.target.closest('[data-st]'); if (!t) return; UI.studyTab = t.dataset.st; saveUI(); renderStudy(R); });
 
@@ -367,7 +394,8 @@ async function runWeather() {
   WX.running = true; const prog = $('#wx-prog'), bar = prog.firstElementChild; prog.hidden = false; bar.style.width = '0%';
   $('#wx-sub').textContent = 'Rechne …';
   try {
-    const C = buildCase(P, S.comps), it = yearSimIter(C, W, { daily: true });
+    // derselbe Entwurf wie in der Hauptrechnung (mit DATCOM-Vorrang, wenn sie ihn nutzt)
+    const C = buildCase(P, S.comps, undefined, dcOvFuer([])), it = yearSimIter(C, W, { daily: true });
     let r = it.next(), t0 = performance.now();
     while (!r.done) { if (performance.now() - t0 > 40) { bar.style.width = (r.value * 100).toFixed(0) + '%'; await new Promise(res => setTimeout(res, 0)); t0 = performance.now(); } r = it.next(); }
     WX.result = { ys: r.value, W, ms: P.weather === 'gen' ? genMonths().map((m, i) => ({ ...m, H: m.kt * dailyH0([15, 46, 74, 105, 135, 166, 196, 227, 258, 288, 319, 349][i], P.lat).h0 })) : monthlyStats(W) };
@@ -428,14 +456,15 @@ RENDER.einsatz = (R) => {
   const alts = [60, 90, 120, 150, 200, 300, 500, 1000];
   const rows = cached('alt', () => alts.map(h => { const Q = { ...P, hAGL: h }, C2 = buildCase(Q, S.comps), m2 = missionPerf(C2); return { h, ir: m2.ir, rgb: m2.rgb, rate: m2.rateIr, amin: m2.fire.Amin, p: C2.pProp, u: m2.ws.u }; }));
   $('#tbl-alt').innerHTML = `<thead><tr><th class="n">Höhe</th><th class="n">Streifen IR</th><th class="n">GSD IR</th><th class="n">GSD RGB</th><th class="n">Fläche/h</th><th class="n">Brand min.</th><th class="n">Wind</th><th class="n">Antrieb</th><th>Luftraum</th></tr></thead><tbody>` +
-    rows.map(r => `<tr${Math.abs(r.h - P.hAGL) < 1 ? ' class="sel"' : ''}><td class="n">${nf(r.h, 0)} m</td><td class="n">${nf(r.ir.swath, 0)} m</td><td class="n">${nf(r.ir.gsd * 100, 1)} cm</td><td class="n">${nf(r.rgb.gsd * 100, 1)} cm</td><td class="n">${nf(r.rate, 1)} km²</td><td class="n">${nf(r.amin * 1e4, 1)} cm²</td><td class="n">${nf(r.u, 1)} m/s</td><td class="n">${nf(r.p, 1)} W</td><td>${r.h > 152 ? 'über 500 ft: höheres ARC' : 'unter 500 ft'}</td></tr>`).join('') + '</tbody>';
+    rows.map(r => `<tr${Math.abs(r.h - P.hAGL) < 1 ? ' class="sel"' : ''}><td class="n">${nf(r.h, 0)} m</td><td class="n">${nf(r.ir.swath, 0)} m</td><td class="n">${nf(r.ir.gsd * 100, 1)} cm</td><td class="n">${nf(r.rgb.gsd * 100, 1)} cm</td><td class="n">${nf(r.rate, 1)} km²</td><td class="n">${nf(r.amin * 1e4, 1)} cm²</td><td class="n">${nf(r.u, 1)} m/s</td><td class="n">${nf(r.p, 1)} W</td><td>${r.h > 152 ? 'über 500 ft: höheres ARC' : 'unter 500 ft'}</td></tr>`).join('') + '</tbody>' +
+    (dcOhne(R.C) ? `<caption>Antrieb: ${esc(dcOhne(R.C).trim())}</caption>` : '');
 };
 
 /* ---------- Robustheit ---------- */
 RENDER.robustheit = (R) => {
   const P = S.params, tor = cached('torn', () => tornado(P, S.comps));
   $('#torn').innerHTML = tornadoHTML(tor.rows, 'h');
-  $('#torn-sub').textContent = `Änderung der Excess Time am ${fmtDoy(R.n, R.y)}, wenn eine Größe um eine Standardabweichung schlechter (rot) oder besser (blau) ausfällt. Basis ${fin(tor.base.tExc) ? nfs(tor.base.tExc, 1) + ' h' : '–'}. Ganz oben stehen die Größen, die ihr am genauesten kennen oder messen solltet.` + (tor.base.per && !(tor.base.per.tCm > 0) ? ' Die Akkuenergie wirkt hier nicht, weil der Akku im Dauerflug tagsüber nie voll wird – die Solarleistung ist der Engpass.' : '');
+  $('#torn-sub').textContent = `Änderung der Excess Time am ${fmtDoy(R.n, R.y)}, wenn eine Größe um eine Standardabweichung schlechter (rot) oder besser (blau) ausfällt. Basis ${fin(tor.base.tExc) ? nfs(tor.base.tExc, 1) + ' h' : '–'}. Ganz oben stehen die Größen, die ihr am genauesten kennen oder messen solltet.` + (tor.base.per && !(tor.base.per.tCm > 0) ? ' Die Akkuenergie wirkt hier nicht, weil der Akku im Dauerflug tagsüber nie voll wird – die Solarleistung ist der Engpass.' : '') + dcOhne(R.C);
   runMC();
   $('#tbl-unc').innerHTML = '<thead><tr><th>Größe</th><th class="n">Standardabweichung</th></tr></thead><tbody>' + UNC.map(u => `<tr><td>${esc(u.label)}</td><td class="n">${u.param ? '±' + nf(u.sd, 0) + (u.key === 'sky' ? ' %-Punkte' : ' K') : '±' + nf(u.sd * 100, 0) + ' %'}</td></tr>`).join('') + '</tbody><caption>Normalverteilt, auf ±2,5 σ begrenzt, unabhängig. Die Werte sind Erfahrungswerte für ein Konzept vor dem Erstflug.</caption>';
 };
@@ -448,7 +477,7 @@ function runMC() {
     kpi('Excess Time', nfs(mc.p50, 1), 'h', `90 % zwischen ${nfs(mc.p5, 1)} und ${nfs(mc.p95, 1)} h`)
   ].join('');
   histogram($('#ch-mc'), { h: 200, title: `Verteilung der Excess Time (${mc.N} Läufe)`, vals: mc.res.map(r => r.tExc), min: Math.floor(Math.min(-12, mc.p5 - 1)), max: Math.ceil(Math.max(8, mc.p95 + 1)), bins: 32, cls: x => (x < 0 ? 'neg' : x >= P.tExcReq ? 'pos' : 'alt'), fmt: v => nf(v, 0) + ' h', xTitle: 'Excess Time (h)', vlines: [{ x: mc.p50, label: 'Median' }, { x: P.tExcReq, label: 'gefordert', dy: 14 }] });
-  $('#mc-sub').textContent = `Alle unsicheren Größen gleichzeitig zufällig gezogen, jeweils komplettes Flugzeug neu gerechnet. Rot: Akku leer vor Sonnenaufgang, hell: Dauerflug ohne geforderte Reserve, dunkel: mit Reserve.`;
+  $('#mc-sub').textContent = `Alle unsicheren Größen gleichzeitig zufällig gezogen, jeweils komplettes Flugzeug neu gerechnet. Rot: Akku leer vor Sonnenaufgang, hell: Dauerflug ohne geforderte Reserve, dunkel: mit Reserve.${dcOhne(R && R.C)}`;
 }
 $('#mc-run').addEventListener('click', () => { UI.mcSeed = Math.floor(Math.random() * 1e6); runMC(); });
 $('#mc-n').addEventListener('change', () => runMC());
@@ -513,7 +542,8 @@ $('#val-gen-run').addEventListener('click', async () => {
     const W = siteData('piemont'), ms = monthlyStats(W), P = { ...S.params, lat: W.lat, lon: W.lon, alt: W.elev, tz: 'auto' }, C = buildCase(P, S.comps);
     const a = yearSim(C, W); await new Promise(r => setTimeout(r, 0));
     const Wg = genWeather({ name: 'Generator', lat: W.lat, lon: W.lon, elev: W.elev, utc: 1, tc: 0.5 }, ms, 20, 7), b = yearSim(C, Wg);
-    groupBars($('#ch-valgen'), { h: 220, title: 'Einsatz gelingt (Anteil der Tage) – Piemont, euer Entwurf', cats: MONTHS, y: { min: 0, max: 1, fmt: v => nf(v * 100, 0) + ' %' }, series: [{ name: 'Echtes typisches Jahr (PVGIS)', c: 1, vals: a.months.map(m => m.mission), fmt: v => pct(v) }, { name: 'Generator, 20 Jahre', c: 2, vals: b.months.map(m => m.mission), fmt: v => pct(v) }] });
+    // anderer Ort, andere Höhe: ohne DATCOM-Vorrang (die Höhe geht in die DATCOM-Rechnung ein); gesagt, wenn die Hauptrechnung ihn nutzt
+    groupBars($('#ch-valgen'), { h: 220, title: 'Einsatz gelingt (Anteil der Tage) – Piemont, euer Entwurf' + (R && R.C && R.C.ov ? ' (Formeln ohne DATCOM-Vorrang)' : ''), cats: MONTHS, y: { min: 0, max: 1, fmt: v => nf(v * 100, 0) + ' %' }, series: [{ name: 'Echtes typisches Jahr (PVGIS)', c: 1, vals: a.months.map(m => m.mission), fmt: v => pct(v) }, { name: 'Generator, 20 Jahre', c: 2, vals: b.months.map(m => m.mission), fmt: v => pct(v) }] });
   } catch (err) { console.error(err); $('#ch-valgen').textContent = 'Fehler: ' + err.message; }
   btn.disabled = false; btn.textContent = 'Vergleich neu rechnen';
 });
@@ -548,7 +578,10 @@ const LIMITS = [
   'Einstrahlung über alle Kurse zur Sonne gemittelt. Gerade Transitflüge nach Süden oder Norden weichen ab. Abschattung der Flügelzellen durch Rumpf und Leitwerk ist nicht berücksichtigt; Zellen auf dem Höhenleitwerk mit gemitteltem Schatten des Seitenleitwerks.',
   'Wettergenerator: Tageswerte nach Bendt et al. mit Tag-zu-Tag-Korrelation 0,3; innerhalb des Tages gleichmäßige Bewölkung. Gewitterlagen, Nebel in Tälern und Rauch über Bränden sind nicht abgebildet.',
   'Akku: Kapazität in der kältesten Nachtstunde, Ladebegrenzung wie im ETH-Werkzeug. Innenwiderstand, Spannungslage und Alterung über Zyklen sind vereinfacht.',
-  'SORA: nur iGRC, Minderungen, ARC aus der Luftraumklasse und SAIL. OSO-Nachweise, Containment-Tabellen und nationale Regeln bitte im Original prüfen.'
+  'Studien und Entwurfssuche mit Digital DATCOM: Ein DATCOM-Ergebnis gilt nur für die Eingaben beim Start seiner Rechnung. Studien, die solche Eingaben verändern (Rumpf und Motor, Pfeilung, Spannweite und Flügeltiefe, Profil, Einbau der Module, Fahrt, Flughöhe, Robustheit, Einfluss der Stellgrößen), und die Entwurfssuche rechnen deshalb alle Varianten ohne DATCOM-Vorrang nur mit den Formeln und sind so gekennzeichnet; Unterschiede bilden sie auf demselben Rechenweg. Studien zu Akku, Zellfläche, Zellen auf dem Höhenleitwerk und Werkstoffen rechnen mit DATCOM wie die Hauptrechnung.',
+  'SORA: nur iGRC, Minderungen, ARC aus der Luftraumklasse und SAIL. OSO-Nachweise, Containment-Tabellen und nationale Regeln bitte im Original prüfen.',
+  'Digital DATCOM (USAF 1979) ist für Flugzeuge mit Reynoldszahlen ab etwa 10⁶ gemacht. Bei unserem Flügel (Re ≈ 2·10⁵) liegen manche Diagramme außerhalb ihres Bereichs; DATCOM verlängert sie dann (Liste in der Ansicht DATCOM). Profilwerte kommen deshalb aus den Polaren des Rechners, Widerstand, c_A,max und die Gelenkmomente des Höhenruders bleiben vorgegeben bei den Formeln. DATCOM rechnet starr und ohne Antrieb – nachgiebigen Träger, Propeller und Flügelbiegung legt der Rechner dazu. Das Komplettflugzeug rechnet DATCOM nur mit geradem Trapezflügel (gleichwertiges Trapez), seine Methode für Knickflügel passt nicht zu unseren Grundrissen, ein Seitenruder kennt es nicht, zwei Seitenleitwerke rechnet es als eines mit der Gesamtfläche und derselben Streckung. DATCOMs Gelenkmomente des Höhenruders liegen weit unter der Profiltheorie (Standardentwurf 47 %, gemessen meist 50–70 %); werden sie verwendet (eigene Wahl oder ältere DATCOM-Ergebnisse), warnt die Ansicht Ruder, dass der Servo nicht mehr konservativ ausgelegt ist. Jeder Lauf rechnet eine Machzahl (mindestens 0,02; die Reynoldszahl bleibt die echte) und höchstens 19 Anstellwinkel, vom Flügel im Abtrieb bis hinter den Abriss, solange der Flügel noch Auftrieb hat, um den Reiseflug und am Abriss in Schritten von 1°; die Nickdämpfung rechnet ein zweiter Lauf ab dem Reiseflug-α. Erreicht DATCOM den Auftrieb des Reiseflugs nicht (Entwurf nach DATCOM über dem Abriss), gelten für Auftriebsanstieg, Neutralpunkt, Abwind und Ableitungen die Formeln. C_nβ und C_Yβ des Rumpfes nimmt DATCOM von der Gondel ohne Leitwerksträger, weil seine Rumpfmethoden für Gondel und Träger als einen langen dünnen Körper nicht gelten. Läufe mit NaN oder unendlichen Werten in den Ergebnissen gelten als gescheitert. Dämpfungsbeiwerte, die DATCOM unplausibel liefert (C_lp, C_mq, C_nr nicht negativ oder mehr als dreimal so groß bzw. kleiner als ein Drittel der Formel, starr und ohne Antrieb gerechnet), bleiben bei der Formel.',
+  'CATIA-Import (STEP): die Flächen werden abgetastet, Löcher und Schlitze gelten als geschlossen. STEP enthält keine Massen, der Schwerpunkt kommt aus dem Rechner. Schnitte an Ruderspalten, Aussparungen oder Knicken verwirft der Leser als Ausreißer (Hinweis in der Ansicht DATCOM); liegt ein Rumpfschnitt in einer Fuge zwischen Schalenteilen, misst er über die Fuge hinweg. DATCOM kennt nur einen Rumpf und ein Seitenleitwerk: Teile neben der Mittelebene (Träger eines Doppelträgers, Außengondeln) zählen nicht zum Rumpf, mehrere Seitenleitwerke gehen als ein Ersatzleitwerk mit der Gesamtfläche und gleicher Streckung ein, wie im Rechner-Weg (Doppelträger nur an künstlich verschobenen Teilen geprüft). Erprobt an den Modellen v1 bis v4 (gerade Trapez- und Knickflügel, Achsen x hinten, y rechts, z oben); elliptische Grundrisse, Winglets, starke Pfeilung, V-Leitwerk und Nurflügel sind ungeprüft.'
 ];
 const SOURCES = [
   ['Leutenegger, Jabas, Siegwart (2011): Solar Airplane Conceptual Design and Performance Estimation, J. Intell. Robot. Syst. 61', 'https://doi.org/10.1007/s10846-010-9484-x'],
@@ -576,7 +609,10 @@ const SOURCES = [
   ['Diederich, Budiansky (1948): Divergence of Swept Wings, NACA TN 1680; Weisshaar (1980): Divergence of Forward Swept Composite Wings, J. Aircraft 17', 'https://www.abbottaerospace.com/downloads/naca-tn-1680-divergence-of-swept-wings'],
   ['EASA CS-23 / CS-22: Flatterfreiheit bis 1,2 × V_D (sinngemäß übernommen)', ''],
   ['Drela: QPROP – Propeller- und Motoranalyse, generisches Profil und Motormodell erster Ordnung', 'https://web.mit.edu/drela/Public/web/qprop'],
-  ['McCrink, Gregory (2017): Blade Element Momentum Modeling of Low-Reynolds Electric Propulsion Systems, J. Aircraft 54 – APC-10x7E-Messung', 'https://typeset.io/pdf/blade-element-momentum-modeling-of-low-re-small-uas-electric-5apq3vvgli.pdf']
+  ['McCrink, Gregory (2017): Blade Element Momentum Modeling of Low-Reynolds Electric Propulsion Systems, J. Aircraft 54 – APC-10x7E-Messung', 'https://typeset.io/pdf/blade-element-momentum-modeling-of-low-re-small-uas-electric-5apq3vvgli.pdf'],
+  ['Williams, Vukelich (1979): The USAF Stability and Control Digital DATCOM, AFFDL-TR-79-3032 – Programm und Beispielfälle in der Fassung von Public Domain Aeronautical Software (PDAS)', 'https://www.pdas.com/datcom.html'],
+  ['Feldman, Gay, Maimone, Schryer (1990): A Fortran-to-C Converter (f2c, libf2c) – Übersetzung von DATCOM nach C, dann mit Zig nach WebAssembly', 'https://www.netlib.org/f2c/'],
+  ['ISO 10303-21 (STEP-Austauschformat, AP203/AP214); Piegl, Tiller: The NURBS Book – CATIA-Import', '']
 ];
 
 /* ---------- Zurücksetzen, Vorlagen (Datei-Dialog: ui-doc.js) ---------- */
@@ -606,7 +642,7 @@ function init() {
 /* ---------- Akkuspannung über dem Ladezustand ---------- */
 function renderBattV(R) {
   const { C, P, mis, per } = R, b = cached('battv', () => battReport(C)), pk = b.pk, cut = pk.uCut, nS = pk.nS;
-  $('#bv-sub').textContent = `${nS} Zellen in Reihe, ${nf(pk.Q, 1)} Ah (${pk.crv.name}, Ruhespannung nach ${pk.crv.src}; Innenwiderstand über dem Ladezustand nach Chen & Rincón-Mora 2006). Pack ${nf(pk.R50 * 1000, 0)} mΩ bei 50 % Ladung.`;
+  $('#bv-sub').textContent = `${nS} Zellen in Reihe${C.P.battNP > 0 ? ` × ${nf(Math.round(C.P.battNP), 0)} parallel (${nf(C.P.battCellAh, 2)} Ah, ${nf(C.P.battCellG, 1)} g je Zelle, Pack ${nf(C.mass.batt, 2)} kg, ${nf(C.P.battSpec, 0)} Wh/kg)` : ''}, ${nf(pk.Q, 1)} Ah (${pk.crv.name}, Ruhespannung nach ${pk.crv.src}; Innenwiderstand über dem Ladezustand nach Chen & Rincón-Mora 2006). Pack ${nf(pk.R50 * 1000, 0)} mΩ bei 50 % Ladung.`;
   const cr = b.climbRes, cf = b.climbFull;
   $('#kpis-bv').innerHTML = [
     kpi('Packspannung', nf(b.U100, 1), 'V', `voll · bei Reserve ${nf(b.Ures, 1)} V · leer ${nf(b.U0, 1)} V (Ruhespannung)`),

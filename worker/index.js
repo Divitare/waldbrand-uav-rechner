@@ -28,6 +28,26 @@ const json = (data, status = 200) => new Response(JSON.stringify(data), {
 });
 const clean = (s, max) => String(s ?? '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, max);
 const newId = () => crypto.randomUUID().replace(/-/g, '').slice(0, 12);
+// Große Werte (eigene Wetterdatei, Ergebnis von Digital DATCOM) stehen nur verkürzt im Änderungsprotokoll. Beim DATCOM-Ergebnis
+// mit Kurzfassung: Geometrie, Datei, an/aus, Zeitpunkt der Rechnung, Wahl der Quelle – damit zeigt der Verlauf, was sich
+// geändert hat, und „Rückgängig“ kann Ein-/Ausschalten und die Wahl der Quelle zurücknehmen (gleiche Rechnung, at gleich)
+function bigEntry(path, v) {
+  if (!v || v.length <= 3000) return v;
+  const o = { _big: true, n: v.length };
+  if (path === 'dc') {
+    try {
+      const d = JSON.parse(v);
+      o.modus = d.modus === 'catia' ? 'catia' : 'rechner'; o.on = !!d.on; o.at = clean(d.at, 40); o.rev = Number(d.rev) || 0;
+      o.datei = d.datei && typeof d.datei === 'object' ? clean(d.datei.name, 120) : '';
+      o.use = {}; for (const [k, x] of Object.entries(d.use && typeof d.use === 'object' ? d.use : {}).slice(0, 20)) if (/^[a-z]{1,12}$/.test(k) && (x === 'd' || x === 'f')) o.use[k] = x;
+    } catch { /* nur die Länge */ }
+  }
+  return JSON.stringify(o);
+}
+const UNDO_BIG = {
+  wx: 'Die eigene Wetterdatei lässt sich nicht einzeln zurücknehmen – dafür einen gespeicherten Stand wiederherstellen.',
+  dc: 'Das DATCOM-Ergebnis steht nur verkürzt im Protokoll und lässt sich hier nicht zurücknehmen (es wurde inzwischen neu gerechnet, gelöscht oder stammt aus einer anderen Rechnung) – in der Ansicht DATCOM ein- oder ausschalten, neu rechnen oder einen gespeicherten Stand wiederherstellen.'
+};
 
 // Passwortvergleich in konstanter Zeit
 function keyOk(given, env) {
@@ -52,8 +72,8 @@ function keyFromProtocols(request) {
 
 /* ---------- Dokument als Pfad-Wert-Paare (gleich wie in calc/src/team.js) ----------
    p/<Eingabe>  c/<Komponente> (ganzes Objekt; Felder einzeln als c/<id>/<Feld>)  co (Reihenfolge)
-   r/<Ziel> (Anforderung)  n/<Ziel>/<id> (Kommentar)  gen  wx  meta/<Schlüssel>  preset */
-const PATH_RE = /^(p\/[A-Za-z0-9_]{1,40}|c\/[A-Za-z0-9_-]{1,60}(\/[A-Za-z0-9_]{1,30})?|co|r\/[a-z]:[A-Za-z0-9_]{1,40}|n\/(model|[a-z]:[A-Za-z0-9_-]{1,60})\/[A-Za-z0-9_-]{1,40}|gen|wx|meta\/[A-Za-z0-9_]{1,30}|preset)$/;
+   r/<Ziel> (Anforderung)  n/<Ziel>/<id> (Kommentar)  gen  wx  dc (Ergebnis von Digital DATCOM)  meta/<Schlüssel>  preset */
+const PATH_RE = /^(p\/[A-Za-z0-9_]{1,40}|c\/[A-Za-z0-9_-]{1,60}(\/[A-Za-z0-9_]{1,30})?|co|r\/[a-z]:[A-Za-z0-9_]{1,40}|n\/(model|[a-z]:[A-Za-z0-9_-]{1,60})\/[A-Za-z0-9_-]{1,40}|gen|wx|dc|meta\/[A-Za-z0-9_]{1,30}|preset)$/;
 function docToKV(doc) {
   const kv = new Map(), d = doc && typeof doc === 'object' ? doc : {};
   for (const [k, v] of Object.entries(d.params || {})) kv.set('p/' + k, v);
@@ -64,13 +84,14 @@ function docToKV(doc) {
   for (const [t, list] of Object.entries(d.notes || {})) for (const n of Array.isArray(list) ? list : []) if (n && n.id) kv.set(`n/${t}/${n.id}`, n);
   if (d.gen != null) kv.set('gen', d.gen);
   if (d.wx != null) kv.set('wx', d.wx);
+  if (d.dc != null) kv.set('dc', d.dc);
   for (const [k, v] of Object.entries(d.meta || {})) kv.set('meta/' + k, v);
   if (d.preset != null) kv.set('preset', d.preset);
   for (const k of [...kv.keys()]) if (!PATH_RE.test(k)) kv.delete(k);
   return kv;
 }
 function kvToDoc(kv) {
-  const d = { v: 8, params: {}, comps: [], gen: null, wx: null, req: {}, notes: {}, meta: {}, preset: '' }, comps = new Map();
+  const d = { v: 8, params: {}, comps: [], gen: null, wx: null, dc: null, req: {}, notes: {}, meta: {}, preset: '' }, comps = new Map();
   let order = [];
   for (const [path, v] of kv) {
     const i = path.indexOf('/'), a = i < 0 ? path : path.slice(0, i), rest = i < 0 ? '' : path.slice(i + 1);
@@ -81,6 +102,7 @@ function kvToDoc(kv) {
     else if (a === 'n') { const j = rest.lastIndexOf('/'), t = rest.slice(0, j); (d.notes[t] = d.notes[t] || []).push(v); }
     else if (a === 'gen') d.gen = v;
     else if (a === 'wx') d.wx = v;
+    else if (a === 'dc') d.dc = v;
     else if (a === 'meta') d.meta[rest] = v;
     else if (a === 'preset') d.preset = v;
   }
@@ -201,6 +223,17 @@ export class ModelRoom extends DurableObject {
   kvMap() { const m = new Map(); for (const r of this.sql.exec('SELECT path, val FROM kv')) m.set(r.path, JSON.parse(r.val)); return m; }
   doc() { return kvToDoc(this.kvMap()); }
   seq() { const r = this.sql.exec('SELECT MAX(seq) AS s FROM ops').toArray()[0]; return (r && r.s) || 0; }
+  // DATCOM-Ergebnis vor einer Änderung aus der Kurzfassung im Protokoll (bigEntry): nur bei derselben Rechnung wie jetzt
+  // (gleiches at) – dann unterscheiden sich die Stände nur in an/aus und der Wahl der Quelle. Sonst undefined.
+  dcBack(prev) {
+    let o = null, cur = null;
+    try { o = JSON.parse(prev); } catch { return undefined; }
+    if (!o || !o.at) return undefined;
+    const row = this.sql.exec('SELECT val FROM kv WHERE path = ?', 'dc').toArray()[0];
+    try { cur = row ? JSON.parse(row.val) : null; } catch { cur = null; }
+    if (!cur || typeof cur !== 'object' || cur.at !== o.at) return undefined;
+    return { ...cur, on: !!o.on, use: o.use && typeof o.use === 'object' ? o.use : {} };
+  }
   // RPC: neues Modell anlegen (oder überschreiben)
   async init(id, doc, by, what) {
     this.ctx.storage.transactionSync(() => {
@@ -280,16 +313,17 @@ export class ModelRoom extends DurableObject {
       this.sendTo(ws, { t: 'hist', items: rows.map(r => ({ seq: r.seq, ts: r.ts, by: r.by, path: r.path, val: short(r.val), prev: short(r.prev), grp: r.grp })), more: rows.length === lim });
     } else if (m.t === 'undo' && Array.isArray(m.seqs)) {
       // Änderungen zurücknehmen: jeder Pfad zurück auf den Wert davor (als neue Änderung, also selbst wieder umkehrbar)
+      // Je Pfad zählt die älteste gewählte Änderung (neueste zuerst, ältere überschreiben); große Werte stehen nur verkürzt im
+      // Protokoll: das DATCOM-Ergebnis lässt sich zurücknehmen, solange es dieselbe Rechnung ist (nur an/aus und Wahl der Quelle)
       const seqs = m.seqs.map(Number).filter(Number.isFinite).sort((x, y) => y - x).slice(0, 500), back = new Map();
-      let skipped = 0;
       for (const s of seqs) {
         const r = this.sql.exec('SELECT path, prev FROM ops WHERE seq = ?', s).toArray()[0];
         if (!r || !PATH_RE.test(r.path) || r.path === 'meta/created') continue;
-        if (r.prev && r.prev.startsWith('{"_big"')) { skipped++; continue; } // große Werte (Wetterdatei) stehen nur verkürzt im Protokoll
-        back.set(r.path, r.prev == null ? null : JSON.parse(r.prev));
+        if (r.prev && r.prev.startsWith('{"_big"')) { const v = r.path === 'dc' ? this.dcBack(r.prev) : undefined; back.set(r.path, v === undefined ? { skip: true } : { val: v }); continue; }
+        back.set(r.path, { val: r.prev == null ? null : JSON.parse(r.prev) });
       }
-      if (skipped) this.sendTo(ws, { t: 'err', msg: 'Die eigene Wetterdatei lässt sich nicht einzeln zurücknehmen – dafür einen gespeicherten Stand wiederherstellen.' });
-      const res = this.applyOps([...back].map(([path, val]) => ({ path, val })), a.name, a.sid, 'undo');
+      for (const [path, b] of back) if (b.skip) this.sendTo(ws, { t: 'err', msg: UNDO_BIG[path] || 'Ein großer Wert steht nur verkürzt im Protokoll und lässt sich nicht einzeln zurücknehmen – dafür einen gespeicherten Stand wiederherstellen.' });
+      const res = this.applyOps([...back].filter(([, b]) => !b.skip).map(([path, b]) => ({ path, val: b.val })), a.name, a.sid, 'undo');
       if (res.length) this.broadcast({ t: 'ops', by: a.name, sid: a.sid, ts: Date.now(), ops: res, undo: true });
       this.touch(a.name);
     } else if (m.t === 'vsave') {
@@ -339,9 +373,8 @@ export class ModelRoom extends DurableObject {
           if (val === null) this.sql.exec('DELETE FROM kv WHERE path = ?', o.path);
           else this.sql.exec('INSERT INTO kv (path, val) VALUES (?, ?) ON CONFLICT(path) DO UPDATE SET val = excluded.val', o.path, s);
         }
-        // große Werte (Wetterdatei) nur verkürzt ins Protokoll
-        const big = v => (v && v.length > 3000 ? JSON.stringify({ _big: true, n: v.length }) : v);
-        this.sql.exec('INSERT INTO ops (ts, by, sid, path, val, prev, grp) VALUES (?, ?, ?, ?, ?, ?, ?)', now, clean(by, 60), clean(sid, 40), o.path, big(s), big(prev), grp || null);
+        // große Werte (Wetterdatei, DATCOM-Ergebnis) nur verkürzt ins Protokoll (bigEntry)
+        this.sql.exec('INSERT INTO ops (ts, by, sid, path, val, prev, grp) VALUES (?, ?, ?, ?, ?, ?, ?)', now, clean(by, 60), clean(sid, 40), o.path, bigEntry(o.path, s), bigEntry(o.path, prev), grp || null);
         const seq = this.sql.exec('SELECT last_insert_rowid() AS s').toArray()[0].s;
         out.push({ seq, id: o.id ?? null, path: o.path, val });
       }

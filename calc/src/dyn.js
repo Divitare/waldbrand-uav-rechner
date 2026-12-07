@@ -24,7 +24,7 @@ function derivatives(C, opt = {}) {
   // Seitenleitwerk: Helmbold mit Endscheibenwirkung des Höhenleitwerks (DATCOM 5.3.1.1: am Fuß 1,55, oben 1,75,
   // Doppelleitwerk 1,4), Seitenwind-/Staudruckfaktor nach DATCOM (Hochdecker), Propellerstrahl und nachgiebiger Träger
   const g = bal.g, kAV = C.cfg.fus === 'twin' ? 1.4 : C.cfg.tail === 'T' ? 1.75 : 1.55, av = helmbold(kAV * P.arV, 2 * Math.PI * 0.9);
-  const lvv = g.xvLE + 0.25 * tg.cv + g.vSw * 0.46 * tg.bv - bal.xcg, zv = g.zV0 + 0.46 * tg.bv - bal.zcg;
+  const lvv = g.xacV - bal.xcg, zv = g.zV0 + tg.zMacV - bal.zcg;
   const fx = C.struct && C.struct.tail && C.struct.tail.flex, qv = 0.5 * rho * V * V * (C.pw ? C.pw.etaV : 1), kFlexV = fx ? 1 / (1 + qv * av * tg.Svf * fx.V) : 1;
   const sw = (0.724 + 3.06 * (tg.Sv / S) / (1 + Math.cos(pf.sweep * DEG)) - 0.4 * (bal.g.zw / P.fusD) + 0.009 * pf.AR) * (C.pw ? C.pw.etaV : 1) * kFlexV, ev = 0.9;
   const CYbV = -av * sw * tg.Sv / S;
@@ -43,9 +43,9 @@ function derivatives(C, opt = {}) {
     CYb: CYbV + CYbF + CYbP, Clb: ClbW + ClbWF - av * sw * (tg.Sv / S) * (zv / b), Cnb: av * sw * (tg.Sv / S) * (lvv / b) + CnbF + CnbP,
     CYp: 2 * CYbV * zv / b, Clp: ll.Clp + ClpH + 2 * CYbV * (zv / b) ** 2, Cnp: wl.Cnp - 2 / (b * b) * lvv * zv * CYbV,
     CYr: -2 * CYbV * lvv / b * ev, Clr: wl.Clr - 2 * CYbV * (zv / b) * (lvv / b) * ev, Cnr: wl.Cnr + 2 * CYbV * (lvv / b) ** 2 * ev,
-    gFlex, gGeo, ClbSweep: wl.ClbSweep, ClbDih: ll.ClbDih * gGeo, ClbFlex: ll.ClbDihFull * gFlex, ClbWF, ClbV: -av * sw * (tg.Sv / S) * (zv / b), CnbV: av * sw * (tg.Sv / S) * (lvv / b), CnbF, CnbP, CmqW, VH, VV: tg.Sv * lvv / (S * b), zv, lvv, kFlexV, av
+    gFlex, gGeo, CYbP, ClbSweep: wl.ClbSweep, ClbDih: ll.ClbDih * gGeo, ClbFlex: ll.ClbDihFull * gFlex, ClbWF, ClbV: -av * sw * (tg.Sv / S) * (zv / b), CnbV: av * sw * (tg.Sv / S) * (lvv / b), CnbF, CnbP, CmqW, VH, VV: tg.Sv * lvv / (S * b), zv, lvv, kFlexV, av
   };
-  return d;
+  return dcmAbleitungen(C, d, opt);
 }
 function lonMatrix(x) {
   const md = x.m - x.Zwd;

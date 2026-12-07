@@ -46,7 +46,7 @@ function shadeCasters(C, g) {
   const fys = tg.nFin > 1 ? [-g.yB, g.yB] : [0];
   for (const y of fys) {
     const tipLE = g.xvLE + g.vSw * tg.bv;
-    out.push({ k: 'fin', n: tg.nFin > 1 ? 'Seitenleitwerke' : 'Seitenleitwerk', w: 1, poly: [[g.xvLE, y, g.zV0], [tipLE, y, g.zV1], [tipLE + 0.62 * tg.cv, y, g.zV1], [g.xvTE, y, g.zV0]] });
+    out.push({ k: 'fin', n: tg.nFin > 1 ? 'Seitenleitwerke' : 'Seitenleitwerk', w: 1, poly: [[g.xvLE, y, g.zV0], [tipLE, y, g.zV1], [tipLE + tg.cvT, y, g.zV1], [g.xvTE, y, g.zV0]] });
   }
   if (g.nac) { const n = g.nac, r = n.d / 2, pts = []; for (const x of [n.x0, n.x1]) for (const y of [-r, r]) for (const z of [n.z - r, n.z + r]) pts.push([x, y, z]); out.push({ k: 'nac', n: 'Motorgondel', w: 1, body: pts }); }
   if (g.pyl) { const y = g.pyl; out.push({ k: 'pyl', n: 'Pylon', w: 1, poly: [[y.x0, 0, y.z0], [y.x0 + 0.03, 0, y.z1], [y.x1, 0, y.z1], [y.x1, 0, y.z0]] }); }

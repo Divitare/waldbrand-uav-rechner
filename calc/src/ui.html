@@ -65,6 +65,7 @@
       <a href="#anforderungen" data-v="anforderungen">Anforderungen</a>
       <a href="#entwurf" data-v="entwurf">Entwurf</a>
       <a href="#validierung" data-v="validierung">Validierung</a>
+      <a href="#datcom" data-v="datcom">DATCOM</a>
       <a href="#formeln" data-v="formeln">Formeln</a>
       <!--TEAM-NAV-->
     </nav>
@@ -189,6 +190,8 @@
           <div class="panel"><div class="panel-head"><div><h2>Steifigkeit entlang der Spannweite</h2><p id="stiff-sub"></p></div></div><div class="chart" id="ch-stiff"></div><div class="chart" id="ch-axes"></div></div>
           <div class="panel"><div class="panel-head"><div><h2>Eigenformen (Halbflügel)</h2><p id="modes-sub"></p></div></div><div class="chart" id="ch-modes"></div><div class="table-wrap" style="margin-top:10px"><table class="data" id="tbl-modes-s"></table></div></div>
         </div>
+        <div class="panel"><div class="panel-head"><div><h2>Druckgurt: Spannung und Stabilität</h2><p id="cap-sub"></p></div></div>
+          <div class="two"><div class="chart" id="ch-cap"></div><div class="chart" id="ch-capt"></div></div></div>
         <div class="panel"><div class="panel-head"><div><h2>Flatterdiagramm</h2><p id="vg-sub"></p></div></div>
           <div class="two"><div class="chart" id="ch-vg"></div><div class="chart" id="ch-vf"></div></div></div>
         <div class="panel"><div class="panel-head"><div><h2>Ganzes Flugzeug, Leitwerk und Ruder</h2><p id="vib-sub"></p></div></div>
@@ -212,8 +215,10 @@
   <section class="view" id="v-antrieb" data-view="antrieb" hidden>
     <div class="cols">
       <div class="side">
-        <div class="panel"><h3 class="first">Propeller</h3><div class="pgrid" data-form="propb"></div></div>
-        <div class="panel"><h3 class="first">Motor, Regler, Akku</h3><div class="pgrid" data-form="motor"></div></div>
+        <div class="panel"><h3 class="first">Propeller</h3><div class="pgrid" data-form="propb"></div>
+          <div class="pgrid" style="margin-top:8px"><div class="field wide"><label for="sel-propdb">Klapppropeller aus der Liste</label><select id="sel-propdb"></select><span class="help">Größte gelistete Klapppropeller (Projektunterlagen P1). Übernimmt Durchmesser und Steigung.</span></div></div></div>
+        <div class="panel"><h3 class="first">Motor, Regler, Akku</h3><div class="pgrid" data-form="motor"></div>
+          <div class="pgrid" style="margin-top:8px"><div class="field wide"><label for="sel-motdb">Motor aus der Liste</label><select id="sel-motdb"></select><span class="help" id="motdb-note">Datenblattwerte (I₀ bei 18 V). Übernimmt Kv, Widerstand, Leerlaufstrom und Höchststrom; die Masse des Antriebs bleibt eine eigene Eingabe.</span></div></div></div>
       </div>
       <div class="main">
         <div class="panel"><div class="panel-head"><div><h2>Betriebspunkt Reiseflug</h2><p id="op-sub"></p></div><div id="op-act"></div></div>
@@ -291,12 +296,12 @@
   <!-- Komponenten -->
   <section class="view" id="v-komponenten" data-view="komponenten" hidden>
     <div class="panel">
-      <div class="panel-head"><div><h2>Bordsysteme und Nutzlast</h2><p>Leistung × Einschaltdauer ergibt den Mittelwert. Der Zeitplan legt fest, wann die Komponente läuft. Widerstandsfläche nur für außen liegende Teile. ⓘ öffnet eine Beschreibung mit Eignung je Einsatzart.</p></div>
+      <div class="panel-head"><div><h2>Bordsysteme und Nutzlast</h2><p>Mittelwert = Grundlast + (Leistung − Grundlast) × Einschaltdauer; die Grundlast liegt auch in der Aus-Zeit an (z. B. Leerlauf des Rechners). Der Zeitplan legt fest, wann die Komponente läuft. Widerstandsfläche nur für außen liegende Teile. ⓘ öffnet eine Beschreibung mit Eignung je Einsatzart.</p></div>
         <div class="chips" id="comp-presets"></div></div>
       <div class="table-wrap"><table class="comps" id="tbl-comps"></table></div>
       <div class="table-actions"><button class="btn" type="button" id="comp-add">+ Eigene Komponente</button><span class="status-msg" id="comp-msg"></span></div>
     </div>
-    <div class="panel"><div class="panel-head"><div><h2>Bordleistung nach Zeitplan</h2><p>Mittlere Leistung der Bordsysteme in den vier Betriebsarten.</p></div></div><div class="kpis" id="kpis-sched"></div></div>
+    <div class="panel"><div class="panel-head"><div><h2>Bordleistung nach Zeitplan</h2><p>Mittlere Leistung der Bordsysteme am Akku in den vier Betriebsarten: über die Spannungswandler des Bordnetzes, der Leerlauf des Motorreglers zählt zu „immer“.</p></div></div><div class="kpis" id="kpis-sched"></div><div class="pgrid" style="margin-top:10px" data-form="bus"></div></div>
   </section>
 
   <!-- Energie -->
@@ -496,6 +501,36 @@
 16;91.3</textarea><div class="pgrid" style="margin-top:10px" data-form="fit"></div><div class="table-actions"><button class="btn primary" type="button" id="fit-apply">Ausgleichskurve als Leistungsmodell übernehmen</button><span class="status-msg" id="fit-msg"></span></div></div><div><div class="chart" id="ch-fit"></div><div id="fit-out" class="note" style="margin-top:8px"></div></div></div></div>
     <div class="panel"><div class="panel-head"><div><h2>Grenzen des Modells</h2></div></div><ul class="src-list" id="limits"></ul></div>
     <div class="panel"><div class="panel-head"><div><h2>Quellen und Methoden</h2></div></div><ul class="src-list" id="sources"></ul></div>
+  </section>
+  <section class="view" id="v-datcom" data-view="datcom" hidden>
+    <div class="cols">
+      <div class="side">
+        <div class="panel"><h3 class="first">CATIA-Modell (STEP)</h3>
+          <p class="note">In CATIA: Datei › Speichern unter › Typ „stp“ (STEP). Das eigene CATIA-Format (.CATPart, .CATProduct) ist nicht offen lesbar; die STEP-Datei enthält dieselbe Geometrie. Die Datei bleibt im Browser und wird nirgends hochgeladen.</p>
+          <div class="drop" id="dc-drop">STEP-Datei (.stp) hier ablegen oder <label class="linkbtn" for="dc-file" style="cursor:pointer">Datei wählen</label><input type="file" id="dc-file" accept=".stp,.step,.STP,.STEP" hidden></div>
+          <div class="progress" id="dc-prog" style="margin-top:10px" hidden><div></div></div>
+          <p class="status-msg" id="dc-msg" role="status" style="margin-top:8px"></p>
+          <div class="note" id="dc-datei"></div>
+        </div>
+        <div class="panel"><h3 class="first">Rechnen</h3>
+          <div class="table-actions" style="margin-top:0"><button class="btn primary" type="button" id="dc-run">DATCOM mit CATIA-Geometrie</button><button class="btn" type="button" id="dc-run-r">DATCOM mit Geometrie des Rechners</button></div>
+          <label class="op-opt" style="margin-top:12px"><input type="checkbox" id="dc-on"> <span>Werte von Digital DATCOM im Rechner verwenden (Vorrang vor den Formeln, je Größe in der Vergleichstabelle wählbar)</span></label>
+          <p class="note" id="dc-run-note" style="margin-top:8px"></p>
+          <div class="table-actions"><button class="btn sm" type="button" id="dc-clear">DATCOM-Ergebnis löschen</button></div>
+        </div>
+        <div class="panel"><h3 class="first">Quellen der Werte</h3><div id="dc-legende" class="note"></div></div>
+      </div>
+      <div class="main">
+        <div class="panel"><div class="panel-head"><div><h2>Digital DATCOM</h2><p id="dc-sub"></p></div></div><div class="flags" id="dc-flags"></div></div>
+        <div class="panel" id="dc-p-teile" hidden><div class="panel-head"><div><h2>Bauteile im CATIA-Modell</h2><p id="dc-teile-sub"></p></div></div><div class="table-wrap"><table class="data" id="tbl-dc-teile"></table></div>
+          <div class="table-actions"><button class="btn sm" type="button" id="dc-extract">Geometrie neu ausmessen</button></div></div>
+        <div class="panel" id="dc-p-geo" hidden><div class="panel-head"><div><h2>Geometrie für DATCOM</h2><p id="dc-geo-sub"></p></div></div><div class="table-wrap"><table class="data" id="tbl-dc-geo"></table></div><ul class="src-list" id="dc-geo-notes" style="margin-top:10px"></ul></div>
+        <div class="panel" id="dc-p-cmp" hidden><div class="panel-head"><div><h2>Rechner gegen Digital DATCOM</h2><p id="dc-cmp-sub"></p></div></div><div class="table-wrap"><table class="data" id="tbl-dc-cmp"></table></div><ul class="src-list" id="dc-cmp-notes" style="margin-top:10px"></ul>
+          <div class="two" style="margin-top:12px"><div class="chart" id="ch-dc-cl"></div><div class="chart" id="ch-dc-cm"></div></div>
+          <div class="two" style="margin-top:12px"><div class="chart" id="ch-dc-cd"></div><div class="table-wrap"><table class="data" id="tbl-dc-aufbau"></table></div></div></div>
+        <div class="panel" id="dc-p-laeufe" hidden><div class="panel-head"><div><h2>Rechenläufe</h2><p id="dc-laeufe-sub"></p></div></div><div id="dc-laeufe"></div></div>
+      </div>
+    </div>
   </section>
   <!--TEAM-VIEW-->
 

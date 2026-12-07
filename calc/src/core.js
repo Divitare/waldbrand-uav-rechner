@@ -197,7 +197,9 @@ function aeroCore(C, V, n, rho, nu, dM, Tin) {
   // Rumpf als Rotationskörper (Raymer: Formfaktor 1 + 60/f³ + f/400 über benetzte Fläche), Träger als Rohre
   const fu = g.fus, Ref = V * fu.L / nu, fr = fu.L / Math.max(0.02, fu.D);
   const fusCdA = cfFlat(Ref, P.fusFlow) * (1 + 60 / fr ** 3 + fr / 400) * fu.Swet;
-  const lB = g.lBoom, boomCdA = lB > 0 ? cfFlat(V * lB / nu, P.fusFlow) * 1.05 * Math.PI * P.boomD * lB * C.cfg.nBoom : 0;
+  // Rohrträger; der Anfang, der halb in der Gondel liegt, nur zur Hälfte; Rückenhutze als Verkleidung (Formfaktor 1,2, turbulent)
+  const lB = g.lBoom, hz = g.fair, boomCdA = lB > 0 ? cfFlat(V * lB / nu, P.fusFlow) * 1.05 * Math.PI * P.boomD * (lB * C.cfg.nBoom - (hz ? hz.emb / 2 : 0)) : 0;
+  const fairCdA = hz ? cfFlat(V * hz.L / nu, 'turb') * 1.2 * hz.Swet : 0;
   const kI = 1 + P.kInt / 100, kP = C.k.par;
   // Motorgondel (Seitenleitwerksspitze oder Pylon) als Gondel nach Raymer (FF = 1 + 0,35/f, 85 % frei umströmt),
   // Pylon als Profilstrebe (FF ≈ 1,3, beide Seiten), Landekufe
@@ -209,17 +211,20 @@ function aeroCore(C, V, n, rho, nu, dM, Tin) {
   const D = {
     profile: q * S * cdp + slipW,
     induced: q * S * lr.CDi * C.k.ind,
-    tail: q * (tg.Sh * (cdh + cdiH) * qH * P.etaTail / 100 + tg.Sv * cdv * qV) * kI * kP,
+    tail: q * (tg.Sh * (cdh + cdiH) * qH * P.etaTail / 100 + (tg.Sv + (g.tmount ? g.tmount.Swet * g.tmount.n / 2 : 0)) * cdv * qV) * kI * kP,
     fus: q * fusCdA * kI * kP * fusQ,
-    boom: q * boomCdA * kI * kP,
+    boom: q * (boomCdA + fairCdA) * kI * kP,
     comps: q * (C.compCdA + nac * (sl ? qrAt(1.2) : 1) + pyl) * kI * kP,
     gear: q * (C.land ? C.land.cda : 0) * kI * kP
   };
+  // Wahlweise Widerstand von Flügel, Rumpf, Träger und Leitwerk aus der DATCOM-Polare (Komplettflugzeug) statt der Formeln
+  let srcD = null;
+  if (dcmNutzt(C, 'drag')) { const cd = dcmWiderstand(C, V, n * W / (q * S)); if (fin(cd)) { srcD = { alt: D.profile + D.induced + D.tail + D.fus + D.boom }; D.datcom = q * S * cd; D.profile = slipW; D.induced = 0; D.tail = 0; D.fus = 0; D.boom = 0; } }
   let sum = 0; for (const k in D) sum += D[k];
   D.reserve = sum * P.kDrag / 100;
   const Dtot = sum + D.reserve;
   const alpha = (lr.am * RAD + meta.a0);
-  return { V, n, q, CL, CDi: lr.CDi, e: lr.e, cdp, D, Dtot, LD: n * W / Dtot, alpha, Lt, CLh, qH, qV, dM, stall, ext, clPeak, rho, nu, cm: meta.cm, cmac };
+  return { V, n, q, CL, CDi: lr.CDi, e: lr.e, cdp, D, Dtot, LD: n * W / Dtot, alpha, Lt, CLh, qH, qV, dM, stall, ext, clPeak, rho, nu, cm: meta.cm, cmac, srcD };
 }
 
 /* ---------- Antrieb: Impulstheorie + Wirkungsgradkette ---------- */
@@ -228,31 +233,35 @@ function propulsion(C, T, V, rho) {
   if (!(T > 0)) return { pel: 0, eta: 1, etaI: 1 };
   const inst = C.motor ? C.motor.eta : 1;
   if (P.propModel === 'eta') { const eta = P.etaTotal / 100 * C.k.eta; return { pel: T * V / eta, eta, etaI: NaN }; }
+  let fb = false;
   if (P.propModel === 'bemt' && typeof propOperate === 'function') {
     const r = propOperate(C, T, V, rho);
     if (r && r.ok) { const eta = r.etaTot * inst * C.k.eta; return { pel: T * V / eta, eta, etaI: NaN, op: r }; }
+    fb = true;   // mit diesem Motor nicht erreichbar (Spannung oder Strom): weiter mit der Wirkungsgradkette, aber gemeldet (propFb)
   }
   const A = Math.PI * P.propD * P.propD / 4 * Math.max(P.nProp, C.motor ? C.motor.nProp : 1);
   const vi = (-V + Math.sqrt(V * V + 2 * T / (rho * A))) / 2, etaI = V / (V + vi);
   const eta = etaI * P.etaProfile / 100 * P.etaMotor / 100 * P.etaEsc / 100 * P.etaGear / 100 * C.k.eta * inst;
-  return { pel: T * V / eta, eta, etaI };
+  return { pel: T * V / eta, eta, etaI, propFb: fb };
 }
 // Elektrische Leistung im stationären (Kurven-)Flug
 function flightPower(C, V, n, rho, nu) {
   const a = aero(C, V, n, rho, nu), p = propulsion(C, a.Dtot, V, rho);
   // Verlust in der Antriebsleitung (I²R) kommt aus dem Akku hinzu
   const U = Math.max(1, C.P.nCells * C.P.cellV), I = p.pel / U, wl = C.harness ? wireLoss(C.harness, I) : 0;
-  return { ...a, pel: p.pel + wl, eta: p.eta, etaI: p.etaI, op: p.op, wireLoss: wl };
+  return { ...a, pel: p.pel + wl, eta: p.eta, etaI: p.etaI, op: p.op, wireLoss: wl, propFb: !!p.propFb };
 }
 /* ---------- Strukturmasse (Bauweisen-Modell, kalibriert an AtlantikSolar) ----------
    Holmgurte auf Biegung (Bruchlast) und Steifigkeit (Durchbiegung bei 1 g), Steg auf Querkraft,
    Rippen, Nasenbeplankung, Bespannung, Endleiste, Leitwerk, Träger, Gondel, Fahrwerk, Kabel. */
+// Böenlast in zwei Fällen (CS-23.333(c)): volle Böe bei V_B und Anteil gustFracD (Vorgabe halbe Böe) bei V_max;
+// dn und nStall behalten die Bedeutung bei V_B, n ist das größere Lastvielfache, VU das größere Produkt V·U (Leitwerk)
 function gustLoad(P, pf, m, foil, rho) {
   const W = m * G, WS = W / pf.S, AR = pf.AR, a = 2 * Math.PI * AR / (AR + 2 * (AR + 4) / (AR + 2));
-  const mu = 2 * WS / (rho * pf.mac * a * G), Kg = 0.88 * mu / (5.3 + mu), V = P.vGust;
-  const dn = rho * P.gustU * V * a * Kg / (2 * WS);
-  const nStall = 0.5 * rho * V * V * pf.S * (foil.clmax || 1.3) / W;
-  return { dn, nStall, n: 1 + Math.min(dn, Math.max(0, nStall - 1)), Kg, a };
+  const mu = 2 * WS / (rho * pf.mac * a * G), Kg = 0.88 * mu / (5.3 + mu), cl = foil.clmax || 1.3;
+  const at = (V, U) => { const dn = rho * U * V * a * Kg / (2 * WS), nStall = 0.5 * rho * V * V * pf.S * cl / W; return { V, U, dn, nStall, n: 1 + Math.min(dn, Math.max(0, nStall - 1)) }; };
+  const B = at(P.vGust, P.gustU), D = at(Math.max(P.vmax, P.vGust), P.gustU * clamp(P.gustFracD ?? 50, 0, 100) / 100), w = D.n > B.n ? D : B;
+  return { dn: B.dn, nStall: B.nStall, n: w.n, Kg, a, B, D, atVmax: w === D, VU: Math.max(B.V * B.U, D.V * D.U) };
 }
 function structureMass(C, m, detail) {
   const P = C.P, pf = C.pf, b = pf.b, h2 = b / 2, t = C.foil.t, tg = C.tail, rho0 = 1.225, g = C.bal ? C.bal.g : C.g0;
@@ -262,14 +271,16 @@ function structureMass(C, m, detail) {
   const cap = MAT[P.matCap] || MAT.cfk_ud, web = MAT[P.matWeb] || MAT.balsa_gfk;
   const sig = cap.sc * P.matKnock / 100 * 1e6, E = cap.E * 1e9, rhoC = cap.rho;
   const cosL = Math.cos((pf.sweep || 0) * DEG), K = 40, dy = h2 / K, ds = dy / cosL;
-  // Massen im Flügel, die die Biegung entlasten (Solarmodule, ggf. Akku, Leitungen im Flügel)
+  // Massen im Flügel, die die Biegung entlasten (Solarmodule nach der Belegung (solar.js solarStrip), ggf. Akku, Leitungen im Flügel)
   const mSolarWing = C.mass.solar, mBattWing = P.battInWing ? C.mass.batt : 0;
+  // Profil am Holm (aeroel.js): Gurtabstand aus der örtlichen Dicke bei x_Holm, Nasenbeplankung mit dem Umfang der Torsionsnase
+  const db = dboxGeom(C.foil, clamp(P.xSpar / 100, 0.05, 0.6));
   const y = [], c = [], h = [], w = [];
   for (let k = 0; k < K; k++) {
     const eta = (k + 0.5) / K, ck = pf.chordAt(eta);
     const L = nUlt * m * G / b * (ck / pf.cmean + 4 / Math.PI * Math.sqrt(1 - eta * eta)) / 2;
-    const rel = nUlt * G * (mSolarWing * ck / pf.S + (eta < 0.6 ? mBattWing / (0.6 * b) : 0) + (wl ? wl(eta * h2) : 0));
-    y.push(eta * h2); c.push(ck); h.push(P.sparH / 100 * t * ck); w.push(L - rel);
+    const rel = nUlt * G * ((C.solar ? solarStrip(C, k * dy, (k + 1) * dy).m / dy : mSolarWing * ck / pf.S) + (eta < 0.6 ? mBattWing / (0.6 * b) : 0) + (wl ? wl(eta * h2) : 0));
+    y.push(eta * h2); c.push(ck); h.push(P.sparH / 100 * db.h * ck); w.push(L - rel);
   }
   // Querkraft und Biegemoment von der Spitze her, Hebel entlang der gepfeilten Holmachse
   const Q = new Array(K).fill(0), M = new Array(K).fill(0);
@@ -277,6 +288,22 @@ function structureMass(C, m, detail) {
   for (let k = K - 1; k >= 0; k--) { q += w[k] * dy; mm += q * ds; Q[k] = q; M[k] = Math.max(0, mm); }
   const tube = P.sparType === 'tube';
   let A = M.map((Mk, k) => Math.max(tube ? 4 * Mk / (sig * h[k]) : 2 * Mk / (sig * h[k]), (tube ? Math.PI * h[k] * 0.0005 : 2 * P.capMin * 1e-6)));
+  // Druckgurt: Stabilität (aeroel.js capCrit). Auflage 'web': auf Steg oder Holz gleicher Breite (I-Holm, Knittern auf Balsa
+  // weit über der Festigkeit); 'box': zwischen zwei Stegen im Abstand der Gurtbreite über Schaum; 'foam': nur auf Schaum.
+  // Gurtdicke t = A/(2·b); wo σ = 2M/(A·h) über σ_kr liegt, beide Gurte gleich verstärken (Halbierung bis σ = σ_kr)
+  // unbekannte Auflage wie die Vorgabe 'web' (so zeigt sie auch die Auswahlliste)
+  const bed = P.capBed === 'box' || P.capBed === 'foam' ? P.capBed : 'web', bw = clamp(P.capW ?? 12.5, 1, 500), core = bed === 'web' ? CAP_BALSA : CAP_CORE[P.capCore] || CAP_CORE.xps;
+  const stabBy = []; let stabF = 1;
+  if (!tube) A = A.map((a, k) => {
+    const sg = AA => 2 * M[k] / (AA * h[k]) / 1e6, sc = AA => capCrit(bed, AA / 2 / bw * 1e6, bw, h[k] * 1000, cap, core);
+    let a1 = a;
+    if (a > 0 && sg(a) > sc(a)) {
+      let lo = a, hi = a; while (sg(hi) > sc(hi) && hi < 1e3 * a) hi *= 1.5;
+      for (let i = 0; i < 40; i++) { const am = (lo + hi) / 2; if (sg(am) > sc(am)) lo = am; else hi = am; }
+      a1 = hi; stabF = Math.max(stabF, a1 / a);
+    }
+    stabBy.push(a1 > a * 1.0001); return a1;
+  });
   // Steifigkeit: Durchbiegung bei 1 g
   const defl = AA => {
     let th = 0, d = 0;
@@ -289,13 +316,15 @@ function structureMass(C, m, detail) {
   const dTip = defl(A), dMax = P.deflMax / 100 * h2;
   let stiffF = 1;
   if (dTip > dMax) { stiffF = dTip / dMax; A = A.map(a => a * stiffF); }
+  // Druckgurt im Endzustand je Station: Dicke t (m), Spannung σ und kritische Spannung σ_kr (Pa), durch Stabilität bestimmt
+  const stab = tube ? null : A.map((a, k) => { const tc = a / 2 / (bw / 1000); return { t: tc, sig: a > 0 ? 2 * M[k] / (a * h[k]) : 0, scr: capCrit(bed, tc * 1000, bw, h[k] * 1000, cap, core) * 1e6, by: stabBy[k] }; });
   // Massen je Meter Spannweite (eine Flügelhälfte)
   const wetWing = 2.04 * pf.S, cover = Math.max(0, wetWing - (C.solar ? C.solar.aMod : P.solarArea || 0)), ts = (web.ts || 30) * 1000;
   const sd = { y, c, h, A, M, Q, mCap: [], mWeb: [], mLE: [], mRib: [], mSkin: [], mTE: [] };
   for (let k = 0; k < K; k++) {
     sd.mCap.push(A[k] * rhoC / cosL * 1.12);                       // + Holmstummel, Verklebung
     sd.mWeb.push(tube ? 0 : Math.max(P.wWeb, Q[k] / (h[k] * ts)) * h[k] / cosL);
-    sd.mLE.push(P.wLE * 0.62 * c[k] / cosL);
+    sd.mLE.push(P.wLE * db.s * c[k] / cosL);                       // gleicher Umfang wie die Torsionsnase (Bredt)
     sd.mRib.push(P.wRib * 0.68 * t * c[k] * c[k] * 0.55 / P.ribSpacing);
     sd.mSkin.push(P.wSkin * 2.04 * c[k] * cover / wetWing);
     sd.mTE.push(P.wTE / cosL);
@@ -316,6 +345,8 @@ function structureMass(C, m, detail) {
     fin: tst.fin.base + tst.fin.extra,
     boom: tst.boom ? tst.boom.mass : 0,
     fus: P.wFus * g.fus.pod.S + P.mFusFix,
+    fair: g.fair ? P.wFus * g.fair.Swet : 0,                        // Rückenhutze zwischen Gondel und Träger (Schale wie die Gondel)
+    tmount: g.tmount ? P.wTail * g.tmount.Swet * g.tmount.n : 0,    // Leitwerksbock zwischen Träger und Leitwerksfuß (Schale wie das Leitwerk)
     cone: tst.cone ? tst.cone.mass : 0,
     land: land.mass,
     pylon: tst.pylon,
@@ -324,7 +355,7 @@ function structureMass(C, m, detail) {
   let sum = 0; for (const k in parts) sum += parts[k];
   const total = sum * (1 + P.rugged / 100) * C.k.struct;
   if (!detail) return total;
-  return { total, parts, rugged: sum * P.rugged / 100, nLim, nUlt, gust, dTip: dTip / stiffF, dMax, stiffF, Mroot: M[0], Qroot: Q[0], hRoot: h[0], stations: sd, joints, sig, E, cap, tail: tst, land };
+  return { total, parts, rugged: sum * P.rugged / 100, nLim, nUlt, gust, dTip: dTip / stiffF, dMax, stiffF, stab, stabF, capBed: bed, capW: bw / 1000, capCore: core, Mroot: M[0], Qroot: Q[0], hRoot: h[0], stations: sd, joints, sig, E, cap, tail: tst, land };
 }
 
 /* ---------- Fallbeschreibung: alles, was nicht von der Tageszeit abhängt ---------- */
@@ -342,10 +373,22 @@ function withExtraPayload(P, comps) {
   const x = ms > 0 ? sens.reduce((s, c) => s + c.m * (c.x ?? 0.5), 0) / ms : 0.4 * P.fusL, z = ms > 0 ? sens.reduce((s, c) => s + c.m * (c.z || 0), 0) / ms : 0;
   return comps.concat([{ id: 'payloadExtra', name: 'Zusätzliche Nutzlast', group: 'sens', m: m * 1000, p: 0, d: 100, on: true, sched: 'always', cda: 0, x, y: 0, z }]);
 }
-function buildCase(P, comps, k) {
+// Akku aus Zellen (battNP > 0): Masse und Energiedichte des Packs aus n_s × n_p Zellen plus Halter, BMS und Verbinder.
+// buildCase rechnet dann mit einer Kopie der Eingaben (C.P.mBatt, C.P.battSpec abgeleitet); battNP 0: Masse × Energiedichte.
+// Jedes battNP > 0 heißt mindestens eine Zelle parallel (wie Anzeige, Formular und Entwurfssuche), C.P.battNP ganzzahlig
+function battFromCells(P) {
+  const nP = P.battNP > 0 ? Math.max(1, Math.round(P.battNP)) : 0; if (!(nP > 0)) return P;
+  const n = Math.max(1, Math.round(P.nCells)) * nP, m = (n * Math.max(0, P.battCellG) + Math.max(0, P.battPackG)) / 1000;
+  const Wh = n * Math.max(0, P.battCellAh) * P.cellV;
+  return { ...P, battNP: nP, mBatt: m, battSpec: m > 0 ? Wh / m : 0 };
+}
+// ov: Digital-DATCOM-Ergebnis (datcom.js, dcmOverride) – gilt nur, wenn die Eingaben zur DATCOM-Rechnung passen
+function buildCase(P, comps, k, ov) {
+  P = battFromCells(P);
   comps = withExtraPayload(P, comps);
   const C = { P, comps, k: { ...ONE, ...(k || {}) } };
   C.pf = planform(P);
+  C.ov = ov && dcmGilt(ov, P) ? dcmAufBezug(ov, C.pf) : null;
   C.foil = foilByKey(P.airfoil); C.mode = P.transition === 'trip' ? 'trip' : 'free';
   C.tfoil = foilByKey(P.tailAirfoil);
   C.cfg = configOf(P);
@@ -398,13 +441,13 @@ function buildCase(P, comps, k) {
   C.pw = powerEffects(C, C.lvl0.Dtot, P.v, C.rho, 0, C.lvl0.CL); C.slip = C.pw.sg;
   massLoop();
   C.npOff = neutralPoint(C, C.bal.g, { off: true });
-  // Bauraum und Freigang (bau.js): Propellerkreis, Boden, Heck, Flügellage
-  C.bau = bauraum(C, C.bal.g);
   C.layout = { g: C.bal.g, wingPoints: wingPointMasses(C) };
   // Reiseflug gerade und im Kurvenflug
   const nT = 1 / Math.cos(clamp(P.bank, 0, 60) * DEG);
   C.lvl = flightPower(C, P.v, 1, C.rho, C.nu);
   C.pw = powerEffects(C, C.lvl.Dtot, P.v, C.rho, 0, C.lvl.CL); C.slip = C.pw.sg;
+  // Bauraum und Freigang (bau.js): Propellerkreis, Boden, Heck, Flügellage; nach dem Reiseflug (Flügelsitz mit dem endgültigen Einstellwinkel)
+  C.bau = bauraum(C, C.bal.g);
   C.turn = flightPower(C, P.v, nT, C.rho, C.nu);
   C.nTurn = nT;
   const f = clamp(P.turnFrac / 100, 0, 1);
@@ -417,8 +460,9 @@ function buildCase(P, comps, k) {
   C.pProp = pProp * (1 + P.zuschlag / 100);
   C.pTurn0 = C.lvl.pel;
   // Mindestgeschwindigkeit
+  // vsSrc 'd': c_A,max des Komplettflugzeugs aus DATCOM (Wahl clmax), vsAlt: Mindestfahrt und c_A,max des Flügels nach den Formeln
   const s1 = stallSpeed(C, 1);
-  C.vs = s1.vs; C.CLmaxW = s1.CLmax; C.stallEta = s1.eta; C.vsTurn = s1.vs * Math.sqrt(nT);
+  C.vs = s1.vs; C.CLmaxW = s1.CLmax; C.stallEta = s1.eta; C.vsTurn = s1.vs * Math.sqrt(nT); C.vsSrc = s1.src || null; C.vsAlt = s1.alt || null;
   // Akku
   const tMinFly = P.tMin - 0.0065 * P.hAGL, tBatt = tMinFly + P.battHeat;
   C.tBattMin = tBatt;
@@ -444,14 +488,21 @@ function buildCase(P, comps, k) {
     C.sol = { ...C.sol, Fb, Fd: (kW * s0.Fd + kH * 0.97) / kT, Fg: kW * s0.Fg / kT, FbH, FbH0 };
     C.solKH = kH; C.solK = kT;
   }
-  // Komponentenleistung nach Zeitplan
+  // Komponentenleistung nach Zeitplan am Akku: Grundlast und Einschaltdauer je Gerät, über die Spannungswandler des Bordnetzes
+  // (η_Bus); Leerlauf des Motorreglers läuft dauernd mit
   C.comp = { always: 0, day: 0, night: 0, mission: 0 };
-  for (const c of comps) if (c.on) C.comp[c.sched || 'always'] += c.p * c.d / 100 * C.k.comp;
+  const kBus = 100 / clamp(P.etaBus ?? 100, 50, 100);
+  for (const c of comps) if (c.on) C.comp[c.sched || 'always'] += compMeanP(c) * kBus * C.k.comp;
+  C.comp.always += Math.max(0, P.pEscIdle || 0) * C.k.comp;
   return C;
 }
+// Mittlere Leistung eines Geräts: Grundlast p₀ dauernd (auch in der Aus-Zeit der Einschaltdauer), darüber Last p mit Einschaltdauer d
+function compMeanP(c) { const p0 = clamp(c.p0 || 0, 0, Math.max(0, c.p)); return p0 + (c.p - p0) * c.d / 100; }
 function stallSpeed(C, n) {
   let V = 8, r = { CLmax: 1.2 };
   for (let i = 0; i < 4; i++) { r = wingClmax(C, V, C.nu); V = Math.sqrt(2 * n * C.m * G / (C.rho * C.pf.S * Math.max(0.3, r.CLmax))); }
+  // Wahlweise größter Auftriebsbeiwert des Komplettflugzeugs aus DATCOM (nur wenn die α-Tabelle den Abriss enthält)
+  if (dcmNutzt(C, 'clmax')) { const cl = dcmCLmax(C); if (fin(cl)) return { vs: Math.sqrt(2 * n * C.m * G / (C.rho * C.pf.S * cl)), CLmax: cl, eta: r.eta, src: 'd', alt: { vs: V, CLmax: r.CLmax } }; }
   return { vs: V, CLmax: r.CLmax, eta: r.eta };
 }
 // Leistungskurve P(V) und Kennfluggeschwindigkeiten

@@ -1,0 +1,5 @@
+Beispielfälle von USAF Digital DATCOM (AFFDL-TR-79-3032, Williams & Vukelich 1979), aus dem Paket datcom.zip
+von Public Domain Aeronautical Software (https://www.pdas.com/datcom.html, Stand 2022), Unterordner exwin.zip.
+Werk der US-Regierung, gemeinfrei. Zeilenenden hier auf LF umgestellt (die WASI-Fassung liest LF).
+exN.inp: Eingabe, exN.out: Sollausgabe (mit einer älteren Übersetzung erzeugt; letzte Stellen dürfen abweichen), N = 1 bis 11.
+Geprüft in calc/tests/check.cjs (Leser der Ausgabe, WebAssembly-Fassung gegen die Sollausgabe).

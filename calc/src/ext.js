@@ -123,8 +123,9 @@ const UNC = [
   { key: 'sky', label: 'Einstrahlung (Dunst, Trübung)', sd: 5, param: true },
   { key: 'tMin', label: 'Nachttemperatur', sd: 4, param: true }
 ];
-function evalCase(P, comps, k, n, year) {
-  const C = buildCase(P, comps, k), ser = daySeries(C, envClear(P, n, year)), per = periodic(C, ser), mis = mission(C, ser, ser, false);
+// ov: DATCOM-Vorrang (nur für Studien, deren Größen nicht in die DATCOM-Rechnung eingehen; datcom_stand.js dcmVorrangFuer)
+function evalCase(P, comps, k, n, year, ov) {
+  const C = buildCase(P, comps, k, ov), ser = daySeries(C, envClear(P, n, year)), per = periodic(C, ser), mis = mission(C, ser, ser, false);
   return { C, per, mis, tExc: per.tExc, socMin: mis ? mis.minE / C.cap : NaN, m: C.m };
 }
 function applyUnc(P, u, z) {
@@ -183,20 +184,24 @@ function fitPower(rows) {
 }
 
 /* ---------- Parameterstudien ---------- */
-function studyPoint(P, comps, n, year) {
-  const r = evalCase(P, comps, null, n, year), C = r.C;
+function studyPoint(P, comps, n, year, ov) {
+  const r = evalCase(P, comps, null, n, year, ov), C = r.C;
   return { tExc: r.tExc, soc: r.socMin, m: C.m, mStruct: C.mass.struct, pProp: C.pProp, pTot: C.pProp + C.comp.always + C.comp.day + C.comp.mission, ok: r.mis && r.mis.ok, endur: r.mis ? r.mis.endur : null, C };
 }
-function sweep(P, comps, values, map) {
+function sweep(P, comps, values, map, ov) {
   const n = dayOfYear(P.date), y = yearOf(P.date);
-  return values.map(v => ({ x: v, ...studyPoint(map(P, v), comps, n, y) }));
+  return values.map(v => ({ x: v, ...studyPoint(map(P, v), comps, n, y, ov) }));
 }
 const range = (a, b, k) => Array.from({ length: k + 1 }, (_, i) => a + (b - a) * i / k);
+// Pack aus Zellen: Massen für 1 … N Zellen parallel (N mindestens 12 oder doppelt so viele wie eingestellt)
+const cellPackMasses = P => Array.from({ length: Math.max(12, 2 * Math.round(P.battNP)) }, (_, i) => battFromCells({ ...P, battNP: i + 1 }).mBatt);
 const SWEEPS = {
   span: { label: 'Spannweite (gleiche Flügeltiefe)', unit: 'm', vals: P => range(Math.max(2.5, P.span - 2.5), P.span + 2.5, 20), map: (P, b) => ({ ...P, span: b, area: P.area * b / P.span, solarArea: P.solarArea * b / P.span }) },
   spanAR: { label: 'Spannweite (gleiche Streckung)', unit: 'm', vals: P => range(Math.max(2.5, P.span - 2.5), P.span + 2.5, 20), map: (P, b) => ({ ...P, span: b, area: P.area * (b / P.span) ** 2, solarArea: P.solarArea * (b / P.span) ** 2 }) },
   chord: { label: 'Mittlere Flügeltiefe (gleiche Spannweite)', unit: 'm', vals: P => range(0.15, 0.45, 20), map: (P, c) => ({ ...P, area: c * P.span, solarArea: P.solarArea * c * P.span / P.area }) },
-  mBatt: { label: 'Akkumasse', unit: 'kg', vals: P => range(0.5, Math.max(6, P.mBatt * 2), 22), map: (P, x) => ({ ...P, mBatt: x }) },
+  // Pack aus Zellen (battNP > 0): Stufen von je einer Zelle mehr parallel, x = Masse des Packs
+  mBatt: { label: 'Akkumasse', unit: 'kg', vals: P => (P.battNP > 0 ? cellPackMasses(P) : range(0.5, Math.max(6, P.mBatt * 2), 22)),
+    map: (P, x) => { if (!(P.battNP > 0)) return { ...P, mBatt: x }; const ms = cellPackMasses(P); let k = 0; ms.forEach((m, i) => { if (Math.abs(m - x) < Math.abs(ms[k] - x)) k = i; }); return { ...P, battNP: k + 1 }; } },
   v: { label: 'Reisegeschwindigkeit', unit: 'm/s', vals: P => range(8, Math.max(20, P.v + 6), 24), map: (P, x) => ({ ...P, v: x }) },
   solarArea: { label: 'Zellfläche', unit: 'm²', vals: P => range(0.2, Math.max(1.6, P.area * 0.95), 20), map: (P, x) => ({ ...P, solarMode: 'area', solarArea: x }) },
   hAGL: { label: 'Flughöhe über Grund', unit: 'm', vals: () => range(50, 1500, 20), map: (P, x) => ({ ...P, hAGL: x }) }

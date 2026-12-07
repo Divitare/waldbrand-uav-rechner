@@ -5,7 +5,9 @@ const RENDER = {};
 const UI = { dayTab: 'mission', studyTab: 'v', afCat: 'alle', afSort: ['pCruise', 1], afSel: null, cache: {} };
 try { const u = JSON.parse(localStorage.getItem('waldbrand-uav-v5-ui') || '{}'); if (u.dayTab) UI.dayTab = u.dayTab; if (u.studyTab && SWEEPS[u.studyTab]) UI.studyTab = u.studyTab; if (Array.isArray(u.afSel)) UI.afSel = u.afSel; } catch (e) { /* ignorieren */ }
 function saveUI() { try { localStorage.setItem('waldbrand-uav-v5-ui', JSON.stringify({ dayTab: UI.dayTab, studyTab: UI.studyTab, afSel: UI.afSel })); } catch (e) { /* ignorieren */ } }
-const keyOf = (...a) => JSON.stringify([S.params, S.comps.map(c => [c.on, c.m, c.p, c.d, c.sched, c.cda, c.x, c.y, c.z]), ...a]);
+// DATCOM-Stand (welche Rechnung, an/aus, Wahl der Quelle) gehört zum Schlüssel, sonst zeigen zwischengespeicherte Ansichten alte
+// Werte; die Laufnummer allein reicht nicht (datcom_stand.js dcmSchluessel)
+const keyOf = (...a) => JSON.stringify([S.params, S.comps.map(c => [c.on, c.m, c.p, c.p0, c.d, c.sched, c.cda, c.x, c.y, c.z]), dcmSchluessel(S.dc), ...a]);
 function cached(name, fn, ...extra) { const k = keyOf(...extra); const c = UI.cache[name]; if (c && c.k === k) return c.v; const v = fn(); UI.cache[name] = { k, v }; return v; }
 const kpi = (k, v, u, s, cls = '') => `<div class="kpi ${cls}"><div class="k">${esc(k)}</div><div class="v">${v}${u ? `<span class="u">${esc(u)}</span>` : ''}</div>${s ? `<div class="s">${s}</div>` : ''}</div>`;
 const pCons = C => C.pProp + C.comp.always + C.comp.mission + C.comp.day;
@@ -40,6 +42,8 @@ function verdictOf(R) {
 }
 function flagsOf(R) {
   const { P, C, mis, so, mp } = R, f = [];
+  // Stand aus einer früheren Version mit Vorlage (ui-base.js sanitize): Vorlage geleert, Hinweis bis zum nächsten Laden
+  if (S.altPreset) { const o = document.querySelector(`#preset-sel option[value="${CSS.escape(S.altPreset)}"]`); f.push(pill('info', `Gespeicherter Stand aus einer früheren Version${o ? ` (Vorlage „${o.textContent}“)` : ''}: er rechnet weiter wie gespeichert und ist nicht mehr die heutige Vorlage. Die heutige laden: Vorlage wählen oder „Zurücksetzen“.`)); }
   if (C.bau) f.push(C.bau.ok ? pillF('good', 'Baubar: Propeller frei, Heck stimmig', 'bau-zone') : pillF('crit', `Bauraum: ${C.bau.crit.length === 1 ? 'eine Prüfung' : C.bau.crit.length + ' Prüfungen'} verletzt`, 'bau-zone'));
   if (C.m > P.mtomLimit) f.push(pillF('crit', `Abflugmasse ${nf(C.m, 2)} kg über ${nf(P.mtomLimit, 1)} kg`, 'mass-loop', 'mass'));
   else f.push(pillF('good', `Abflugmasse ${nf(C.m / P.mtomLimit * 100, 0)} % der zulässigen`, 'mass-loop', 'mass'));
@@ -48,6 +52,8 @@ function flagsOf(R) {
   if (C.turn.clPeak > 0.92) f.push(pillF('warn', `Im Kurvenflug örtlich ${nf(C.turn.clPeak * 100, 0)} % von c_a,max`, 'aero-clmax'));
   const conf = foilMeta(C.foil, C.mode, P.v * C.pf.mac / C.nu).conf; if (conf < 0.8) f.push(pillF('warn', `Polaren unsicher (Konfidenz ${nf(conf, 2)})`, 'aero-polar'));
   if (C.lvl.ext) f.push(pill('warn', 'Reynoldszahl außerhalb der Tabellen'));
+  // Antriebsmodell Kennfeld: Reiseflug mit diesem Motor nicht erreichbar, die Leistung kommt dann aus der Wirkungsgradkette
+  if (C.lvl.propFb || C.turn.propFb) f.push(pillF('crit', `Antrieb: ${C.lvl.propFb ? 'Reiseflug' : 'Kurvenflug'} mit diesem Motor nicht erreichbar, Leistung ersatzweise aus der Wirkungsgradkette`, 'prop-motor'));
   if (R.cold > 0) f.push(pillF('warn', `${nf(R.cold, 1)} h ohne Laden (Akku unter 0 °C)`, 'bat-step'));
   if (mp.ws.pHold < 0.9) f.push(pillF('warn', `Wind übersteigt 90 % der Fahrt an ${nf((1 - mp.ws.pHold) * 100, 0)} % der Zeit`, 'mis-wind'));
   if (P.v > P.vmax) f.push(pill('warn', 'Reise schneller als SORA-Höchstgeschwindigkeit'));
@@ -66,6 +72,14 @@ function flagsOf(R) {
   if (dy) { const w = dy.flex.crit.reduce((a, c) => (c.level > a.level ? c : a), { level: 1 }); f.push(w.level === 1 ? pillF('good', 'Flugeigenschaften Level 1', 'dyn-crit') : pillF(w.level === 2 ? 'info' : 'warn', `${w.name}: Level ${w.level}`, 'dyn-crit')); }
   if (C.struct && C.struct.stiffF > 1.01) f.push(pill('info', 'Holm steifigkeitsbestimmt'));
   if (P.structMode === 'fix') { const est = structureMass(C, C.m); f.push(pill('info', `Strukturmodell schätzt ${nf(est, 2)} kg`)); }
+  // Digital DATCOM: aktiv (Werte mit Vorrang), veraltet (Eingaben geändert), unbrauchbar (keine Kennwerte), Rechenfehler damit oder ausgeschaltet
+  if (S.dc && S.dc.res) {
+    const st = dcStatus();
+    if (st === 'aktiv') f.push(pill('info', `Aerodynamik mit Digital DATCOM (${S.dc.modus === 'catia' ? 'CATIA-Geometrie' : 'Geometrie des Rechners'})`));
+    else if (st === 'veraltet') f.push(pill('warn', 'DATCOM-Ergebnis veraltet: Werte aus den Formeln (Ansicht DATCOM)'));
+    else if (st === 'unbrauchbar') f.push(pill('warn', 'DATCOM-Ergebnis ohne verwertbare Kennwerte: Werte aus den Formeln (Ansicht DATCOM)'));
+    else if (st === 'fehler') f.push(pill('crit', 'Mit dem DATCOM-Ergebnis scheiterte die Rechnung: Werte aus den Formeln (Ansicht DATCOM)'));
+  }
   return f.join('');
 }
 RENDER.uebersicht = (R) => {
@@ -77,7 +91,7 @@ RENDER.uebersicht = (R) => {
     kpi('Abflugmasse', nf(C.m, 2), 'kg', `Struktur ${nf(C.mass.struct, 2)} kg (${nf(C.mass.struct / C.m * 100, 0)} %) · Kabel ${nf(C.mass.wire * 1000, 0)} g`, C.m > P.mtomLimit ? 'bad' : ''),
     kpi('Leistung Reiseflug', nf(pCons(C), 1), 'W', `Antrieb ${nf(C.pProp, 1)} W · Bord ${nf(pCons(C) - C.pProp, 1)} W`),
     kpi('Gleitzahl', nf(C.lvl.LD, 1), '', `c_A ${nf(C.lvl.CL, 2)} · α ${nf(C.lvl.alpha, 1)}° bei ${nf(P.v, 1)} m/s`),
-    kpi('Akku', nf(C.cap, 0), 'Wh', `bis Reserve ${nf(used, 0)} Wh · ${nf(C.tBattMin, 0)} °C kälteste Stunde`),
+    kpi('Akku', nf(C.cap, 0), 'Wh', `${C.P.battNP > 0 ? `aus ${nf(Math.round(C.P.nCells), 0)} × ${nf(Math.round(C.P.battNP), 0)} Zellen, ${nf(C.mass.batt, 2)} kg · ` : ''}bis Reserve ${nf(used, 0)} Wh · ${nf(C.tBattMin, 0)} °C kälteste Stunde`),
     kpi('Solarertrag', nf(R.eSol, 0), 'Wh', `Spitze ${nf(R.peak, 0)} W am ${fmtDoy(R.n, R.y)}`),
     kpi('Leistungsreserve', R.margin.w == null ? '–' : (R.margin.capped ? '> ' : '') + nf(R.margin.w, 1), 'W', 'zusätzliche Dauerlast, bis die Reserve beim Landen erreicht ist', R.margin.w != null && R.margin.w < 0 ? 'bad' : ''),
     kpi('Ausdauer ab Start', mis && mis.endur != null ? nf(mis.endur, 1) : '> 48', 'h', `Start ${P.tStart} mit vollem Akku bis zur Reserve`),
@@ -171,29 +185,37 @@ RENDER.flugzeug = (R) => {
   });
   $('#pc-sub').textContent = `Elektrische Antriebsleistung über der wahren Fluggeschwindigkeit, ${nf(C.m, 2)} kg, Luftdichte ${nf(C.rho, 3)} kg/m³.` + (P.powerModel !== 'physik' ? ' Hinweis: der Tageslauf nutzt das gewählte Mess- oder Ausgleichsmodell, die Kurve zeigt das physikalische Modell.' : '');
   $('#kpis-speed').innerHTML = [
-    kpi('Mindestfahrt', nf(C.vs, 1), 'm/s', `c_A,max Flügel ${nf(C.CLmaxW, 2)} · Kurve ${nf(C.vsTurn, 1)} m/s`),
+    // c_A,max wahlweise aus DATCOM (Komplettflugzeug, Wahl clmax), sonst Flügel nach den Formeln
+    kpi('Mindestfahrt', nf(C.vs, 1), 'm/s', C.vsSrc === 'd' ? `c_A,max Flugzeug ${nf(C.CLmaxW, 2)} (DATCOM) · Kurve ${nf(C.vsTurn, 1)} m/s${srcTag('d', C.vsAlt ? `Formel des Rechners: c_A,max Flügel ${nf(C.vsAlt.CLmax, 2)}, ${nf(C.vsAlt.vs, 2)} m/s` : '')}` : `c_A,max Flügel ${nf(C.CLmaxW, 2)} · Kurve ${nf(C.vsTurn, 1)} m/s${C.ov ? srcTag('f') : ''}`),
     kpi('Geringste Leistung', nf(pc.minP.V, 1), 'm/s', `${nf(pc.minP.pel, 1)} W · Gleitzahl ${nf(pc.minP.LD, 1)}`),
     kpi('Beste Gleitzahl', nf(pc.maxLD.V, 1), 'm/s', `Gleitzahl ${nf(pc.maxLD.LD, 1)} · ${nf(pc.maxLD.pel, 1)} W`),
     kpi('Reiseflug', nf(P.v, 1), 'm/s', `${nf(C.lvl.pel, 1)} W · ${nf(P.v / C.vs, 2)} × Mindestfahrt`, P.v / C.vs < 1.25 ? 'bad' : '')
   ].join('');
   // Widerstand
-  const D = C.lvl.D, Dt = C.lvl.Dtot, names = { profile: 'Profilwiderstand Flügel', induced: 'Induzierter Widerstand', tail: 'Leitwerk', fus: C.cfg.fus === 'glider' ? 'Rumpf (Schale)' : 'Rumpfgondel', boom: C.cfg.nBoom > 1 ? 'Leitwerksträger (2)' : 'Leitwerksträger', comps: 'Anbauten, Motorgondel, Pylon', gear: 'Landekufe', reserve: 'Reserve' };
-  $('#bars-drag').innerHTML = barsHTML([...Object.entries(D).filter(([, v]) => v > 1e-6).map(([k, v]) => ({ l: names[k] || k, v, t: `${nf(v, 2)} N · ${nf(v / Dt * 100, 0)} %` })), { l: 'Gesamt', v: Dt, t: nf(Dt, 2) + ' N', total: true }]);
-  $('#drag-sub').textContent = `Geradeausflug ${nf(P.v, 1)} m/s, Staudruck ${nf(C.lvl.q, 0)} Pa. Profil ${C.foil.name}${C.mode === 'trip' ? ' mit Umschlag an der Zellkante' : C.mode === 'facet' ? ` (Facettenprofil auf ${nf(C.foil.facet.phi * 100, 0)} % der Fläche, Umschlag ab ${nf(C.foil.facet.xtr * 100, 0)} % der Tiefe)` : ''}.`;
+  // Widerstand wahlweise aus der DATCOM-Polare (Wahl drag, C.lvl.srcD): ein Balken für Flügel, Rumpf, Träger und Leitwerk mit
+  // Quellenmarke; vom Flügel bleibt nur der Mehrwiderstand im Propellerstrahl
+  const D = C.lvl.D, Dt = C.lvl.Dtot, sD = C.lvl.srcD, names = { profile: sD ? 'Flügel im Propellerstrahl (Mehrwiderstand)' : 'Profilwiderstand Flügel', induced: 'Induzierter Widerstand', tail: 'Leitwerk', fus: C.cfg.fus === 'glider' ? 'Rumpf (Schale)' : 'Rumpfgondel', boom: C.cfg.nBoom > 1 ? 'Leitwerksträger (2)' : C.bal.g.fair ? 'Leitwerksträger und Rückenhutze' : 'Leitwerksträger', comps: 'Anbauten, Motorgondel, Pylon', gear: 'Landekufe', reserve: 'Reserve', datcom: 'Flügel, Rumpf, Träger, Leitwerk (Digital DATCOM)' };
+  const tagD = k => (k === 'datcom' ? srcTag('d', sD && fin(sD.alt) ? `Formel des Rechners: ${nf(sD.alt, 2)} N` : '') : '');
+  $('#bars-drag').innerHTML = barsHTML([...Object.entries(D).filter(([, v]) => v > 1e-6).map(([k, v]) => ({ l: names[k] || k, v, t: `${nf(v, 2)} N · ${nf(v / Dt * 100, 0)} %`, tag: tagD(k) })), { l: 'Gesamt', v: Dt, t: nf(Dt, 2) + ' N', total: true }]);
+  $('#drag-sub').textContent = `Geradeausflug ${nf(P.v, 1)} m/s, Staudruck ${nf(C.lvl.q, 0)} Pa. Profil ${C.foil.name}${C.mode === 'trip' ? ' mit Umschlag an der Zellkante' : C.mode === 'facet' ? ` (Facettenprofil auf ${nf(C.foil.facet.phi * 100, 0)} % der Fläche, Umschlag ab ${nf(C.foil.facet.xtr * 100, 0)} % der Tiefe)` : ''}.${sD ? ' Widerstand von Flügel, Rumpf, Träger und Leitwerk aus der DATCOM-Polare (Wahl in der Ansicht DATCOM), auch in der Leistungskurve.' : ''}`;
   const tr = (k, v) => `<tr><th>${k}</th><td class="n">${v}</td></tr>`;
   $('#tbl-aero').innerHTML = '<tbody>' + [
-    tr('Auftriebsbeiwert c_A', nf(C.lvl.CL, 3)), tr('Profilwiderstand c_W,p (Flügel)', nf(C.lvl.cdp, 4)), tr('Induzierter Widerstand c_W,i', nf(C.lvl.CDi, 4)),
-    tr('Spannweitenwirkungsgrad e (Traglinie)', nf(C.lvl.e, 3)), tr('Anstellwinkel Wurzel', nf(C.lvl.alpha, 1) + '°'), tr('Reynoldszahl mittlere Tiefe', nf(P.v * pf.mac / C.nu / 1000, 0) + ' Tsd.'),
+    tr('Auftriebsbeiwert c_A', nf(C.lvl.CL, 3)), tr('Profilwiderstand c_W,p (Flügel)', nf(C.lvl.cdp, 4) + (sD ? ' (nicht verwendet: Widerstand aus DATCOM)' : '')), tr('Induzierter Widerstand c_W,i', nf(C.lvl.CDi, 4) + (sD ? ' (nicht verwendet: Widerstand aus DATCOM)' : '')),
+    tr('Spannweitenwirkungsgrad e (Traglinie)', nf(C.lvl.e, 3)), tr('Anstellwinkel Wurzel = Einstellwinkel im CAD-Export', `${nf(C.lvl.alpha, 2)}° (ρ ${nf(C.rho, 3)} kg/m³, ${nf(C.hFly, 0)} m, ${nf(C.tFly, 1)} °C)`), tr('Reynoldszahl mittlere Tiefe', nf(P.v * pf.mac / C.nu / 1000, 0) + ' Tsd.'),
     tr('Nullmoment Profil c_m', nf(C.lvl.cm, 3)), tr('Höhenleitwerk c_A (Trimmung)', nf(C.lvl.CLh, 3))
   ].join('') + '</tbody>';
   // Struktur
-  const st = C.struct || structureMass(C, C.m, true), stN = { spar: 'Holmgurte', web: 'Holmsteg', le: 'Nasenbeplankung', ribs: 'Rippen', skin: 'Bespannung', te: 'Endleiste und Ruder', joints: 'Steckungen', ht: 'Höhenleitwerk', fin: C.tail.nFin > 1 ? 'Seitenleitwerke' : 'Seitenleitwerk', boom: C.cfg.nBoom > 1 ? 'Leitwerksträger (2)' : 'Leitwerksträger', fus: C.cfg.fus === 'glider' ? 'Rumpf vorn mit Einbauten' : 'Rumpfgondel mit Einbauten', cone: 'Rumpfröhre', land: P.landGear === 'skid' ? 'Landekufe, Katapulthaken' : 'Rumpfboden, Katapulthaken', pylon: 'Motorpylon' };
+  const st = C.struct || structureMass(C, C.m, true), stN = { spar: 'Holmgurte', web: 'Holmsteg', le: 'Nasenbeplankung', ribs: 'Rippen', skin: 'Bespannung', te: 'Endleiste und Ruder', joints: 'Steckungen', ht: 'Höhenleitwerk', fin: C.tail.nFin > 1 ? 'Seitenleitwerke' : 'Seitenleitwerk', boom: C.cfg.nBoom > 1 ? 'Leitwerksträger (2)' : 'Leitwerksträger', fus: C.cfg.fus === 'glider' ? 'Rumpf vorn mit Einbauten' : 'Rumpfgondel mit Einbauten', cone: 'Rumpfröhre', fair: 'Rückenhutze Gondel – Träger', tmount: 'Leitwerksbock', land: P.landGear === 'skid' ? 'Landekufe, Katapulthaken' : 'Rumpfboden, Katapulthaken', pylon: 'Motorpylon' };
   $('#bars-struct').innerHTML = barsHTML([...Object.entries(st.parts).filter(([, v]) => v > 1e-6).map(([k, v]) => ({ l: stN[k] || k, v, t: nf(v * 1000, 0) + ' g' })), { l: 'Zuschlag Robustheit', v: st.rugged, t: nf(st.rugged * 1000, 0) + ' g' }, { l: P.structMode === 'fix' ? 'Modell (nicht verwendet)' : 'Gesamt', v: st.total, t: nf(st.total, 2) + ' kg', total: true }]);
-  $('#struct-sub').textContent = P.structMode === 'fix' ? `Feste Strukturmasse ${nf(P.mZelle, 2)} kg eingestellt. Das Bauweisen-Modell käme auf ${nf(st.total, 2)} kg.` : `Holm-Rippen-Bauweise, geprüft an AtlantikSolar (gemessen 1,52 kg ohne Kabel). Verkabelung als eigene Gruppe (${nf(C.mass.wire * 1000, 0)} g). Werkstoffe, Steifigkeiten, Schwingungen und Transportteilung in der Ansicht Struktur.`;
+  const fixM = k => C.bal.mi.items.filter(i => i.key === k).reduce((s, i) => s + i.m, 0), fixB = fixM('boom') + fixM('cone');
+  $('#struct-sub').textContent = P.structMode === 'fix' ? `Feste Strukturmasse ${nf(P.mZelle, 2)} kg eingestellt: Flügel ${fmtKg(fixM('wingstruct'))}, Leitwerk ${fmtKg(fixM('tail'))}, ${fixB > 0 ? `Träger ${fmtKg(fixB)}, Rumpf ${fmtKg(fixM('fus'))}` : `Rumpf und Träger ${fmtKg(fixM('fus'))}`}. Das Bauweisen-Modell käme auf ${nf(st.total, 2)} kg.` : `Holm-Rippen-Bauweise, geprüft an AtlantikSolar (gemessen 1,52 kg ohne Kabel). Verkabelung als eigene Gruppe (${nf(C.mass.wire * 1000, 0)} g). Werkstoffe, Steifigkeiten, Schwingungen und Transportteilung in der Ansicht Struktur.`;
+  // Böe bei V_B und mit dem Anteil gustFracD bei V_max (CS-23.333(c)): je Zuwachs, Abrissgrenze und Lastvielfaches
+  const gB = st.gust.B, gD = st.gust.D, gov = st.nLim > P.nLimit + 1e-9 ? (st.gust.atVmax ? gD : gB) : null;
+  const gRow = (q, l) => tr(`Böe ${nf(q.U, 2)} m/s bei ${l} = ${nf(q.V, 0)} m/s`, `+${nf(q.dn, 2)} g, Abriss bei ${nf(q.nStall, 2)} g: ${nf(q.n, 2)} g${q === gov ? ' (maßgebend)' : ''}`);
   $('#tbl-struct').innerHTML = '<tbody>' + [
-    tr('Grenzlastvielfaches', nf(st.nLim, 2) + ' g'), tr('Bruchlastvielfaches', nf(st.nUlt, 2) + ' g'), tr(`Böe ${nf(P.gustU, 1)} m/s bei ${nf(P.vGust, 0)} m/s`, '+' + nf(st.gust.dn, 2) + ' g'),
-    tr(`Abrissgrenze bei ${nf(P.vGust, 0)} m/s`, nf(st.gust.nStall, 2) + ' g'), tr('Biegemoment Wurzel (Bruchlast)', nf(st.Mroot, 0) + ' N·m'), tr('Holmhöhe Wurzel', nf(st.hRoot * 1000, 0) + ' mm'),
-    tr('Durchbiegung Spitze bei 1 g', `${nf(st.dTip * 100, 1)} cm (zul. ${nf(st.dMax * 100, 0)} cm)`), tr('Holm', st.stiffF > 1.01 ? `steifigkeitsbestimmt (× ${nf(st.stiffF, 2)})` : 'festigkeitsbestimmt')
+    tr('Grenzlastvielfaches', nf(st.nLim, 2) + ' g' + (gov ? '' : ' (Manöver)')), tr('Bruchlastvielfaches', nf(st.nUlt, 2) + ' g'), gRow(gB, 'V_B'), ...(gD.U > 0 ? [gRow(gD, 'V_max')] : []),
+    tr('Biegemoment Wurzel (Bruchlast)', nf(st.Mroot, 0) + ' N·m'), tr('Holmhöhe Wurzel', nf(st.hRoot * 1000, 0) + ' mm'),
+    tr('Durchbiegung Spitze bei 1 g', `${nf(st.dTip * 100, 1)} cm (zul. ${nf(st.dMax * 100, 0)} cm)`), tr('Holm', st.stiffF > 1.01 ? `steifigkeitsbestimmt (× ${nf(st.stiffF, 2)})` : st.stabF > 1.001 ? `stabilitätsbestimmt (Druckgurt bis × ${nf(st.stabF, 2)})` : 'festigkeitsbestimmt')
   ].join('') + '</tbody>';
   // Antrieb
   const L = C.lvl;
@@ -224,7 +246,7 @@ RENDER.profile = (R, force) => {
   if (!UI.afSel || !UI.afSel.length) UI.afSel = [P.airfoil, 'sd7037', 'fx63137'].filter((k, i, a) => a.indexOf(k) === i);
   const [sk, sd] = UI.afSort, rows = list.filter(r => UI.afCat === 'alle' || r.cat === UI.afCat).slice().sort((a, b) => ((fin(a[sk]) ? a[sk] : 1e9) - (fin(b[sk]) ? b[sk] : 1e9)) * sd || String(a.name).localeCompare(b.name));
   const best = list.reduce((m, r) => (r.pCruise < m.pCruise ? r : m), list[0]);
-  $('#af-sub').textContent = `Jedes Profil im kompletten Flugzeug gerechnet: gleiche Geometrie, Masse und Bordlast, Reise ${nf(P.v, 1)} m/s. Bestes Profil bei dieser Geschwindigkeit: ${best.name} (${nf(best.pCruise, 1)} W). Spaltenkopf anklicken zum Sortieren.`;
+  $('#af-sub').textContent = `Jedes Profil im kompletten Flugzeug gerechnet: gleiche Geometrie, Masse und Bordlast, Reise ${nf(P.v, 1)} m/s. Bestes Profil bei dieser Geschwindigkeit: ${best.name} (${nf(best.pCruise, 1)} W). Spaltenkopf anklicken zum Sortieren.${dcOhne(R.C)}`;
   const th = (k, l, n = true) => `<th class="sort${n ? ' n' : ''}" data-sort="${k}"${sk === k ? ` aria-sort="${sd > 0 ? 'ascending' : 'descending'}"` : ''}>${l}${sk === k ? (sd > 0 ? ' ↑' : ' ↓') : ''}</th>`;
   $('#tbl-af').innerHTML = `<thead><tr><th>Wahl</th><th>Vgl.</th>${th('name', 'Profil', false)}${th('cat', 'Art', false)}${th('t', 'Dicke')}${th('f', 'Wölbung')}${th('pCruise', 'P Reise')}<th class="n">Δ</th>${th('cdp', 'c_W,p')}${th('vMinP', 'V P_min')}${th('pMinP', 'P_min')}${th('vs', 'V_min')}${th('nSol', 'Zellen')}${th('tExc', 'Excess')}${th('conf', 'Konf.')}</tr></thead><tbody>` +
     rows.map(r => {
@@ -306,7 +328,7 @@ function renderCmp(R) {
     return `<tr><th>${esc(l)}</th><td class="n">${f(a)}</td><td class="n">${f(b)}</td><td class="n ${good}">${fin(dv) ? (k === 'sail' ? (dv ? nfs(dv, 0) + ' Stufen' : '±0') : nfs(dv, d)) : '–'}</td></tr>`;
   }).join('') + '</tbody>';
   const ch = Object.keys(S.params).filter(k => JSON.stringify(S.params[k]) !== JSON.stringify(CMP.params[k]) && PM[k]);
-  const cOn = S.comps.filter(c => { const o = (CMP.comps || []).find(x => x.id === c.id); return !o || o.on !== c.on || o.m !== c.m || o.p !== c.p || o.d !== c.d || o.sched !== c.sched; }).length + Math.max(0, (CMP.comps || []).length - S.comps.length);
+  const cOn = S.comps.filter(c => { const o = (CMP.comps || []).find(x => x.id === c.id); return !o || o.on !== c.on || o.m !== c.m || o.p !== c.p || (o.p0 || 0) !== (c.p0 || 0) || o.d !== c.d || o.sched !== c.sched; }).length + Math.max(0, (CMP.comps || []).length - S.comps.length);
   $('#cmp-sub').textContent = ch.length || cOn ? 'Geändert: ' + [...ch.slice(0, 8).map(k => `${PM[k].l} ${fmtParam(k, CMP.params[k])} → ${fmtParam(k, S.params[k])}`), ...(ch.length > 8 ? [`und ${ch.length - 8} weitere`] : []), ...(cOn ? [`${cOn} Komponente${cOn > 1 ? 'n' : ''}`] : [])].join(' · ') : 'Keine Eingabe geändert.';
 }
 $('#cmp-set').addEventListener('click', () => { if (!R) return; CMP = { at: Date.now(), params: { ...S.params }, comps: S.comps.map(c => ({ ...c })), vals: cmpVals(R) }; try { localStorage.setItem(CMP_KEY, JSON.stringify(CMP)); } catch (e) { /* ignorieren */ } renderCmp(R); });

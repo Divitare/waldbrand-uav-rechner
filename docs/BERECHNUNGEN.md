@@ -15,8 +15,8 @@ typischer Profilschnitt nach Hodges & Pierce (ohne und mit Ruder), Navion (Eigen
 - [Profile und Tragflügel](#profile-und-tragfluegel) (8)
 - [Widerstand und Flugleistung](#widerstand-und-flugleistung) (8)
 - [Anordnung, Massen und Schwerpunkt](#anordnung-massen-und-schwerpunkt) (7)
-- [Bauraum und Freigang](#bauraum-und-freigang) (3)
-- [Flügelstruktur und Lasten](#fluegelstruktur-und-lasten) (8)
+- [Bauraum und Freigang](#bauraum-und-freigang) (4)
+- [Flügelstruktur und Lasten](#fluegelstruktur-und-lasten) (9)
 - [Leitwerk, Träger, Start und Landung](#leitwerk-traeger-start-und-landung) (9)
 - [Verkabelung](#verkabelung) (3)
 - [Antrieb und Propellerstrahl](#antrieb-und-propellerstrahl) (8)
@@ -24,11 +24,12 @@ typischer Profilschnitt nach Hodges & Pierce (ohne und mit Ruder), Navion (Eigen
 - [Ruder](#ruder) (8)
 - [Aeroelastik und Schwingungen](#aeroelastik-und-schwingungen) (14)
 - [Solarenergie und Wetter](#solarenergie-und-wetter) (11)
-- [Akku und Energiehaushalt](#akku-und-energiehaushalt) (7)
+- [Akku und Energiehaushalt](#akku-und-energiehaushalt) (8)
 - [Einsatz, Sensorik und Turbulenz](#einsatz-sensorik-und-turbulenz) (9)
 - [Betriebsrisiko (SORA)](#betriebsrisiko-sora) (2)
 - [Anforderungen und Entwurfsvorschläge](#anforderungen-und-entwurfsvorschlaege) (5)
-- [Literatur](#literatur) (94)
+- [CATIA-Geometrie und Digital DATCOM](#catia-geometrie-und-digital-datcom) (11)
+- [Literatur](#literatur) (103)
 
 ## Atmosphäre
 
@@ -42,7 +43,7 @@ h Höhe über NN in m (Troposphäre)
 
 **Stellgrößen:** Geländehöhe über NN (`alt`), Flughöhe über Grund (`hAGL`)
 
-**Quelle:** [42] ISO 2533:1975
+**Quelle:** [45] ISO 2533:1975
 
 **Im Code:** `core.js · pressure`
 
@@ -56,7 +57,7 @@ T Lufttemperatur in Flughöhe: Tagesmittel am Boden minus 6,5 K/km
 
 **Stellgrößen:** Geländehöhe über NN (`alt`), Flughöhe über Grund (`hAGL`), Lufttemperatur Maximum (Boden) (`tMax`), Lufttemperatur Minimum (Boden) (`tMin`)
 
-**Quelle:** [42] ISO 2533:1975
+**Quelle:** [45] ISO 2533:1975
 
 **Im Code:** `core.js · rhoAt, buildCase`
 
@@ -68,7 +69,7 @@ T Lufttemperatur in Flughöhe: Tagesmittel am Boden minus 6,5 K/km
 
 **Stellgrößen:** Lufttemperatur Maximum (Boden) (`tMax`), Lufttemperatur Minimum (Boden) (`tMin`)
 
-**Quelle:** [84] Sutherland, W; [42] ISO 2533:1975
+**Quelle:** [90] Sutherland, W; [45] ISO 2533:1975
 
 **Im Code:** `core.js · muAir, nuAt`
 
@@ -86,7 +87,7 @@ Die Oberseite des Facettenprofils ist zwischen den Kanten jeder Modulreihe gerad
 
 **Stellgrößen:** Einbau der Module (`cellMount`), Ebenes Modul: größte Abweichung von der Kontur (`facetDev`), Profil (`airfoil`), Modulformat (`modType`), Modulrand je Seite (`modEdge`), Abstand zwischen Modulen (`modGap`)
 
-**Quelle:** [81] Sharpe, P; [51] Kulfan, B; [19] Drela, M; [25] Eigene Herleitung im Rechner aus Geometrie bzw
+**Quelle:** [86] Sharpe, P; [54] Kulfan, B; [19] Drela, M; [25] Eigene Herleitung im Rechner aus Geometrie bzw
 
 **Im Code:** `facet.js · facetFoil, facetDelta, nfAero, kulfanFit; core.js · buildCase`
 
@@ -100,7 +101,7 @@ Tabellen mit NeuralFoil (Netz xxxlarge, an XFoil-Rechnungen trainiert) über α 
 
 **Stellgrößen:** Profil (`airfoil`), Grenzschicht Flügel (`transition`), Reisegeschwindigkeit (wahre Fahrt) (`v`)
 
-**Quelle:** [19] Drela, M; [81] Sharpe, P
+**Quelle:** [19] Drela, M; [86] Sharpe, P
 
 **Im Code:** `core.js · profileCd, rowCd`
 
@@ -115,7 +116,7 @@ a₀ Profilauftriebsanstieg, ε Schränkung, Spiegelung an der Symmetrieebene
 
 **Stellgrößen:** Spannweite (`span`), Flügelfläche (`area`), Grundriss (`planform`), Zuspitzung (Spitze/Wurzel) (`taper`), Anteil Rechteck-Mittelteil (`centerFrac`), Schränkung an der Spitze (`washout`), Pfeilung der t/4-Linie (`sweep`)
 
-**Quelle:** [89] Weissinger, J; [46] Katz, J., Plotkin, A, Kap. 12
+**Quelle:** [96] Weissinger, J; [49] Katz, J., Plotkin, A, Kap. 12
 
 **Im Code:** `vlm.js · vlmWing`
 
@@ -127,7 +128,7 @@ C_Di = Σ Γ_j·w_j·Δy_j / (½·V²·S),  w aus der Wirbelschleppe in der Tref
 
 **Stellgrößen:** Spannweite (`span`), Flügelfläche (`area`), Grundriss (`planform`), Zuspitzung (Spitze/Wurzel) (`taper`), Schränkung an der Spitze (`washout`)
 
-**Quelle:** [46] Katz, J., Plotkin, A, Kap. 8.4
+**Quelle:** [49] Katz, J., Plotkin, A, Kap. 8.4
 
 **Im Code:** `vlm.js · vlmWing`
 
@@ -139,7 +140,7 @@ c_l,Profil = c_l / cos²Λ (einfache Pfeilungstheorie)
 
 **Stellgrößen:** Pfeilung der t/4-Linie (`sweep`)
 
-**Quelle:** [72] Raymer, D, Kap. 12
+**Quelle:** [77] Raymer, D, Kap. 12
 
 **Im Code:** `core.js · aeroCore`
 
@@ -153,7 +154,7 @@ die erste Station, die c_l,max erreicht, begrenzt den Flügel
 
 **Stellgrößen:** Profil (`airfoil`), Grundriss (`planform`), Schränkung an der Spitze (`washout`), Zuspitzung (Spitze/Wurzel) (`taper`)
 
-**Quelle:** [72] Raymer, D, Kap. 12.4; [5] Anderson, J, Kap. 5
+**Quelle:** [77] Raymer, D, Kap. 12.4; [5] Anderson, J, Kap. 5
 
 **Im Code:** `core.js · wingClmax`
 
@@ -167,7 +168,7 @@ Leitwerke; Seitenleitwerk mit wirksamer Streckung k·Λ_S (Endscheibe Rumpf bzw.
 
 **Stellgrößen:** Streckung Höhenleitwerk (`arH`), Streckung Seitenleitwerk (`arV`), Leitwerksform (`tailType`), Rumpfform (`fusType`)
 
-**Quelle:** [35] Hoak, D, 4.1.3.2; [5] Anderson, J, Kap. 5.3
+**Quelle:** [36] Hoak, D, 4.1.3.2; [5] Anderson, J, Kap. 5.3
 
 **Im Code:** `dyn.js · helmbold; layout.js · neutralPoint`
 
@@ -181,7 +182,7 @@ Unter etwa 50 000–70 000 bilden sich an glatten Profilen laminare Ablöseblase
 
 **Stellgrößen:** Reynoldszahl an der Spitze mindestens (`reTipMin`), Spannweite (`span`), Flügelfläche (`area`), Grundriss (`planform`), Zuspitzung (Spitze/Wurzel) (`taper`), Reisegeschwindigkeit (wahre Fahrt) (`v`)
 
-**Quelle:** [53] Lissaman, P
+**Quelle:** [56] Lissaman, P
 
 **Im Code:** `kenn.js · DESIGN_CHECKS (tip)`
 
@@ -197,7 +198,7 @@ q = ½ρV²; Anbauten mit Interferenzzuschlag k_I
 
 **Stellgrößen:** Interferenz und Spalte (`kInt`), Widerstandsreserve gesamt (`kDrag`), Reisegeschwindigkeit (wahre Fahrt) (`v`)
 
-**Quelle:** [72] Raymer, D, Kap. 12.5; [37] Hoerner, S
+**Quelle:** [77] Raymer, D, Kap. 12.5; [38] Hoerner, S
 
 **Im Code:** `core.js · aeroCore`
 
@@ -209,33 +210,37 @@ c_f,turb = 0,074·Re^−0,2;  teilweise laminar: c_f = 0,074·Re^−0,2 − 1742
 
 **Stellgrößen:** Grenzschicht Rumpf (`fusFlow`)
 
-**Quelle:** [79] Schlichting, H., Gersten, K, Kap. 21
+**Quelle:** [84] Schlichting, H., Gersten, K, Kap. 21
 
 **Im Code:** `core.js · cfFlat`
 
 ### Rumpf als Rotationskörper
 
 ```
-C_D·A = c_f·(1 + 60/f³ + f/400)·S_benetzt,  f = L/D
+C_D·A = c_f·(1 + 60/f³ + f/400)·S_benetzt,  f = L/D;
+Kontur: Nase r = D/2·√(1 − (1 − x/n1)²), n1 = min(0,3·L, 2,2·D);  Zylinder bis t0 = 0,72·L;  Heck d = D·(1 − 0,75·ξ²) (Segler: auf d_E zum Leitwerk);
+Träger: C_D·A = 1,05·c_f(Re_l)·π·d·(l − ½·l_E),  l_E halb in der Gondel;  Rückenhutze: C_D·A = 1,2·c_f,turb(Re_L)·(2·A_Seite + d·L)
 ```
 
-**Stellgrößen:** Rumpfform (`fusType`), Rumpfgondel Länge (`fusL`), Rumpfgondel Durchmesser (`fusD`), Rumpfröhre am Leitwerk Durchmesser (`coneD`), Grenzschicht Rumpf (`fusFlow`)
+Rückenhutze (Gondel mit einem Rohrträger): Verkleidung zwischen Gondeloberkante und Rohrunterseite von der Stelle, an der das ansteigende Rohr die Gondel verlässt, bis zum Gondelende (Länge L, Seitenfläche A_Seite); Masse mit dem Flächengewicht der Gondel. S_benetzt, Volumen und Schalenmomente aus etwa 65 Stationen als Kegelstümpfe: an der Nase in gleichen Winkelschritten der Ellipse (dicht an der Spitze), die Knicke n1 und t0 und beim Seglerrumpf das Gondelende als eigene Stationen.
 
-**Quelle:** [72] Raymer, D, Gl. 12.31
+**Stellgrößen:** Rumpfform (`fusType`), Rumpfgondel Länge (`fusL`), Rumpfgondel Durchmesser (`fusD`), Rumpfröhre am Leitwerk Durchmesser (`coneD`), Grenzschicht Rumpf (`fusFlow`), Leitwerksträger Durchmesser (`boomD`), Gondel Flächengewicht (`wFus`)
 
-**Im Code:** `core.js · aeroCore`
+**Quelle:** [77] Raymer, D, Gl. 12.31
+
+**Im Code:** `core.js · aeroCore; layout.js · fuselageShape, geomPositions (fair)`
 
 ### Leitwerkswiderstand
 
 ```
-D_H = q·q_H/q·η_H·S_H·(c_d(c_l,H) + c_l,H²/(π·Λ_H·0,85)),  D_S = q·q_S/q·S_S·c_d(0)
+D_H = q·q_H/q·η_H·S_H·(c_d(c_l,H) + c_l,H²/(π·Λ_H·0,85)),  D_S = q·q_S/q·(S_S + S_Bock/2)·c_d(0)
 ```
 
-q_H/q, q_S/q Staudruckverhältnis im Propellerstrahl
+q_H/q, q_S/q Staudruckverhältnis im Propellerstrahl. S_Bock: benetzte Fläche des Leitwerksbocks (Füllstück zwischen ansteigendem Träger und waagerechtem Leitwerksfuß, 2·A_Seite + d·L; Bauform offen, Masse mit dem Flächengewicht des Leitwerks geschätzt).
 
 **Stellgrößen:** Leitwerksprofil (`tailAirfoil`), Staudruckverhältnis am Leitwerk (`etaTail`), Streckung Höhenleitwerk (`arH`)
 
-**Quelle:** [72] Raymer, D, Kap. 12; [55] McCormick, B, Kap. 6
+**Quelle:** [77] Raymer, D, Kap. 12; [58] McCormick, B, Kap. 6
 
 **Im Code:** `core.js · aeroCore`
 
@@ -249,7 +254,7 @@ x_S Schwerpunkt, x_N,F und x_N,H Neutralpunkte von Flügel und Leitwerk; ΔM aus
 
 **Stellgrößen:** Ziel-Stabilitätsmaß (`smTarget`), Motoranordnung (`motorPos`), Flügelvorderkante an der Wurzel (`xWingLE`), Leitwerkshebelarm (`tailArm`)
 
-**Quelle:** [28] Etkin, B., Reid, L, Kap. 2; [62] Nelson, R, Kap. 2
+**Quelle:** [28] Etkin, B., Reid, L, Kap. 2; [65] Nelson, R, Kap. 2
 
 **Im Code:** `layout.js · tailLoad`
 
@@ -261,7 +266,7 @@ P_el = T·V/η_ges + I²·R_Leitung,  T = D (Kurvenflug: n = 1/cos φ)
 
 **Stellgrößen:** Reisegeschwindigkeit (wahre Fahrt) (`v`), Querneigung im Kurvenflug (`bank`), Anteil Kurvenflug (`turnFrac`), Antriebsmodell (`propModel`), Gesamtwirkungsgrad (`etaTotal`)
 
-**Quelle:** [64] Noth, A, Kap. 3; [52] Leutenegger, S., Jabas, M., Siegwart, R
+**Quelle:** [68] Noth, A, Kap. 3; [55] Leutenegger, S., Jabas, M., Siegwart, R
 
 **Im Code:** `core.js · flightPower`
 
@@ -302,7 +307,7 @@ Strukturmasse hängt über die Lasten von m ab: Iteration bis |g(m) − m| < 1 m
 
 **Stellgrößen:** Akkumasse (`mBatt`), Zellfläche Flügel (`solarArea`), Masse Antrieb (Motor, Regler, Propeller) (`mAntrieb`), Strukturmasse (`structMode`)
 
-**Quelle:** [64] Noth, A, Kap. 3; [52] Leutenegger, S., Jabas, M., Siegwart, R
+**Quelle:** [68] Noth, A, Kap. 3; [55] Leutenegger, S., Jabas, M., Siegwart, R
 
 **Im Code:** `core.js · buildCase`
 
@@ -310,29 +315,33 @@ Strukturmasse hängt über die Lasten von m ab: Iteration bis |g(m) − m| < 1 m
 
 ```
 x_S = Σm_i·x_i/Σm_i,  z_S entsprechend;
-I_yy = Σ(m_i(x_i² + z_i²)) − m(x_S² + z_S²) + ΣI_yy,0,i,  I_xz = Σm_i·x_i·z_i − m·x_S·z_S (Steiner)
+I_yy = Σ(m_i(x_i² + z_i²)) − m(x_S² + z_S²) + ΣI_yy,0,i,  I_xz = Σm_i·x_i·z_i − m·x_S·z_S + ΣI_xz,0,i (Steiner);
+schräger Träger als Stab entlang u = (Δx, 0, Δz)/l:  I_0 = c·(1 − u·uᵀ),  c = m·l²/12  ⇒  I_xx,0 = c·u_z²,  I_yy,0 = c,  I_zz,0 = c·u_x²,  I_xz,0 = c·u_x·u_z
 ```
 
-**Stellgrößen:** Akku-Schwerpunkt (`xBatt`), Akku Höhe über Rumpfachse (`zBatt`), Flügelvorderkante an der Wurzel (`xWingLE`)
+Servos einzeln an den Rudern (je Querrudersegment ein Paar, Höhen- und Seitenruder); jede Steckung ein eigener Posten (Schlüssel joint:y in mm). Solarmodule nach der Belegung: je belegte Zelle ihr Anteil am Modullaminat (Fläche L_M·D_M/(N·M), Einzelzellen (s + g)²) mal Flächengewicht im Zellmittelpunkt auf der Oberseite; dieselbe Verteilung m′_Solar(y) gilt für die Biegeentlastung, die Aeroelastik und die Transportstücke (frei eingegebene Fläche: nach der Tiefe bis zur letzten Zelle im mittleren Zellband). Feste Strukturmasse: Anteile Flügel, Leitwerk und Träger nach Eingabe (Vorgabe 60/15/0 %, zusammen höchstens 100 %), Rest Rumpf im Schwerpunkt der Gondelschale; ohne Trägeranteil sitzen Rumpf und Träger wie bisher zusammen bei 0,55 × Gondellänge. Komponenten am Flügel (|y| > 0,3 m, z. B. Fahrtmesser und Lichter) gehören zum Flügel: bei der Trimmung über den Flügel wandern sie um s mit (Lage x_K + s, auch für Leitungen, Schwingungen und CAD-Export, Gruppe wing); die eingegebene Lage gilt für den Flügel an der eingegebenen Vorderkante. Liegt eine außerhalb der örtlichen Flügeltiefe, warnt die Bauraumprüfung.
+
+**Stellgrößen:** Akku-Schwerpunkt (`xBatt`), Akku Höhe über Rumpfachse (`zBatt`), Flügelvorderkante an der Wurzel (`xWingLE`), Feste Strukturmasse (`mZelle`), Anteil Flügel an der festen Strukturmasse (`fixWing`), Anteil Leitwerk an der festen Strukturmasse (`fixTail`), Anteil Leitwerksträger bzw. Rumpfröhre (`fixBoom`), Flächengewicht Modul (`solarAreal`)
 
 **Quelle:** [28] Etkin, B., Reid, L, Kap. 4.3
 
-**Im Code:** `layout.js · massItems`
+**Im Code:** `layout.js · massItems; solar.js · solarPieces`
 
 ### CAD-Export der Geometrie
 
 ```
-Flügelschnitt bei y: P(x_r, z_r) = P_t/4 + R(θ)·((x_r − ¼)·c, z_r·c),  P_t/4 = (x_VK(y) + c/4, y, z_F(y)),  θ = i_F + ε_V(η) (Nase hoch positiv);
-i_F = α der Wurzelsehne im Reiseflug (Rumpf in Flugrichtung);  i_H = c_A,H/a_H + (dε/dα)·c_A/a_F
+Flügelschnitt bei y: P(x_r, z_r) = P_t/4 + R(θ)·((x_r − ¼)·c, z_r·c),  P_t/4 = (x_VK(y) + c/4 + Δx, y, z_F(y) + Δz),  θ = i_F + ε_V(η) (Nase hoch positiv);
+Flügelsitz: Δx = k·c_W·(1 − cos i_F),  Δz = k·c_W·sin i_F,  k = ¾ für i_F ≥ 0 (Wurzel-Hinterkante bleibt auf der Gondeloberkante), k = −¼ für i_F < 0 (Vorderkante bleibt);
+i_F = α der Wurzelsehne im Reiseflug (Rumpf in Flugrichtung);  Höhenleitwerk belastet i_H,L = c_A,H/a_H + (dε/dα)·c_A/a_F, unbelastet (so bauen) i_H = i_H,L + L_H/n_T·∂θ/∂L
 ```
 
-Längen in mm, Winkel in Grad, Massen in g; x nach hinten ab der Rumpfnase, y nach rechts, z nach oben, nur die rechte Hälfte. Schnitte senkrecht an Wurzel, Knick, Querruderenden, Teilungen und Spitze (elliptisch 13 Schnitte), dazwischen gerade Kanten wie im Rechner. Profile normiert in Selig-Reihenfolge aus den Originalkoordinaten. Solarmodule als Ecken je Modulreihe auf der Oberseite; mit ebenen Modulen zusätzlich die Facetten je Schnitt. Dazu Holm, Ruderachsen, Leitwerke, Rumpf als Drehkörper, Träger, Antrieb und alle Massen mit Lage, Schwerpunkt und Trägheitsmomenten. Die Einstellwinkel sind Vorschläge für den getrimmten Reiseflug mit Rudern in Nulllage.
+L_H: Leitwerkslast im Reiseflug, ∂θ/∂L: Drehung des Leitwerks je Newton durch die Biegung des Trägers bzw. der Rumpfröhre (tail-flex), n_T Zahl der Träger; DATCOM rechnet mit i_H,L. Beide Einstellwinkel gelten für den Reiseflug in Auslegungshöhe und Tagesmitteltemperatur (incidence_basis: Fahrt, Dichte, c_A, Höhe, Temperatur). Höhenleitwerk: x_le und z vor der Drehung um t/4, sections mit Vorder- und Hinterkante danach. Massen im Flügel (Struktur, Steckungen, Solarmodule, Akku im Flügel, Querruderservos) liegen im so gebauten Flügel; in der Massenschleife gilt der Einstellwinkel des ersten Reiseflug-Durchgangs (Abweichung höchstens einige Hundertstel Grad). Längen in mm, Winkel in Grad, Massen in g; x nach hinten ab der Rumpfnase, y nach rechts, z nach oben, nur die rechte Hälfte. Schnitte senkrecht an Wurzel, Knick, Querruderenden, Teilungen und Spitze (elliptisch 13 Schnitte), dazwischen gerade Kanten wie im Rechner. Profile normiert in Selig-Reihenfolge aus den Originalkoordinaten. Solarmodule als Ecken je belegter Modulreihe auf der Oberseite (cells_span Zellen in Spannweitenrichtung × cells_deep in der Tiefe, cells davon belegt; bei fester Zellzahl endet die Reihe hinter ihrer letzten belegten Zelle); mit ebenen Modulen zusätzlich die Facetten je Schnitt. Dazu Holm (Gurtabstand und Profildicke am Holm je Schnitt), Ruderachsen (Rudergeometrie wie in der Ruderrechnung begrenzt; die Querruderachse zusätzlich als Linienzug durch Knick, Teilungen und Segmentgrenzen), Leitwerke (Normalleitwerk als conventional; Aussparung des Höhenruders und Unterkante bzw. Oberkante des Seitenruders), Rumpf als Drehkörper mit Konturgesetz, Träger mit Rückenhutze, Leitwerksbock, Antrieb (Nabe, Blattlänge, Spinner und Motorspant der Nase) und alle Massen mit Lage, Gruppe (wing wandert mit dem Flügel, pod bleibt), Eigenträgheit je Posten [I_xx, I_yy, I_zz, I_xz] um seinen Schwerpunkt, Schwerpunkt und Trägheitstensor mit I_xz um den Schwerpunkt; die Servos einzeln; Landung (Bodenpunkt, Kufenhöhe, Federweg, Bodenfreiheit der Unterseite) und Katapult (Schienenhöhe, Lagerhöhe über der Schiene, Haken). Version 2 enthält außerdem zusatz: Eingaben, Flugzustand, Neutralpunkt, Propellerblatt und Freigänge, Landung, Start, Bauraumprüfung, Servos, bemessene Struktur (Holmstationen, Steckungen, Träger) und Lasten (Böe bei V_B und V_max), Solarmodule und Verschaltung. Die Einstellwinkel sind Vorschläge für den getrimmten Reiseflug mit Rudern in Nulllage.
 
-**Stellgrößen:** Flügelvorderkante an der Wurzel (`xWingLE`), Holmlage (`xSpar`), Holmhöhe / Profildicke (`sparH`), Querruder Tiefe (`ailCf`), Querruder von (`ailEta0`), Querruder bis (`ailEta1`), Höhenruder Tiefe (`elevCf`), Drehachse Pendelruder (`elevPivot`), Seitenruder Tiefe (`rudCf`), Flügelteilung (`splits`), Einbau der Module (`cellMount`)
+**Stellgrößen:** Flügelvorderkante an der Wurzel (`xWingLE`), Holmlage (`xSpar`), Holmhöhe / Profildicke (`sparH`), Querruder Tiefe (`ailCf`), Querruder von (`ailEta0`), Querruder bis (`ailEta1`), Höhenruder Tiefe (`elevCf`), Drehachse Pendelruder (`elevPivot`), Seitenruder Tiefe (`rudCf`), Flügelteilung (`splits`), Einbau der Module (`cellMount`), Leitwerksform (`tailType`)
 
-**Quelle:** [28] Etkin, B., Reid, L, Kap. 2.3; [35] Hoak, D; [25] Eigene Herleitung im Rechner aus Geometrie bzw
+**Quelle:** [28] Etkin, B., Reid, L, Kap. 2.3; [36] Hoak, D; [25] Eigene Herleitung im Rechner aus Geometrie bzw
 
-**Im Code:** `cad.js · cadExport, cadWingPt`
+**Im Code:** `cad.js · cadExport, cadWingPt, htIncidence, cadMassItem, cadZusatz; layout.js · wingSeat, wingPt, massItems`
 
 ### Neutralpunkt
 
@@ -344,7 +353,7 @@ a_F aus dem Wirbelgitter, V_H = S_H/S, k_el elastische Leitwerkswirksamkeit, C_N
 
 **Stellgrößen:** Leitwerkshebelarm (`tailArm`), Höhenleitwerksvolumen (`vH`), Streckung Höhenleitwerk (`arH`), Leitwerksfuß über Flügelebene (`zTail`), Staudruckverhältnis am Leitwerk (`etaTail`), Motoranordnung (`motorPos`), Rumpfform (`fusType`)
 
-**Quelle:** [28] Etkin, B., Reid, L, Kap. 2.3; [72] Raymer, D, Kap. 16.3; [75] Ribner, H
+**Quelle:** [28] Etkin, B., Reid, L, Kap. 2.3; [77] Raymer, D, Kap. 16.3; [80] Ribner, H
 
 **Im Code:** `layout.js · neutralPoint`
 
@@ -356,7 +365,7 @@ dε/dα = 4,44·[K_Λ·K_λ·K_H·√cos Λ_¼]^1,19,  K_Λ = 1/Λ − 1/(1 + Λ
 
 **Stellgrößen:** Spannweite (`span`), Flügelfläche (`area`), Zuspitzung (Spitze/Wurzel) (`taper`), Leitwerksfuß über Flügelebene (`zTail`), Leitwerkshebelarm (`tailArm`), Leitwerksform (`tailType`)
 
-**Quelle:** [35] Hoak, D, 4.4.1
+**Quelle:** [36] Hoak, D, 4.4.1
 
 **Im Code:** `layout.js · neutralPoint`
 
@@ -368,7 +377,7 @@ C_mα,Rumpf = K_f·W_f²·L_f / (c·S)  je Grad, K_f über der Lage der Flügelw
 
 **Stellgrößen:** Rumpfform (`fusType`), Rumpfgondel Länge (`fusL`), Rumpfgondel Durchmesser (`fusD`), Flügelvorderkante an der Wurzel (`xWingLE`)
 
-**Quelle:** [72] Raymer, D, Abb. 16.14, Gl. 16.25
+**Quelle:** [77] Raymer, D, Abb. 16.14, Gl. 16.25
 
 **Im Code:** `layout.js · kFus, neutralPoint`
 
@@ -380,7 +389,7 @@ Ziel x_S = x_N − σ·c;  Akku: x_A = (x_Ziel·m − Σ_übrige m_i·x_i)/m_A; 
 
 **Stellgrößen:** Schwerpunkt einstellen über (`trimMode`), Ziel-Stabilitätsmaß (`smTarget`), Akku-Schwerpunkt (`xBatt`), Flügelvorderkante an der Wurzel (`xWingLE`)
 
-**Quelle:** [72] Raymer, D, Kap. 16.3
+**Quelle:** [77] Raymer, D, Kap. 16.3
 
 **Im Code:** `layout.js · balance`
 
@@ -392,16 +401,21 @@ Ziel x_S = x_N − σ·c;  Akku: x_A = (x_Ziel·m − Σ_übrige m_i·x_i)/m_A; 
 gesperrt: Zylinder um die Propellerachse mit Radius R + c_r und Länge 2·(e + c_a),  e = 0,6·max_r(c(r)·sin β(r));
 axial  a = min |x − x_P| − e   über alle x mit d(x) < R + c_r;
 radial r = min d(x) − R         über alle x mit |x − x_P| ≤ e + c_a;
-frei, wenn a ≥ c_a (gleichbedeutend r ≥ c_r);  Boden bei der Landung: H = (z − z_B)·cos θ + (x_B − x)·sin θ
+frei, wenn a ≥ c_a (gleichbedeutend r ≥ c_r);
+Boden bei der Landung: H = (z − z_B)·cos θ + (x_B − x)·sin θ;  voll eingefedert: Kufe z_B + δ_K, Rumpfboden H − δ_R;
+offen frei, wenn H(x_P, z_P − R) ≥ 3 cm und eingefedert ≥ 0, sonst Klapppropeller;
+Klappblatt: w = max arctan((r(x) + t_B/2 − r_G)/(x − x_P))  mit (x − x_P)/cos w ≤ R − r_G,  Spitze (x_P + (R − r_G)·cos w,  r_G + (R − r_G)·sin w);
+gefaltet (Gelenk und Spitze) H ≥ 1 cm, eingefedert unter 0: Warnung;
+Katapultschiene: Lagerhöhe h_L = z_K − (z_P − R) + c_r über der Schienenoberkante (Hinweis)
 ```
 
-d(x) ist der kleinste Abstand eines Teils an der Längsstelle x von der Propellerachse: Rumpfquerschnitte aus der Kontur, Rohre, Profilschnitte von Flügel (beide Hälften, V-Form) und Höhenleitwerk, gepfeiltes Seitenleitwerk, Pylon. Motorgondel und Spinner gehören zum Antrieb. c_r = 25,4 mm und c_a = 12,7 mm nach 14 CFR 23.925(d); e ist die halbe Bautiefe der Blätter (Tiefe mal Sinus des Einstellwinkels, Drehachse bei etwa 40 % der Tiefe). Boden: Rumpf um den Landewinkel θ aufgerichtet, Bodenpunkt (x_B, z_B) unter Kufe bzw. Schwerpunkt; unter 3 cm braucht es einen Klapppropeller, der gefaltete Propeller muss frei bleiben (23.925(a), (b)).
+d(x) ist der kleinste Abstand eines Teils an der Längsstelle x von der Propellerachse: Rumpfquerschnitte aus der Kontur, Rohre, Profilschnitte von Flügel (beide Hälften, V-Form) und Höhenleitwerk, gepfeiltes Seitenleitwerk, Pylon. Motorgondel und Spinner gehören zum Antrieb. c_r = 25,4 mm und c_a = 12,7 mm nach 14 CFR 23.925(d); e ist die halbe Bautiefe der Blätter (Tiefe mal Sinus des Einstellwinkels, Drehachse bei etwa 40 % der Tiefe). Boden: Rumpf um den Landewinkel θ aufgerichtet; Bodenpunkt (x_B, z_B) an der unbelasteten Kufensohle bzw. am tiefsten Punkt der gedrehten Unterseite (Rumpfboden). Voll eingefedert sitzt die Kufensohle um den Federweg δ_K höher am Rumpf, beim Rumpfboden liegt alles um den Eindrückweg δ_R tiefer. Gefaltet: Blatt vom Gelenk auf dem Spinnerradius r_G = 35 mm mit der Länge R − r_G, nach hinten als Tangente an Rumpfnase plus halbe Blattdicke t_B = 6 mm angelegt (r(x) Abstand der Unterseite von der Propellerachse; wie werkzeuge/prototyp/klappblatt_p1.py); hinter Druckpropellern liegt nichts, die Blätter stehen gerade nach hinten, am Leitwerksmotor liegen sie an der Motorgondel. Unter 3 cm offen (oder eingefedert unter 0) braucht es einen Klapppropeller, der gefaltete Propeller muss frei bleiben (23.925(a), (b)). Katapult: Die Schiene läuft während des Hubs unter der Blattebene durch; liegt das Flugzeug weniger als h_L über der Schiene, darf der Motor erst nach dem Verlassen der Schiene anlaufen.
 
-**Stellgrößen:** Freigang Blattspitze – Struktur (`clrRad`), Freigang Blattebene – feste Teile (`clrAx`), Propellerdurchmesser (`propD`), Steigung (`propPitch`), Blatttiefe relativ zu APC (`propChord`), Motoranordnung (`motorPos`), Lage beim Aufsetzen (Nase hoch) (`landPitch`)
+**Stellgrößen:** Freigang Blattspitze – Struktur (`clrRad`), Freigang Blätter – feste Teile (längs) (`clrAx`), Propellerdurchmesser (`propD`), Steigung (`propPitch`), Blatttiefe relativ zu APC (`propChord`), Motoranordnung (`motorPos`), Lage beim Aufsetzen (Nase hoch) (`landPitch`), Landung (`landGear`), Höhe der Kufe unter dem Rumpf (`skidH`), Federweg der Kufe (`skidStroke`), Eindrückweg Rumpfboden (`bellyStroke`), Start (`launch`)
 
-**Quelle:** [87] U.S
+**Quelle:** [94] U.S
 
-**Im Code:** `bau.js · bauParts, propZone, bauraum; ground.js · propClearance`
+**Im Code:** `bau.js · bauParts, propZone, bauraum; ground.js · groundPoint, groundLine, foldedBlade, propClearance`
 
 ### Lage von Motor und Propeller
 
@@ -414,71 +428,109 @@ Doppelträger: x_P = max(L_Gondel + 9 cm,  max x_HK(|y| ≤ R + c_r) + e + c_a),
 
 x_VK(z) gepfeilte Vorderkante des Seitenleitwerks (unten weiter vorn), x_VK,HLW Nasenleiste des Höhenleitwerks, sofern es im Propellerkreis liegt (T-Leitwerk), x_HK Flügelendleiste, z_Oberkante Rumpf bzw. Rohr unter der Blattebene. Träger und Rumpfröhre unter einem Motor am Seitenleitwerk lassen sich nicht durch Verschieben freistellen: dann muss das Seitenleitwerk höher sein. Motorgondel (Ø 7 cm) und Pylon (Tiefe 12 cm): Masse als Schale mit dem Flächengewicht der Rumpfgondel, 85 % frei umströmt, Motorspant 15 g; Widerstand mit dem Formfaktor 1 + 0,35/f (Gondel, f = l/d) bzw. 1,3 (Pylonstrebe).
 
-**Stellgrößen:** Freigang Blattspitze – Struktur (`clrRad`), Freigang Blattebene – feste Teile (`clrAx`), Motoranordnung (`motorPos`), Rumpfform (`fusType`), Leitwerksform (`tailType`), Propellerdurchmesser (`propD`), Streckung Seitenleitwerk (`arV`), Seitenleitwerksvolumen (`vV`)
+**Stellgrößen:** Freigang Blattspitze – Struktur (`clrRad`), Freigang Blätter – feste Teile (längs) (`clrAx`), Motoranordnung (`motorPos`), Rumpfform (`fusType`), Leitwerksform (`tailType`), Propellerdurchmesser (`propD`), Streckung Seitenleitwerk (`arV`), Seitenleitwerksvolumen (`vV`)
 
-**Quelle:** [87] U.S; [72] Raymer, D, Kap. 12.5
+**Quelle:** [94] U.S; [77] Raymer, D, Kap. 12.5
 
 **Im Code:** `layout.js · geomPositions; tail.js · tailStructure; core.js · aeroCore`
 
 ### Heck, Leitwerk und Flügellage
 
 ```
-Heck über Grund bei der Landung: H = (z_Heck − z_B)·cos θ + (x_B − x_Heck)·sin θ ≥ 2 cm;
+Unterseite bei der Landung: min H über Gondel- bzw. Rumpfunterseite (nur mit Kufe), Trägeranfang und Heck ≥ 2 cm unbelastet, ≥ 0 voll eingefedert,
+  H = (z − z_B)·cos θ + (x_B − x)·sin θ;  nötige Kufenhöhe h_K + Fehlbetrag/cos θ;
 Leitwerk hinter der Gondel: min(x_VK,HLW, x_VK,SLW) − L_Gondel ≥ 5 cm;
 Heckkegel: max(arctan((z_Fuß − d_E + r)/l_K), arctan((r − z_Fuß)/l_K)) ≤ 15°,  l_K = L − 0,72·L_Gondel;
-Flügel auf dem Rumpf: Überdeckung der Wurzeltiefe ≥ 60 %;  Höhenleitwerk ≥ 5 cm hinter der Flügelendleiste
+Flügel auf dem Rumpf: Überdeckung der Wurzeltiefe ≥ 60 %;  Höhenleitwerk ≥ 5 cm hinter der Flügelendleiste;
+gebaute Flügelwurzel (Einstellwinkel, Flügelsitz) gegen Gondel und Träger: max(z_Gondel,oben − z_Oberseite,  z_Rohr,oben − z_Unterseite) ≤ 1 mm;
+Rohranfang: z_B0 = min(z_F − d_R/2,  (z_F − d_R/2 − f·z_B1)/(1 − f)),  f = (x_HK − x_B0)/(x_B1 − x_B0) (Rohroberkante höchstens auf der Wurzel-Endleiste)
 ```
 
-Der Seglerrumpf endet am Seitenleitwerk; seine Unterkante steigt zum Leitwerksfuß an, die Oberkante fällt, wenn der Fuß unter der Flügelebene liegt. Konische Heckkegel bleiben bei 10° anliegend, bei 14° bildet sich eine Ablöseblase (Tran et al. 2019); 15° ist hier die Grenze. Gondel mit Rohr und Doppelträger: das Leitwerk sitzt am Rohrende hinter der Gondel. Jede verletzte Prüfung zählt in der Grundbedingung „baubar“ der Entwurfsvorschläge als bezogener Abstand. Damit die Suche diese Prüfungen selbst erfüllen kann, sind Leitwerksfuß (0 bis 0,4 m über der Flügelebene) und Flügelvorderkante (0,15 bis 1,2 m ab Bug, bei Trimmung über Akku oder Ballast) freie Größen der Gruppe „Leitwerk und Trimmung“.
+Landung: Bodenpunkt (x_B, z_B) und Einfedern wie beim Freigang des Propellers; die Gondel- bzw. Rumpfunterseite zählt an allen Konturstationen, beim Rumpfboden trägt sie selbst (dann Trägeranfang und Heck). Voll eingefedert darf nichts unter den Boden reichen (vgl. 23.925(a)(2)); eine höhere Kufe hebt alle Punkte um Δh_K·cos θ. Die Wurzel wird wie im CAD-Export gedreht und verschoben (Doppelträger: Schnitt über dem Träger). Ein Querrudersegment über dem Knick des Grundrisses (Drehachse geknickt) wird als Warnung gemeldet. Der Seglerrumpf endet am Seitenleitwerk; seine Unterkante steigt zum Leitwerksfuß an, die Oberkante fällt, wenn der Fuß unter der Flügelebene liegt. Konische Heckkegel bleiben bei 10° anliegend, bei 14° bildet sich eine Ablöseblase (Tran et al. 2019); 15° ist hier die Grenze. Gondel mit Rohr und Doppelträger: das Leitwerk sitzt am Rohrende hinter der Gondel. Jede verletzte Prüfung zählt in der Grundbedingung „baubar“ der Entwurfsvorschläge als bezogener Abstand. Damit die Suche diese Prüfungen selbst erfüllen kann, sind Leitwerksfuß (0 bis 0,4 m über der Flügelebene) und Flügelvorderkante (0,15 bis 1,2 m ab Bug, bei Trimmung über Akku oder Ballast) freie Größen der Gruppe „Leitwerk und Trimmung“.
 
-**Stellgrößen:** Leitwerkshebelarm (`tailArm`), Leitwerksfuß über Flügelebene (`zTail`), Rumpfgondel Länge (`fusL`), Rumpfgondel Durchmesser (`fusD`), Rumpfröhre am Leitwerk Durchmesser (`coneD`), Lage beim Aufsetzen (Nase hoch) (`landPitch`), Flügelvorderkante an der Wurzel (`xWingLE`), Schwerpunkt einstellen über (`trimMode`)
+**Stellgrößen:** Leitwerkshebelarm (`tailArm`), Leitwerksfuß über Flügelebene (`zTail`), Rumpfgondel Länge (`fusL`), Rumpfgondel Durchmesser (`fusD`), Rumpfröhre am Leitwerk Durchmesser (`coneD`), Lage beim Aufsetzen (Nase hoch) (`landPitch`), Landung (`landGear`), Höhe der Kufe unter dem Rumpf (`skidH`), Federweg der Kufe (`skidStroke`), Eindrückweg Rumpfboden (`bellyStroke`), Flügelvorderkante an der Wurzel (`xWingLE`), Schwerpunkt einstellen über (`trimMode`), Leitwerksträger Durchmesser (`boomD`)
 
-**Quelle:** [86] Tran, T; [87] U.S
+**Quelle:** [93] Tran, T; [94] U.S
 
-**Im Code:** `bau.js · bauraum; layout.js · fuselageShape`
+**Im Code:** `bau.js · bauraum; ground.js · groundLine; layout.js · fuselageShape, geomPositions, wingSeat`
+
+### Einbauten in der Gondel
+
+```
+Hüllquader L × B × H je Einbau um seinen Schwerpunkt (x, y, z);  Rand = min über x ∈ {x − L/2, x, x + L/2} von d(x)/2 − t_Wand − √((|y| + B/2)² + (|z − z_R(x)| + H/2)²),  t_Wand = 3 mm;
+Überdeckung zweier Quader V = Π max(0, min(a₂, b₂) − max(a₁, b₁)) je Achse;  Füllgrad = ΣL·B·H / Rumpfvolumen
+```
+
+d(x) und z_R(x) Durchmesser und Mitte der runden Rumpfkontur. Hüllmaß aus der Komponentenliste; ohne Angabe ein Würfel aus der Masse bei 1 g/cm³ (Ersatzkörper wie im CAD), der Akku als Block aus 6S6P-21700-Zellen (235 × 72 × 92 mm, mit ∛(m/3 kg) skaliert). Geprüft werden die Einbauten in der Gondel (|y| ≤ 0,3 m, nicht außen angebaut, ohne Servos und ohne die zusätzliche Nutzlast, die nur eine gedachte Masse ist). Ein Rand unter null und Überdeckungen sind Warnungen: die Hüllen sind oft geschätzt und die Kontur rund; „baubar“ hängt nicht davon ab. Nicht geprüft: Spanten, Deckel, Zugänglichkeit, eckige Rümpfe.
+
+**Stellgrößen:** Rumpfgondel Länge (`fusL`), Rumpfgondel Durchmesser (`fusD`), Akku-Schwerpunkt (`xBatt`), Akku Höhe über Rumpfachse (`zBatt`), Akku Länge (Hüllmaß) (`battL`), Akku Breite (Hüllmaß) (`battW`), Akku Höhe (Hüllmaß) (`battH`)
+
+**Quelle:** [25] Eigene Herleitung im Rechner aus Geometrie bzw
+
+**Im Code:** `bau.js · fitBoxes, bauraum`
 
 ## Flügelstruktur und Lasten
 
 ### Böenlastvielfaches
 
 ```
-Δn = ρ₀·U_de·V_B·a·K_g/(2·W/S),  K_g = 0,88μ/(5,3 + μ),  μ = 2(W/S)/(ρ₀·c·a·g),  a = 2πΛ/(Λ + 2(Λ + 4)/(Λ + 2));
-n_lim = max(n_Manöver, 1 + min(Δn, n_Abriss − 1))
+Δn(V, U) = ρ₀·U·V·a·K_g/(2·W/S),  K_g = 0,88μ/(5,3 + μ),  μ = 2(W/S)/(ρ₀·c·a·g),  a = 2πΛ/(Λ + 2(Λ + 4)/(Λ + 2));
+n_Böe(V, U) = 1 + min(Δn, n_Abriss(V) − 1);  n_lim = max(n_Manöver,  n_Böe(V_B, U_de),  n_Böe(V_max, k_D·U_de))
 ```
 
-U_de Böengeschwindigkeit, V_B Böen-Auslegungsgeschwindigkeit; die Böe kann nicht mehr Auftrieb erzeugen, als der Flügel bis zum Abriss hergibt
+U_de Böengeschwindigkeit, V_B Böen-Auslegungsgeschwindigkeit, k_D Anteil der Böe bei V_max (CS-23.333(c): bei V_D die halbe Böe, hier bei V_max); die Böe kann nicht mehr Auftrieb erzeugen, als der Flügel bis zum Abriss hergibt. Bei V_max begrenzt der Abriss erst bei viel höherem Lastvielfachen, deshalb ist die halbe Böe dort oft maßgebend.
 
-**Stellgrößen:** Böengeschwindigkeit (`gustU`), Böen-Auslegungsgeschwindigkeit (`vGust`), Manöver-Lastvielfaches (`nLimit`)
+**Stellgrößen:** Böengeschwindigkeit (`gustU`), Böen-Auslegungsgeschwindigkeit (`vGust`), Böe bei V_max (Anteil der Böengeschwindigkeit) (`gustFracD`), Höchstgeschwindigkeit (SORA) (`vmax`), Manöver-Lastvielfaches (`nLimit`)
 
-**Quelle:** [69] Pratt, K; [24] EASA (2012), 23.341
+**Quelle:** [74] Pratt, K; [24] EASA (2012), 23.333(c), 23.341
 
 **Im Code:** `core.js · gustLoad`
 
 ### Spannweitige Lastverteilung (Schrenk)
 
 ```
-L′(y) = n_u·m·g/b · ½·(c(y)/c_m + 4/π·√(1 − η²)) − n_u·g·m′_Entlastung(y)
+L′(y) = n_u·m·g/b · ½·(c(y)/c_m + 4/π·√(1 − η²)) − n_u·g·m′_Entlastung(y);
+m′_Solar(y) = Σ_Zellen m_Zelle·(Anteil ihrer Breite im Streifen)/Δy,  m_Zelle = Flächengewicht·Laminatanteil der Zelle
 ```
 
-Entlastung durch Solarzellen, Akku im Flügel, Leitungen; n_u = j·n_lim, j = Sicherheitsfaktor
+Entlastung durch Solarzellen, Akku im Flügel, Leitungen; n_u = j·n_lim, j = Sicherheitsfaktor. Die Solarmasse folgt der Belegung (innen zwei Modulreihen, außen eine, bis zum ersten Modul keine), wie Schwerpunkt und Trägheit.
 
 **Stellgrößen:** Sicherheitsfaktor (`safety`), Manöver-Lastvielfaches (`nLimit`), Akku im Flügel verteilt (entlastet den Holm) (`battInWing`)
 
-**Quelle:** [80] Schrenk, O; [24] EASA (2012), 23.303
+**Quelle:** [85] Schrenk, O; [24] EASA (2012), 23.303
 
-**Im Code:** `core.js · structureMass`
+**Im Code:** `core.js · structureMass; solar.js · solarStrip`
 
 ### Holmgurte auf Biegung
 
 ```
-A_Gurt = 2M/(σ_zul·h) (zwei Gurte) bzw. 4M/(σ_zul·h) (Rohrholm),  σ_zul = σ_Druck·k_Abminderung
+A_Gurt = 2M/(σ_zul·h) (zwei Gurte) bzw. 4M/(σ_zul·h) (Rohrholm),  σ_zul = min(σ_Druck·k_Abminderung,  σ_kr(t));
+h = k_Holm·t(x_Holm)·c  (Gurtabstand aus der örtlichen Profildicke am Holm),  Gurtdicke t = A_Gurt/(2·b_Gurt)
 ```
 
-**Stellgrößen:** Holmgurte (`matCap`), Abminderung der Festigkeit (`matKnock`), Holmhöhe / Profildicke (`sparH`), Mindest-Gurtquerschnitt (`capMin`), Holmbauweise (`sparType`)
+k_Holm Holmhöhe/Profildicke (Abstand der Gurtschwerpunkte), t(x_Holm) Profildicke an der Holmlage aus der Kontur; σ_kr Stabilität des Druckgurts (eigener Eintrag), beide Gurte gleich
 
-**Quelle:** [58] Megson, T, Kap. 16; [78] SAE International (2012)
+**Stellgrößen:** Holmgurte (`matCap`), Abminderung der Festigkeit (`matKnock`), Holmhöhe / Profildicke (`sparH`), Mindest-Gurtquerschnitt (`capMin`), Holmbauweise (`sparType`), Holmlage (`xSpar`), Gurtbreite (`capW`)
+
+**Quelle:** [61] Megson, T, Kap. 16; [83] SAE International (2012)
 
 **Im Code:** `core.js · structureMass`
+
+### Stabilität des Druckgurts
+
+```
+Knittern auf der Auflage: σ_kr = 0,5·∛(E₁·E_K·G_K);
+Kasten (Gurt zwischen zwei Stegen im Abstand b über Schaum): σ_kr·t = max(σ_Knitter·t,  2·√(D₁₁·(D₂₂·p⁴ + k)) + 2·H·p²),
+p = π/b,  D₁₁ = E₁t³/12,  D₂₂ = E₂t³/12,  H = (ν₁₂E₂ + 2G₁₂)·t³/12,  k = E_K/(h/2)
+```
+
+E₁, E₂, G₁₂ Gurtwerkstoff längs, quer und Schub; E_K, G_K Kern (XPS 20/8 MPa, EPS 6/3, Rohacell 31 36/13, Rohacell 51 70/19); Steg oder Holz gleicher Breite unter dem Gurt wie Balsa (3000/150 MPa): Knittern erst bei rund 1900 MPa, also keine Abminderung. Plattenbeulen der orthotropen Platte mit gelenkigen Längsrändern auf elastischer Bettung (Schaum zwischen den Gurten als Winkler-Bettung über die halbe Holmhöhe). Wo σ = 2M/(A·h) über σ_kr liegt, werden beide Gurte verstärkt, bis σ = σ_kr(t); danach folgt die Steifigkeitsbemessung. Streuung etwa ±20 %; Hoff gilt für dünne Deckschichten.
+
+**Stellgrößen:** Auflage des Druckgurts (`capBed`), Gurtbreite (`capW`), Schaum unter dem Gurt (`capCore`), Holmgurte (`matCap`), Holmhöhe / Profildicke (`sparH`)
+
+**Quelle:** [39] Hoff, N; [92] Timoshenko, S, Kap. 9
+
+**Im Code:** `aeroel.js · capCrit; core.js · structureMass`
 
 ### Durchbiegung bei 1 g
 
@@ -488,7 +540,7 @@ w_Spitze = ∫∫ M(y)/(E·I) dy dy,  I = A·h²/4 (Gurte) bzw. A·h²/8 (Rohr);
 
 **Stellgrößen:** Max. Durchbiegung der Spitze bei 1 g (`deflMax`), Holmgurte (`matCap`)
 
-**Quelle:** [58] Megson, T, Kap. 16
+**Quelle:** [61] Megson, T, Kap. 16
 
 **Im Code:** `core.js · structureMass`
 
@@ -500,23 +552,23 @@ t·ρ ≥ Q/(h·τ_zul/ρ), mindestens Flächengewicht w_Steg
 
 **Stellgrößen:** Holmsteg (`matWeb`), Holmsteg Flächengewicht (`wWeb`)
 
-**Quelle:** [58] Megson, T, Kap. 17
+**Quelle:** [61] Megson, T, Kap. 17
 
 **Im Code:** `core.js · structureMass`
 
-### Torsionssteifigkeit der Nase (Bredt)
+### Torsionssteifigkeit und Masse der Nase (Bredt)
 
 ```
-GJ = 4·A_e² / (∮ ds/(G·t))
+GJ = 4·A_e² / (∮ ds/(G·t));  Nasenbeplankung m′ = w_Nase·s_Nase(x_Holm)·c
 ```
 
-A_e eingeschlossene Fläche der Torsionsnase aus der Profilkontur
+A_e eingeschlossene Fläche und s_Nase Umfang der Torsionsnase vor dem Holm aus der Profilkontur; Masse und Steifigkeit mit demselben Umfang
 
 **Stellgrößen:** Nasenbeplankung (Torsionsnase) (`matSkin`), Nasenbeplankung (`wLE`), Holmlage (`xSpar`)
 
-**Quelle:** [58] Megson, T, Kap. 18
+**Quelle:** [61] Megson, T, Kap. 18
 
-**Im Code:** `aeroel.js · wingSections`
+**Im Code:** `aeroel.js · dboxGeom, wingSections; core.js · structureMass`
 
 ### Steckungen
 
@@ -526,7 +578,7 @@ A_Zunge = 2M/(σ·h),  m = A·24h·ρ·1,3 + m_Beschlag
 
 **Stellgrößen:** Flügelteilung (`splits`), Lage der Außenteilung (`splitEta`), Beschläge je Steckung (`mJoint`)
 
-**Quelle:** [58] Megson, T, Kap. 16
+**Quelle:** [61] Megson, T, Kap. 16
 
 **Im Code:** `core.js · structureMass`
 
@@ -540,7 +592,7 @@ typische Werte für Epoxid-Faserverbunde (Handlaminat bis Prepreg), Holz, Alumin
 
 **Stellgrößen:** Holmgurte (`matCap`), Holmsteg (`matWeb`), Nasenbeplankung (Torsionsnase) (`matSkin`), Leitwerksträger (`matBoom`), Abminderung der Festigkeit (`matKnock`)
 
-**Quelle:** [78] SAE International (2012)
+**Quelle:** [83] SAE International (2012)
 
 **Im Code:** `aeroel.js · MAT`
 
@@ -549,38 +601,45 @@ typische Werte für Epoxid-Faserverbunde (Handlaminat bis Prepreg), Holz, Alumin
 ### Leitwerksgröße
 
 ```
-S_H = V_H·S·c/l_H,  S_S = V_S·S·b/l_S
+S_H = V_H·S·c/l_H,  S_S = V_S·S·b/l_H;
+Seitenleitwerk: c_m = √(S_S/Λ_S),  b_S = S_S/c_m;  flächentreues Trapez c_W = 2·c_m/(1 + λ_S),  c_Sp = λ_S·c_W,  λ_S = 0,62;
+MAC_S = ⅔·c_W·(1 + λ_S + λ_S²)/(1 + λ_S) in der Höhe z_MAC = b_S/3·(1 + 2λ_S)/(1 + λ_S);  Neutralpunkt x_N,S = x_VK,W + 0,32·z_MAC + ¼·MAC_S
 ```
+
+l_H: Leitwerkshebel (Eingabe), auch für das Seitenleitwerk. Das Trapez hat genau die Fläche S_S; die Vorderkante ist je Meter Höhe 0,32 m zurückgesetzt, die Wurzel-Endleiste liegt 1 cm hinter der Höhenleitwerks-Endleiste (T-Leitwerk: Spitze unter dem Höhenleitwerk). Seitenstabilität, Strahl, Lasten, Flattern, Schatten, Zeichnung und CAD-Export nehmen dieses Trapez und seinen Neutralpunkt; der Abstand der Neutralpunkte von Flügel und Seitenleitwerk ist kürzer als l_H, das wirksame Seitenleitwerksvolumen (Flugdynamik) daher etwas kleiner als V_S.
 
 **Stellgrößen:** Höhenleitwerksvolumen (`vH`), Seitenleitwerksvolumen (`vV`), Leitwerkshebelarm (`tailArm`), Streckung Höhenleitwerk (`arH`), Streckung Seitenleitwerk (`arV`)
 
-**Quelle:** [72] Raymer, D, Kap. 6.4
+**Quelle:** [77] Raymer, D, Kap. 6.4; [28] Etkin, B., Reid, L, Kap. 5
 
-**Im Code:** `layout.js · tailGeom`
+**Im Code:** `layout.js · tailGeom, geomPositions (finX, xacV)`
 
 ### Leitwerkslasten
 
 ```
-L_H = max(q_A·S_H·0,9;  ½ρ₀·U·V_B·a_H·S_H·K_g·(1 − dε/dα)),  L_S entsprechend mit K_g,S; einseitig 100/0 %
+L_H = max(q_A·S_H·0,9;  ½ρ₀·(U·V)_max·a_H·S_H·K_g·(1 − dε/dα)),  (U·V)_max = max(U_de·V_B,  k_D·U_de·V_max);  L_S entsprechend mit K_g,S; einseitig 100/0 %
 ```
 
-**Stellgrößen:** Böengeschwindigkeit (`gustU`), Böen-Auslegungsgeschwindigkeit (`vGust`), Manöver-Lastvielfaches (`nLimit`), Sicherheitsfaktor (`safety`)
+**Stellgrößen:** Böengeschwindigkeit (`gustU`), Böen-Auslegungsgeschwindigkeit (`vGust`), Böe bei V_max (Anteil der Böengeschwindigkeit) (`gustFracD`), Höchstgeschwindigkeit (SORA) (`vmax`), Manöver-Lastvielfaches (`nLimit`), Sicherheitsfaktor (`safety`)
 
-**Quelle:** [24] EASA (2012), 23.421, 23.423, 23.425, 23.427, 23.441, 23.443
+**Quelle:** [24] EASA (2012), 23.333(c), 23.421, 23.423, 23.425, 23.427, 23.441, 23.443
 
 **Im Code:** `tail.js · tailStructure`
 
-### Dünnwandiges Rohr
+### Rohr (Festigkeit und Querschnittswerte)
 
 ```
-σ = M/(π·r²·t),  τ = T/(2π·r²·t),  (σ/σ_zul)² + (τ/τ_zul)² ≤ 1
+I = π/4·(r_a⁴ − r_i⁴),  J = 2I,  r_i = √(r_a² − m′/(π·ρ));
+σ = M·r_a/I,  τ = T·r_a/J,  (σ/σ_zul)² + (τ/τ_zul)² ≤ 1  ⇒  I ≥ r_a·√((M/σ_zul)² + (T/(2τ_zul))²)
 ```
+
+r_a Außenradius (halber Trägerdurchmesser), m′ Längenmasse, Wand t = r_a − r_i; exakte Querschnittswerte statt der dünnwandigen Näherung (beim 30 × 28-mm-Rohr wäre I = π·r_a³·t 10 % zu groß). Reicht der Vollstab nicht, ist t = r_a.
 
 **Stellgrößen:** Leitwerksträger Durchmesser (`boomD`), Leitwerksträger (`boomLin`), Leitwerksträger (`matBoom`)
 
-**Quelle:** [58] Megson, T, Kap. 16, 18
+**Quelle:** [61] Megson, T, Kap. 16, 18
 
-**Im Code:** `tail.js · tubeWall`
+**Im Code:** `tail.js · tubeOf, tubeWall`
 
 ### Beulen unter Biegung
 
@@ -590,19 +649,23 @@ L_H = max(q_A·S_H·0,9;  ½ρ₀·U·V_B·a_H·S_H·K_g·(1 − dε/dα)),  L_S
 
 **Stellgrößen:** Leitwerksträger Durchmesser (`boomD`), Leitwerksträger (`boomLin`), Leitwerksträger (`matBoom`), Rumpfröhre Mindest-Flächengewicht (`wCone`)
 
-**Quelle:** [61] NASA SP-8007 (1968)
+**Quelle:** [64] NASA SP-8007 (1968)
 
 **Im Code:** `tail.js · tubeWall`
 
 ### Elastische Leitwerkswirksamkeit
 
 ```
-k_el = 1/(1 + q·S_H·a_H·l²/(2EI)) (Träger) bzw. 1/(1 + q·S_H·a_H·∫(x_L − x)/EI dx) (Rumpfröhre)
+k_el = 1/(1 + q·S_H·a_H·l²/(2EI)) (Träger) bzw. 1/(1 + q·S_H·a_H·∫(x_L − x)/EI dx) (Rumpfröhre);
+Bemessung k_el(V_max) ≥ η_min:  EI ≥ q_max·max(S_H/n·a_H·l_H²,  S_S·a_S·l_S²)/2 · η_min/(1 − η_min)  (Träger, höchstens Vollstab);
+Rumpfröhre: Schale × max(1,  η_min/(1 − η_min)·q_max·S·a·∫(x_L − x)/EI dx)
 ```
 
-**Stellgrößen:** Leitwerksträger Durchmesser (`boomD`), Leitwerksträger (`boomLin`), Leitwerksträger (`matBoom`), Leitwerkshebelarm (`tailArm`)
+q_max = ½·ρ·V_max² in Flughöhe, n Zahl der Träger, l Hebel vom Trägeranschluss zum Druckpunkt des Leitwerks. Die Längenmasse des Trägers ist das Größte aus Eingabe, Festigkeit und Steifigkeit; η_min = 0 schaltet die Steifigkeitsbemessung aus.
 
-**Quelle:** [92] Wright, J, Kap. 8
+**Stellgrößen:** Leitwerksträger Durchmesser (`boomD`), Leitwerksträger (`boomLin`), Leitwerksträger (`matBoom`), Leitwerkshebelarm (`tailArm`), Leitwerkswirkung bei V_max mindestens (`etaTailMin`), Höchstgeschwindigkeit (SORA) (`vmax`)
+
+**Quelle:** [101] Wright, J, Kap. 8
 
 **Im Code:** `tail.js · tailStructure; layout.js · neutralPoint`
 
@@ -614,7 +677,7 @@ Holm für die Spitzenmomente; bei Motor zusätzlich f₁ = √(3EI/((m_Spitze + 
 
 **Stellgrößen:** Motoranordnung (`motorPos`), Leitwerksform (`tailType`), Holmgurte (`matCap`)
 
-**Quelle:** [58] Megson, T, Kap. 16; [36] Hodges, D, Kap. 3
+**Quelle:** [61] Megson, T, Kap. 16; [37] Hodges, D, Kap. 3
 
 **Im Code:** `tail.js · tailStructure`
 
@@ -642,17 +705,22 @@ W_Stoß aufzunehmende Arbeit aus dem Landestoß, k Abminderung, j Sicherheitsfak
 
 **Stellgrößen:** Landung (`landGear`), Federweg der Kufe (`skidStroke`), Sinkgeschwindigkeit beim Aufsetzen (`vSink`), Abminderung der Festigkeit (`matKnock`), Sicherheitsfaktor (`safety`)
 
-**Quelle:** [14] Currey, N, Kap. 5; [58] Megson, T, Kap. 16; [78] SAE International (2012)
+**Quelle:** [14] Currey, N, Kap. 5; [61] Megson, T, Kap. 16; [83] SAE International (2012)
 
 **Im Code:** `ground.js · landingGear`
 
 ### Hand- und Katapultstart
 
 ```
-m·dV/dt = T − D − W·sin γ,  m·V·dγ/dt = L − W·cos γ,  C_L ≤ 0,9·C_L,max;  Katapult: n_x = V₀²/(2·s·g)
+m·dV/dt = T − D − W·sin γ,  m·V·dγ/dt = L − W·cos γ,  C_L ≤ 0,9·C_L,max;
+Katapult: V₀ = k·V_s,  a = V₀²/(2·s),  n_x = a/g + sin γ_S,  Start am Schienenende in h₀ = 1,2 m + s·sin γ_S mit γ₀ = γ_S;
+  Startenergie E = ½·m·V₀² beim Lösen, mit Hubarbeit E + m·g·s·sin γ_S;
+Handstart: V₀ = v_Hand,  γ₀ = 5°,  h₀ = 1,8 m
 ```
 
-**Stellgrößen:** Start (`launch`), Abwurfgeschwindigkeit Handstart (`vHand`), Schienenlänge Katapult (`launchRail`), Neigung der Startschiene (`launchAngle`), Startgeschwindigkeit / Mindestfahrt (`vLaunchK`)
+n_x ist die Last längs der Schiene (Beschleunigung plus Hangabtrieb), verglichen mit der zulässigen Startbeschleunigung; Schienenanfang 1,2 m über Grund; V_s bei Höchsttemperatur und Höhe des Startplatzes; Absturz, wenn die Bahn unter 5 cm sinkt.
+
+**Stellgrößen:** Start (`launch`), Abwurfgeschwindigkeit Handstart (`vHand`), Schienenlänge Katapult (`launchRail`), Neigung der Startschiene (`launchAngle`), Startgeschwindigkeit / Mindestfahrt (`vLaunchK`), Zulässige Startbeschleunigung (`nLaunchMax`)
 
 **Quelle:** [4] Anderson, J, Kap. 6
 
@@ -666,13 +734,13 @@ m·dV/dt = T − D − W·sin γ,  m·V·dγ/dt = L − W·cos γ,  C_L ≤ 0,9�
 A ≥ max(2·L·I·ρ_Cu/(ΔU_zul), I/j_max),  ρ_Cu = 1/58 Ω·mm²/m,  j_max = 10 A/mm², aufgerundet auf AWG
 ```
 
-ΔU_zul: Motorleitung 7 % bei Höchststrom, Solarleitungen nach Eingabe
+ΔU_zul: Motorleitung 7 % bei Höchststrom, Solarleitungen nach Eingabe. Solarleitungen: I = A_Zelle·1000 W/m²·η/U_mp (je Flügelhälfte ein Strang, alle Zellen in Reihe), Bezugsspannung U = n_Hälfte·U_mp; Zellen auf dem Höhenleitwerk in Reihe mit einer Hälfte (U = (n_Hälfte + n_HLW)·U_mp). L ist die Länge des Leitungswegs (Solarleitung des Höhenleitwerks: durch Träger bzw. Rumpfröhre bis zu den Zellen), dazu 15 cm je Anschluss.
 
-**Stellgrößen:** Spannungsfall Solarleitungen (`wireDropSol`), Maximalstrom (`motImax`), Zellen in Reihe (`nCells`), Zellspannung (Mittel) (`cellV`), Motoranordnung (`motorPos`)
+**Stellgrößen:** Spannungsfall Solarleitungen (`wireDropSol`), Zellwirkungsgrad (`cellEff`), Maximalstrom (`motImax`), Zellen in Reihe (`nCells`), Zellspannung (Mittel) (`cellV`), Motoranordnung (`motorPos`)
 
-**Quelle:** [30] FAA AC 43.13-1B (1998), Tab. 11-6; [41] IEC 60028 (1925)
+**Quelle:** [30] FAA AC 43.13-1B (1998), Tab. 11-6; [43] IEC 60028 (1925)
 
-**Im Code:** `harness.js · sizePair`
+**Im Code:** `harness.js · sizePair, harness`
 
 ### Leitungsmasse
 
@@ -680,11 +748,13 @@ A ≥ max(2·L·I·ρ_Cu/(ΔU_zul), I/j_max),  ρ_Cu = 1/58 Ω·mm²/m,  j_max =
 m′ = (8,89·A + 1,4·√A + 0,3) g/m  (A in mm²; Kupfer plus Dünnwand-Isolierung)
 ```
 
+Jede Leitung als Linienzug: zum Leitwerk im Träger bzw. in der Rumpfröhre bis unter den Endpunkt (Servo, Zellen des Höhenleitwerks), dann zu ihm; zum Motor oben am Seitenleitwerk durch die Flosse (Fuß bei 30 % der Tiefe).
+
 **Stellgrößen:** Zuschlag Kabelbaum (`wireExtra`), Verkabelung (`wireModel`)
 
-**Quelle:** [77] SAE AS22759/32; [41] IEC 60028 (1925)
+**Quelle:** [82] SAE AS22759/32; [43] IEC 60028 (1925)
 
-**Im Code:** `harness.js · wireLinA`
+**Im Code:** `harness.js · wireLinA, harness`
 
 ### Leitungsverlust
 
@@ -708,7 +778,7 @@ v_i = (−V + √(V² + 2T/(ρA)))/2,  η_i = V/(V + v_i)
 
 **Stellgrößen:** Propellerdurchmesser (`propD`), Antriebsmodell (`propModel`)
 
-**Quelle:** [32] Glauert, H, Kap. 15; [55] McCormick, B, Kap. 6
+**Quelle:** [33] Glauert, H, Kap. 15; [58] McCormick, B, Kap. 6
 
 **Im Code:** `core.js · propulsion`
 
@@ -716,14 +786,18 @@ v_i = (−V + √(V² + 2T/(ρA)))/2,  η_i = V/(V + v_i)
 
 ```
 dT = ½ρW²·B·c·(c_l cos φ − c_d sin φ)·dr,  dQ = ½ρW²·B·c·(c_l sin φ + c_d cos φ)·r·dr,
-Induktion aus dem Impulssatz mit Prandtl-Spitzen- und Nabenverlust F = (2/π)·arccos(e^−f)
+Induktion aus dem Impulssatz mit Prandtl-Spitzen- und Nabenverlust F = (2/π)·arccos(e^−f), in Geschwindigkeitsform:
+V·(sin φ cos φ + q_t) = Ω·r·(sin²φ − q_n),  q_n,t = σ·c_n,t/(4F),  W = Ω·r·sin φ/(sin φ cos φ + q_t);
+im Abriss drehender Blätter c_l + min(1, 3·(c/r)²)·(c_l,lin − c_l)
 ```
+
+Gleichgewicht im Anströmwinkel φ wie bei Ning (2014), mit Ω·r·sin φ durchmultipliziert: gilt bis zum Stand (V = 0), ohne Begrenzung der Induktion. Abrissverzögerung nach Snel u. a. (1994), höchstens bis zur geraden Auftriebskurve c_l,lin (an der Blattwurzel ist 3·(c/r)² > 1). Kennlinie ab J_s = 0,3 bei Reisefluggeschwindigkeit, darunter bei der festen Drehzahl von J_s bis J = 0. Prüffall APC 10×7E nahe am Stand (J = 0,063): C_T 0,1205 und C_Q 0,00834 gegen gemessen 0,1201 und 0,00878.
 
 **Stellgrößen:** Propellerdurchmesser (`propD`), Steigung (`propPitch`), Blatttiefe relativ zu APC (`propChord`), Blattzahl (`propBlades`), Blattprofil (`propFoil`), Propeller (`propGeom`)
 
-**Quelle:** [20] Drela, M; [32] Glauert, H, Kap. 16; [56] McCrink, M
+**Quelle:** [20] Drela, M; [33] Glauert, H, Kap. 16; [66] Ning, S; [87] Snel, H., Houwink, R., Bosschers, J; [59] McCrink, M
 
-**Im Code:** `prop.js · bemtElem, bemt`
+**Im Code:** `prop.js · bemtElem, bemt, propTable`
 
 ### Motor erster Ordnung
 
@@ -731,11 +805,13 @@ Induktion aus dem Impulssatz mit Prandtl-Spitzen- und Nabenverlust F = (2/π)·a
 U = Ω/K_v + I·R,  Q = (I − I₀)/K_v,  η_M = Q·Ω/(U·I)
 ```
 
+Kaufbare Motoren mit Datenblattwerten in einer Liste (MOTOR_DB); I₀ der Datenblätter gilt bei 18 V und steigt mit der Spannung. Hinweis, wenn die Eingaben idealer sind als vergleichbare Datenblätter (bei K_v ≤ 300 U/min/V: I₀ < 0,5 A oder R < 0,08 Ω).
+
 **Stellgrößen:** Motor-Drehzahlkonstante Kv (`motKv`), Wicklungswiderstand (`motR`), Leerlaufstrom (`motI0`), Maximalstrom (`motImax`), Getriebeuntersetzung (`gearRatio`)
 
 **Quelle:** [21] Drela, M
 
-**Im Code:** `prop.js · motorAt`
+**Im Code:** `prop.js · motorAt, MOTOR_DB, motorIdeal`
 
 ### Propellergeometrie
 
@@ -743,11 +819,13 @@ U = Ω/K_v + I·R,  Q = (I − I₀)/K_v,  η_M = Q·Ω/(U·I)
 Entwurf: β(r) = arctan(H/(2πr)) (gleiche Steigung H), c(r) = k·c_APC(r/R)·R;  Vorlage APC 10×7E mit gemessener Geometrie
 ```
 
+Kaufbar, wenn ein gelisteter Klapppropeller (D, H) passt: D − 13 mm ≤ D_Eingabe ≤ D + 50 mm (größeres Mittelstück vergrößert den wirksamen Durchmesser) und |H_Eingabe − H·D_Eingabe/D| ≤ 30 mm.
+
 **Stellgrößen:** Propeller (`propGeom`), Propellerdurchmesser (`propD`), Steigung (`propPitch`), Blatttiefe relativ zu APC (`propChord`)
 
-**Quelle:** [2] Alvarez, E; [56] McCrink, M
+**Quelle:** [2] Alvarez, E; [59] McCrink, M
 
-**Im Code:** `prop.js · propGeometry`
+**Im Code:** `prop.js · propGeometry, propBuyable`
 
 ### Propellerstrahl
 
@@ -759,21 +837,24 @@ Strahlachse hinter dem Flügel um ε = (dε/dα)·C_L/a_F abgelenkt
 
 **Stellgrößen:** Propellerdurchmesser (`propD`), Motoranordnung (`motorPos`), Leitwerksfuß über Flügelebene (`zTail`)
 
-**Quelle:** [55] McCormick, B, Kap. 6; [32] Glauert, H, Kap. 15
+**Quelle:** [58] McCormick, B, Kap. 6; [33] Glauert, H, Kap. 15
 
 **Im Code:** `power.js · slipGeom`
 
 ### Drall im Strahl
 
 ```
-r·v_t = K = Q/(ρ·(V + v_i)·π·R²) (Potentialwirbel, Kern 0,2·R_s)
+r·v_t = K = Q/(ρ·(V + v_i)·π·R²) (Potentialwirbel, Kern 0,2·R_s);
+Seitenleitwerk: Y = q_s·a_S·S_S·f_S·β_D,  C_n = Y·l_S/(q·S·b),  C_l = Y·z_S/(q·S·b)
 ```
+
+q_s Staudruck im Strahl, f_S angeblasener Höhenanteil, β_D mittlerer Seitenwind aus der Umfangsgeschwindigkeit. l_S, z_S: Lage des Neutralpunkts des Seitenleitwerks (t/4 der MAC in ihrer Höhe) hinter bzw. über dem Schwerpunkt, wie in der Seitenstabilität.
 
 **Stellgrößen:** Propellerdurchmesser (`propD`), Motoranordnung (`motorPos`)
 
-**Quelle:** [55] McCormick, B, Kap. 6
+**Quelle:** [58] McCormick, B, Kap. 6
 
-**Im Code:** `power.js · slipGeom`
+**Im Code:** `power.js · slipGeom, powerEffects`
 
 ### Propeller-Normalkraft
 
@@ -783,7 +864,7 @@ N = ½·V·α_P·∫∂F_t/∂U_t dr (Blattelement-Ableitung),  α_P = α·(1 + 
 
 **Stellgrößen:** Propellerdurchmesser (`propD`), Blattzahl (`propBlades`), Motoranordnung (`motorPos`)
 
-**Quelle:** [75] Ribner, H
+**Quelle:** [80] Ribner, H
 
 **Im Code:** `prop.js · propNormalDeriv; power.js · powerEffects`
 
@@ -795,7 +876,7 @@ M_T = T·(z_S − z_P) + N·(x_S − x_P)  (Nase hoch positiv)
 
 **Stellgrößen:** Motoranordnung (`motorPos`), Akku Höhe über Rumpfachse (`zBatt`), Leitwerksfuß über Flügelebene (`zTail`)
 
-**Quelle:** [28] Etkin, B., Reid, L, Kap. 3.4; [62] Nelson, R, Kap. 2
+**Quelle:** [28] Etkin, B., Reid, L, Kap. 3.4; [65] Nelson, R, Kap. 2
 
 **Im Code:** `power.js · thrustMoment`
 
@@ -809,7 +890,7 @@ M_T = T·(z_S − z_P) + N·(x_S − x_P)  (Nase hoch positiv)
 
 **Stellgrößen:** Ziel-Stabilitätsmaß (`smTarget`), Höhenleitwerksvolumen (`vH`), Leitwerkshebelarm (`tailArm`), Reisegeschwindigkeit (wahre Fahrt) (`v`)
 
-**Quelle:** [28] Etkin, B., Reid, L, Kap. 4, 5; [62] Nelson, R, Kap. 4
+**Quelle:** [28] Etkin, B., Reid, L, Kap. 4, 5; [65] Nelson, R, Kap. 4
 
 **Im Code:** `dyn.js · lonMatrix`
 
@@ -821,7 +902,7 @@ M_T = T·(z_S − z_P) + N·(x_S − x_P)  (Nase hoch positiv)
 
 **Stellgrößen:** V-Form der Außenflügel (`dihedral`), Seitenleitwerksvolumen (`vV`), Streckung Seitenleitwerk (`arV`), Pfeilung der t/4-Linie (`sweep`)
 
-**Quelle:** [28] Etkin, B., Reid, L, Kap. 4.9; [62] Nelson, R, Kap. 5
+**Quelle:** [28] Etkin, B., Reid, L, Kap. 4.9; [65] Nelson, R, Kap. 5
 
 **Im Code:** `dyn.js · latMatrix`
 
@@ -832,9 +913,11 @@ C_nβ = a_S·η_S·S_S/S·l_S/b + C_nβ,Rumpf + C_nβ,P;  C_lβ = C_lβ,V-Form +
 ΔC_lβ,Hochdecker = 1,2·√Λ·(z_F/b)·(2D/b);  C_nβ,Rumpf = −1,3·Vol/(S·b)
 ```
 
+l_S, z_S: Lage des Neutralpunkts des Seitenleitwerks (t/4 der MAC des flächentreuen Trapezes, in ihrer Höhe) hinter bzw. über dem Schwerpunkt.
+
 **Stellgrößen:** Seitenleitwerksvolumen (`vV`), Streckung Seitenleitwerk (`arV`), V-Form der Außenflügel (`dihedral`), Pfeilung der t/4-Linie (`sweep`), Rumpfform (`fusType`)
 
-**Quelle:** [28] Etkin, B., Reid, L, Kap. 5; [35] Hoak, D, 5.2.2.1; [72] Raymer, D, Gl. 16.48; [62] Nelson, R, Kap. 3
+**Quelle:** [28] Etkin, B., Reid, L, Kap. 5; [36] Hoak, D, 5.2.2.1; [77] Raymer, D, Gl. 16.48; [65] Nelson, R, Kap. 3
 
 **Im Code:** `dyn.js · derivatives`
 
@@ -846,7 +929,7 @@ C_nβ = a_S·η_S·S_S/S·l_S/b + C_nβ,Rumpf + C_nβ,P;  C_lβ = C_lβ,V-Form +
 
 **Stellgrößen:** Max. Durchbiegung der Spitze bei 1 g (`deflMax`), Holmgurte (`matCap`), Holmhöhe / Profildicke (`sparH`)
 
-**Quelle:** [63] Noll, T
+**Quelle:** [67] Noll, T
 
 **Im Code:** `dyn.js · derivatives`
 
@@ -858,7 +941,7 @@ Anstellwinkelschwingung ζ 0,3–2; Phygoide ζ ≥ 0,04; Taumelschwingung ζ �
 
 **Stellgrößen:** Ziel-Stabilitätsmaß (`smTarget`), V-Form der Außenflügel (`dihedral`), Seitenleitwerksvolumen (`vV`)
 
-**Quelle:** [59] MIL-F-8785C (1980), 3.2, 3.3 (Klasse I, Kat. B)
+**Quelle:** [62] MIL-F-8785C (1980), 3.2, 3.3 (Klasse I, Kat. B)
 
 **Im Code:** `dyn.js · flightDynamics`
 
@@ -870,28 +953,30 @@ Anstellwinkelschwingung ζ 0,3–2; Phygoide ζ ≥ 0,04; Taumelschwingung ζ �
 τ = 1 − (θ_h − sin θ_h)/π,  θ_h = arccos(2E − 1),  η_δ = 0,85 bis 12°, linear auf 0,55 bei 30°
 ```
 
-E Rudertiefe/Profiltiefe
+E Rudertiefe/Profiltiefe. Alle Rechnungen (Ruder, Servos, Kabel, Zellbelegung, Schwingungen, Zeichnungen, CAD-Export) begrenzen die Eingaben gleich: Querruder η₀ 0,1–0,95, η₁ mindestens η₀ + 0,02, Tiefe 5–60 %, 1–8 Segmente je Seite; Höhenruder 10–100 % (100 % heißt Pendelruder, Drehachse 10–60 % der Tiefe); Seitenruder 10–90 %. Eingaben außerhalb meldet die Ansicht Ruder.
 
-**Stellgrößen:** Querruder Tiefe (`ailCf`), Höhenruder Tiefe (`elevCf`), Seitenruder Tiefe (`rudCf`), Querruder Vollausschlag (`ailMax`), Höhenruder Vollausschlag (`elevMax`), Seitenruder Vollausschlag (`rudMax`)
+**Stellgrößen:** Querruder Tiefe (`ailCf`), Höhenruder Tiefe (`elevCf`), Seitenruder Tiefe (`rudCf`), Querruder Vollausschlag (`ailMax`), Höhenruder Vollausschlag (`elevMax`), Seitenruder Vollausschlag (`rudMax`), Querruder von (`ailEta0`), Querruder bis (`ailEta1`), Querruder-Segmente je Seite (`nAilSeg`), Drehachse Pendelruder (`elevPivot`)
 
-**Quelle:** [32] Glauert, H, Kap. 7; [35] Hoak, D, 6.1.1.1; [68] Olson, E
+**Quelle:** [33] Glauert, H, Kap. 7; [36] Hoak, D, 6.1.1.1; [72] Olson, E
 
-**Im Code:** `controls.js · flapTau, flapEta`
+**Im Code:** `controls.js · flapTau, flapEta, ctrlGeom`
 
 ### Gelenkmomente
 
 ```
 C_h = C_hα·α + C_hδ·δ aus der Profiltheorie dünner Profile (Fourier-Integration), Servo: 1,5·max(H(V_A, voll), H(V_max, ⅓));
-Pendelhöhenruder: H = q·S_H·c_H·max(|0,25 − x_D|, 0,02)·c_A,max (Auftrieb am Neutralpunkt c/4, Hebel zur Drehachse x_D)
+Querruder je Segment: H = q·C_h·∫c_f² dy über die Segmentspannweite (c_f = E·c(y), Simpson je geradem Abschnitt, Knick als Stützstelle), wirksame Rudertiefe ∫c_f² dy/∫c_f dy;
+Höhenruder (Rechteck): H = q·C_h·c_f²·b;  Pendelhöhenruder: H = q·S_H·c_H·max(|0,25 − x_D|, 0,02)·c_A,max (Auftrieb am Neutralpunkt c/4, Hebel zur Drehachse x_D);
+Seitenruder auf dem flächentreuen Trapez: H = q·C_h·∫c_f² dz über die Ruderhöhe (c_f = E·c(z) linear, über die ganze Höhe c_f = E·MAC_S)
 ```
 
-Der Mindesthebel von 2 % der Tiefe deckt die unsichere Lage des Neutralpunkts der Fläche ab.
+Das größte Segment bestimmt den Servo; innen ist das Ruder tiefer, das Moment wächst mit dem Quadrat der Rudertiefe. Der Mindesthebel von 2 % der Tiefe deckt die unsichere Lage des Neutralpunkts der Fläche ab. Die Profiltheorie liegt eher zu hoch (gemessen meist 50–70 % davon). Steht „Gelenkmoment Höhenruder“ auf DATCOM (Vorgabe: Formel; ältere DATCOM-Ergebnisse ohne eigene Wahl: wie die Höhenruderwirkung), kommen C_hα und C_hδ des Höhenruders aus SYMFLP (mit Korrekturen für Endleistenwinkel und Grenzschicht, bei unseren Reynoldszahlen außerhalb seines Bereichs; Standardentwurf 47 % des Servomoments nach der Profiltheorie). Die Ansicht Ruder zeigt dann die Quelle, das Servomoment nach der Formel und eine Warnung, wenn es kleiner ist.
 
-**Stellgrößen:** Querruder Tiefe (`ailCf`), Höhenruder Tiefe (`elevCf`), Drehachse Pendelruder (`elevPivot`), Seitenruder Tiefe (`rudCf`), Höchstgeschwindigkeit (SORA) (`vmax`)
+**Stellgrößen:** Querruder Tiefe (`ailCf`), Querruder von (`ailEta0`), Querruder bis (`ailEta1`), Querruder-Segmente je Seite (`nAilSeg`), Höhenruder Tiefe (`elevCf`), Drehachse Pendelruder (`elevPivot`), Seitenruder Tiefe (`rudCf`), Höchstgeschwindigkeit (SORA) (`vmax`)
 
-**Quelle:** [33] Glauert, H; [85] Theodorsen, T; [5] Anderson, J, Kap. 4
+**Quelle:** [34] Glauert, H; [91] Theodorsen, T; [5] Anderson, J, Kap. 4; [99] Williams, J, Kap. 6.1.5
 
-**Im Code:** `controls.js · hingeCoef, controlSurfaces`
+**Im Code:** `controls.js · hingeCoef, flapStrip, finStrip, controlSurfaces`
 
 ### Rollleistung
 
@@ -901,7 +986,7 @@ I_x·ṗ = q S b·(C_lδa·δ_a + C_lp·p·b/(2V)),  Forderung 60° in 1,7 s (Ka
 
 **Stellgrößen:** Querruder von (`ailEta0`), Querruder bis (`ailEta1`), Querruder Tiefe (`ailCf`), Querruder Vollausschlag (`ailMax`)
 
-**Quelle:** [28] Etkin, B., Reid, L, Kap. 7; [59] MIL-F-8785C (1980), 3.3.4
+**Quelle:** [28] Etkin, B., Reid, L, Kap. 7; [62] MIL-F-8785C (1980), 3.3.4
 
 **Im Code:** `controls.js · controlSurfaces`
 
@@ -913,7 +998,7 @@ C_n,δa = −2Σ(Γ₀·Δw + ΔΓ·w₀)·y·Δy/(S·b·V)  (Trefftz-Ebene, ant
 
 **Stellgrößen:** Querruder von (`ailEta0`), Querruder bis (`ailEta1`), Querruder Tiefe (`ailCf`)
 
-**Quelle:** [46] Katz, J., Plotkin, A, Kap. 8.4
+**Quelle:** [49] Katz, J., Plotkin, A, Kap. 8.4
 
 **Im Code:** `controls.js · aileronVLM`
 
@@ -925,31 +1010,37 @@ stationäres Rollen am Biege-Torsions-Balken: Wirksamkeit = C_l,elastisch/C_l,st
 
 **Stellgrößen:** Querruder von (`ailEta0`), Querruder bis (`ailEta1`), Nasenbeplankung (Torsionsnase) (`matSkin`), Nasenbeplankung (`wLE`), Höchstgeschwindigkeit (SORA) (`vmax`)
 
-**Quelle:** [92] Wright, J, Kap. 8
+**Quelle:** [101] Wright, J, Kap. 8
 
 **Im Code:** `controls.js · aileronElastic, aileronReversal`
 
 ### Höhenruder
 
 ```
-δ_e aus C_m = 0 (mit Schubmoment, Strahl, nachgiebigem Träger);  dδ/dn = −C_W·(−σ + ρScC_mq/(4m))/C_mδ
+δ_e aus C_m = 0 (mit Schubmoment, Strahl, nachgiebigem Träger);  dδ/dn = −C_W·(−σ + ρScC_mq/(4m))/C_mδ;
+Aussparung um Träger bzw. Seitenleitwerk: τ_H = τ(E)·k_H,  k_H = 1 − 2·y_A/b_H,  y_A = max(d_R/2, t_S/2) + 3 mm (T-Leitwerk: t_S/2 an der Flossenspitze; Pendelruder am T-Leitwerk k_H = 1)
 ```
+
+t_S: Dicke des Seitenleitwerks an der Wurzel bzw. Spitze. Doppelträger: Aussparung an den Trägern. Mit DATCOM-Vorrang beginnt das Höhenruder in SYMFLP ebenso bei y_A (Doppelträger: endet y_A vor dem Träger). Die Servofläche ist um die Aussparung kleiner.
 
 **Stellgrößen:** Höhenruder Tiefe (`elevCf`), Höhenruder Vollausschlag (`elevMax`), Schwerpunkttoleranz (`cgTol`), Lastvielfaches für die Ruderauslegung (`nCtrl`), Höhenleitwerksvolumen (`vH`)
 
-**Quelle:** [28] Etkin, B., Reid, L, Kap. 2.4, 3.1; [62] Nelson, R, Kap. 2
+**Quelle:** [28] Etkin, B., Reid, L, Kap. 2.4, 3.1; [65] Nelson, R, Kap. 2
 
 **Im Code:** `controls.js · elevatorFor, controlSurfaces`
 
 ### Seitenruder
 
 ```
-stationärer Schiebeflug: C_Y = 0, C_l = 0, C_n = 0 nach β, δ_a, δ_r, φ;  Seitenwind ≥ 0,2·V_s
+stationärer Schiebeflug: C_Y = 0, C_l = 0, C_n = 0 nach β, δ_a, δ_r, φ;  Seitenwind ≥ 0,2·V_s;
+frei von der Höhenruder-Hinterkante: h_A = c_e·sin δ_e,max + 5 mm,  τ_S = τ(E)·(1 − h_A/b_S)
 ```
+
+c_e: Tiefe des Höhenruders (Pendelruder: hinter der Drehachse). Normalleitwerk und Doppelträger: das Seitenruder beginnt h_A über dem Fuß, T-Leitwerk: es endet h_A unter der Spitze; das Gelenkmoment gilt für die verbleibende Ruderhöhe.
 
 **Stellgrößen:** Seitenruder Tiefe (`rudCf`), Seitenruder Vollausschlag (`rudMax`), Seitenwind bei der Landung (`vCross`), Seitenleitwerksvolumen (`vV`)
 
-**Quelle:** [62] Nelson, R, Kap. 2.8; [24] EASA (2012), 23.233
+**Quelle:** [65] Nelson, R, Kap. 2.8; [24] EASA (2012), 23.233
 
 **Im Code:** `controls.js · controlSurfaces`
 
@@ -965,7 +1056,7 @@ Die Grundbedingung der Entwurfssuche fasst die Ruderrechnung (Höhenruder in all
 
 **Stellgrößen:** Querruder Tiefe (`ailCf`), Querruder von (`ailEta0`), Querruder bis (`ailEta1`), Querruder Vollausschlag (`ailMax`), Höhenruder Tiefe (`elevCf`), Höhenruder Vollausschlag (`elevMax`), Seitenruder Tiefe (`rudCf`), Seitenruder Vollausschlag (`rudMax`), Seitenwind bei der Landung (`vCross`), Schwerpunkttoleranz (`cgTol`), Lastvielfaches für die Ruderauslegung (`nCtrl`)
 
-**Quelle:** [72] Raymer, D, Kap. 6.5; [59] MIL-F-8785C (1980); [25] Eigene Herleitung im Rechner aus Geometrie bzw
+**Quelle:** [77] Raymer, D, Kap. 6.5; [62] MIL-F-8785C (1980); [25] Eigene Herleitung im Rechner aus Geometrie bzw
 
 **Im Code:** `kenn.js · ctrlCheck; controls.js · controlSurfaces; ui-views4.js · renderRuder`
 
@@ -982,7 +1073,7 @@ Das symmetrische Eigenwertproblem löst eine Householder-Tridiagonalisierung mit
 
 **Stellgrößen:** Holmgurte (`matCap`), Nasenbeplankung (Torsionsnase) (`matSkin`), Nasenbeplankung (`wLE`), Holmlage (`xSpar`), Holmhöhe / Profildicke (`sparH`)
 
-**Quelle:** [70] Przemieniecki, J; [36] Hodges, D, Kap. 3, 4; [91] Wilkinson, J
+**Quelle:** [75] Przemieniecki, J; [37] Hodges, D, Kap. 3, 4; [98] Wilkinson, J
 
 **Im Code:** `aeroel.js · beamModel, beamModes; linalg.js · symEig, genSymEig`
 
@@ -994,7 +1085,7 @@ Das symmetrische Eigenwertproblem löst eine Householder-Tridiagonalisierung mit
 
 **Stellgrößen:** Pfeilung der t/4-Linie (`sweep`), Nasenbeplankung (Torsionsnase) (`matSkin`), Holmlage (`xSpar`)
 
-**Quelle:** [17] Diederich, F; [88] Weisshaar, T; [36] Hodges, D, Kap. 4
+**Quelle:** [17] Diederich, F; [95] Weisshaar, T; [37] Hodges, D, Kap. 4
 
 **Im Code:** `aeroel.js · divergence`
 
@@ -1008,7 +1099,7 @@ L nach oben, h nach unten, α Nase hoch; b halbe Profiltiefe, a Lage der Drehach
 
 **Stellgrößen:** Höchstgeschwindigkeit (SORA) (`vmax`), Nasenbeplankung (Torsionsnase) (`matSkin`), Holmlage (`xSpar`), Nasenbeplankung (`wLE`)
 
-**Quelle:** [85] Theodorsen, T; [45] Jones, R; [36] Hodges, D, Kap. 5; [9] Barmby, J; [93] Yates, E
+**Quelle:** [91] Theodorsen, T; [48] Jones, R; [37] Hodges, D, Kap. 5; [9] Barmby, J; [102] Yates, E
 
 **Im Code:** `aeroel.js · flutterMatrix, flutterSearch`
 
@@ -1018,7 +1109,7 @@ L nach oben, h nach unten, α Nase hoch; b halbe Profiltiefe, a Lage der Drehach
 V_F = 137,2 m/s, V_D = 252,8 m/s (Literatur); Rechner 137,4 bzw. 252,4 m/s
 ```
 
-**Quelle:** [34] Goland, M; [92] Wright, J, Kap. 10
+**Quelle:** [35] Goland, M; [101] Wright, J, Kap. 10
 
 **Im Code:** `aeroel.js · golandCheck`
 
@@ -1047,7 +1138,7 @@ w′ Neigung entlang der gepfeilten Achse, θ Verdrehung um sie
 
 **Stellgrößen:** Gemessen: 1. symmetrische Flügelbiegung (`gvtB1`), Gemessen: 1. Flügeltorsion (`gvtT1`), Pfeilung der t/4-Linie (`sweep`)
 
-**Quelle:** [36] Hodges, D, Kap. 3; [92] Wright, J, Kap. 3, Anhang C
+**Quelle:** [37] Hodges, D, Kap. 3; [101] Wright, J, Kap. 3, Anhang C
 
 **Im Code:** `vib.js · freeModes, fuselageRigid`
 
@@ -1062,21 +1153,23 @@ Gegenprobe: quasistationäre Starrkörper-Anstellwinkelschwingung gegen die Flug
 
 **Stellgrößen:** Leitwerkshebelarm (`tailArm`), Höhenleitwerksvolumen (`vH`), Ziel-Stabilitätsmaß (`smTarget`), Pfeilung der t/4-Linie (`sweep`)
 
-**Quelle:** [28] Etkin, B., Reid, L, Kap. 5.4, 5.5; [93] Yates, E; [92] Wright, J, Kap. 13
+**Quelle:** [28] Etkin, B., Reid, L, Kap. 5.4, 5.5; [102] Yates, E; [101] Wright, J, Kap. 13
 
 **Im Code:** `vib.js · bodyFreedom`
 
 ### Ruderflattern
 
 ```
-Ruder als Freiheitsgrad mit T-Funktionen; Kopplung M_rβ = ∫(−S_β·W_r + (I_β + (c − a)b·S_β)·T_r) ds;  Servo als Drehfeder ω_β = √(k/I_β), untersucht 0,5–1,5 × Nennwert (Steifigkeit 0,25- bis 2,25-fach) und frei (k = 0, ohne Dämpfung: Spiel, Servoausfall)
+Ruder als Freiheitsgrad mit T-Funktionen; Kopplung M_rβ = ∫(−S_β·W_r + (I_β + (c − a)b·S_β)·T_r) ds über die Ruderspannweite;  Servo als Drehfeder ω_β = √(k/I_β),  I_β ∝ ∫c_f³ dy des vom Servo gehaltenen Ruders, untersucht 0,5–1,5 × Nennwert (Steifigkeit 0,25- bis 2,25-fach) und frei (k = 0, ohne Dämpfung: Spiel, Servoausfall)
 ```
+
+Ruderspannweite ohne die Aussparungen: Seitenruder von z₀ bis z₁ über dem Fuß, Höhenruder ab y_A neben Seitenleitwerk bzw. Träger (Doppelträger: bis y_A vor dem Träger). Querruder: je Segment ein Servo; Nennwert ist das Segment mit der tiefsten Frequenz (meist das innere), im Flattermodell ist das ganze Querruder ein Freiheitsgrad mit der Tiefe in seiner Mitte. Seitenruder mit der gleichwertigen Tiefe (∫c_f³ dz/h_R)^⅓ auf dem Trapez. Ein Messwert geht vor; beim Querruder gilt er für das maßgebende Segment und eicht die übrigen.
 
 **Stellgrößen:** Steifigkeit Servo und Gestänge (`kServo`), Flächengewicht der Ruder (`wCtrl`), Ruderschwerpunkt hinter der Drehachse (`ctrlXcg`), Massenausgleich eingebaut (`ctrlBal`), Gemessen: Querruder-Drehfrequenz (`gvtAil`), Gemessen: Höhenruder-Drehfrequenz (`gvtElev`), Gemessen: Seitenruder-Drehfrequenz (`gvtRud`)
 
-**Quelle:** [85] Theodorsen, T; [29] FAA AC 23.629-1B (2004); [36] Hodges, D, Kap. 5
+**Quelle:** [91] Theodorsen, T; [29] FAA AC 23.629-1B (2004); [37] Hodges, D, Kap. 5
 
-**Im Code:** `vib.js · ctrlCase; aeroel.js · tFun`
+**Im Code:** `vib.js · ctrlCase, aileronCase, tailCase; controls.js · flapStrip, finStrip, ctrlCuts; aeroel.js · tFun`
 
 ### Massenausgleich
 
@@ -1101,7 +1194,7 @@ Seitenruder höchstens 0,9 der Tiefe; ein Pendelhöhenruder am Doppelträger wir
 
 **Stellgrößen:** Leitwerksträger Durchmesser (`boomD`), Leitwerksträger (`boomLin`), Leitwerksträger (`matBoom`), Gemessen: Seitenleitwerk quer (`gvtFin`), Gemessen: Höhenleitwerk auf und ab (`gvtHT`), Motoranordnung (`motorPos`), Leitwerksform (`tailType`), Rumpfform (`fusType`), Höhenruder Tiefe (`elevCf`), Drehachse Pendelruder (`elevPivot`)
 
-**Quelle:** [70] Przemieniecki, J; [92] Wright, J, Kap. 3
+**Quelle:** [75] Przemieniecki, J; [101] Wright, J, Kap. 3
 
 **Im Code:** `vib.js · boomSprings, finModel, htModel`
 
@@ -1113,7 +1206,7 @@ k = (f_gemessen/f_Modell)², angewandt auf EI bzw. GJ (Flügel) oder die Träger
 
 **Stellgrößen:** Gemessen: 1. symmetrische Flügelbiegung (`gvtB1`), Gemessen: 1. Flügeltorsion (`gvtT1`), Gemessen: Seitenleitwerk quer (`gvtFin`), Gemessen: Höhenleitwerk auf und ab (`gvtHT`)
 
-**Quelle:** [92] Wright, J, Kap. 25
+**Quelle:** [101] Wright, J, Kap. 25
 
 **Im Code:** `vib.js · calibrate, vibAnalysis`
 
@@ -1139,7 +1232,7 @@ Anregung mit 1 × und B × Drehzahl; kritisch, wenn f_Eigen/k innerhalb ±12 % d
 
 **Stellgrößen:** Blattzahl (`propBlades`), Motor-Drehzahlkonstante Kv (`motKv`), Zellen in Reihe (`nCells`)
 
-**Quelle:** [92] Wright, J, Kap. 1
+**Quelle:** [101] Wright, J, Kap. 1
 
 **Im Code:** `aeroel.js · resonance`
 
@@ -1156,7 +1249,7 @@ Starre Propellerscheibe an der Seitenleitwerksspitze; ψ Gieren, θ Nicken der P
 
 **Stellgrößen:** Motoranordnung (`motorPos`), Propellerdurchmesser (`propD`), Steigung (`propPitch`), Blattzahl (`propBlades`), Streckung Seitenleitwerk (`arV`), Seitenleitwerksvolumen (`vV`), Leitwerksträger Durchmesser (`boomD`), Leitwerksträger (`boomLin`), Höchstgeschwindigkeit (SORA) (`vmax`)
 
-**Quelle:** [74] Reed, W; [39] Houbolt, J; [75] Ribner, H; [12] Čečrdle, J
+**Quelle:** [79] Reed, W; [41] Houbolt, J; [80] Ribner, H; [12] Čečrdle, J
 
 **Im Code:** `vib.js · whirlDerivs, whirlModel, whirlMatrix, whirlCase`
 
@@ -1185,7 +1278,7 @@ A, B, C monatsweise nach ASHRAE; GHI = DNI·(sin h + C)
 
 **Stellgrößen:** Geländehöhe über NN (`alt`), Einstrahlung relativ zu klarem Himmel (`sky`)
 
-**Quelle:** [6] ASHRAE (1985); [50] Kreith, F., Kreider, J; [52] Leutenegger, S., Jabas, M., Siegwart, R
+**Quelle:** [6] ASHRAE (1985); [53] Kreith, F., Kreider, J; [55] Leutenegger, S., Jabas, M., Siegwart, R
 
 **Im Code:** `sim.js · clearSky, sunDay`
 
@@ -1200,7 +1293,7 @@ A = cos h·√(n_x² + n_y²), B = sin h·n_z mit der Flächennormalen n der Zel
 
 **Stellgrößen:** Einstrahlungsmodell (`solarGeom`), Biegung je Zelle höchstens (`cellBend`), Zulässige Randdehnung der Zelle (`cellStrain`), Einbau der Module (`cellMount`), V-Form der Außenflügel (`dihedral`), Bodenreflexion (Albedo) (`albedo`)
 
-**Quelle:** [23] Duffie, J, Kap. 5; [64] Noth, A, Kap. 4; [25] Eigene Herleitung im Rechner aus Geometrie bzw
+**Quelle:** [23] Duffie, J, Kap. 5; [68] Noth, A, Kap. 4; [25] Eigene Herleitung im Rechner aus Geometrie bzw
 
 **Im Code:** `sim.js · cellPanels, geomFactors`
 
@@ -1210,32 +1303,34 @@ A = cos h·√(n_x² + n_y²), B = sin h·n_z mit der Flächennormalen n der Zel
 Modul N Zellen lang, M tief, Rand e, Zellfuge g:  L_M = N·s + (N−1)·g + 2e,  D_M = M·s + (M−1)·g + 2e;
 über die Modullänge gemeinsames Zellband (Modul um φ gedreht, |φ| ≤ 10°):  W = min_y(x_h(y) − y·tan φ) − max_y(x_v(y) − y·tan φ);
 Modulreihen m = ⌊(L_B·cos φ + g_M)/(D_M + g_M)⌋ (L_B Bogenlänge über W, g_M Modulfuge);  je Stelle die Länge N mit den meisten Zellen je Meter Spannweite: N·m·M/(L_M + g_M);
+gedrehtes Modul (starres Rechteck, |φ| > 0): in Spannweitenrichtung L_F = L_M·cos φ + (m·D_M + (m − 1)·g_M)·|sin φ| breit, Band über L_F geprüft, Dichte N·m·M/(L_F + g_M);
 A_Zellen = Σ N·M·m·A_Zelle,  A_Modul = Σ m·L_M·D_M (Einzelzellen: Σ n·(s + g)²);
 pseudoquadratisch (Seite s, Ingot-Radius R, h = s/2, x₀ = √(R² − h²)): A = 4·(h·x₀ + F(h) − F(x₀)),  F(x) = ½·(x·√(R² − x²) + R²·arcsin(x/R))
 ```
 
-Nur ganze quadratische Zellen in geraden, laminierten Modulen. Vorgabe wie AtlantikSolar (ETH): SunPower E60 mit 125 mm Kante, zwei Zellreihen über die ganze Spannweite, Teilflächen mit 12 und 20 Zellen; das Kalibriermodul war 125 × 750 mm groß (Streifen aus 6 Zellen). Rand und Fuge der Module sind Annahmen (Vorgabe 2 und 3 mm) und an die eigenen Module anzupassen. Ein Modul überquert keine Flügelteilung und keine Ruderachse; Ruder tragen mit Freigabe eigene Module hinter der Achse. Das Zellband jeder Station folgt aus der Biegung der einzelnen Zelle (nächster Eintrag). Einzelzellen sind der Sonderfall N = M = 1, e = 0, ungedreht. Frei eingegebene Fläche: als zu groß gemeldet, wenn ganze Module weniger belegen können. Probe: C60/E60 mit 125 mm und 160 mm Durchmesser ergibt 153,3 cm²; Band 0,3 m tief, 0,87 m frei: 12 Einzelzellen bzw. 2 Streifen zu 6 Zellen.
+Nur ganze quadratische Zellen in geraden, laminierten Modulen. Vorgabe wie AtlantikSolar (ETH): SunPower E60 mit 125 mm Kante, zwei Zellreihen über die ganze Spannweite, Teilflächen mit 12 und 20 Zellen; das Kalibriermodul war 125 × 750 mm groß (Streifen aus 6 Zellen). Rand und Fuge der Module sind Annahmen (Vorgabe 2 und 3 mm) und an die eigenen Module anzupassen. Ein Modul überquert keine Flügelteilung, keinen Knick der Grundform (dort beginnen Zuspitzung, V-Form und Verwindung; Sperre so breit wie die Modulfuge) und keine Ruderachse; Ruder tragen mit Freigabe eigene Module hinter der Achse. Gedreht wird ein Modul nur, wenn dadurch mehr Modulreihen passen; bei gleich vielen Reihen gilt die kleinste Drehung (meist keine). Das Zellband jeder Station folgt aus der Biegung der einzelnen Zelle (nächster Eintrag). Einzelzellen sind der Sonderfall N = M = 1, e = 0, ungedreht. Frei eingegebene Fläche: als zu groß gemeldet, wenn ganze Module weniger belegen können. Probe: C60/E60 mit 125 mm und 160 mm Durchmesser ergibt 153,3 cm²; Band 0,3 m tief, 0,87 m frei: 12 Einzelzellen bzw. 2 Streifen zu 6 Zellen.
 
 **Stellgrößen:** Zellbelegung (`solarMode`), Zelle (`cellType`), Modulformat (`modType`), Zellen je Modul in Spannweitenrichtung höchstens (`modCells`), Zellen je Modul mindestens (`modMin`), Zellen je Modul in Flugrichtung (`modRows`), Modulrand je Seite (`modEdge`), Abstand zwischen Modulen (`modGap`), Kantenlänge der Zelle (`cellA`), Ingot-Durchmesser (`cellD`), Zellabstand (`cellGap`), Freiraum an der Wurzel (`cellRootGap`), Freiraum an der Spitze (`cellTipGap`), Freiraum an der Außenteilung (`cellJointGap`), Zellen auch auf Quer- und Höhenruder (`cellsOnCtrl`), Zellen auf dem Flügel (gesamt) (`nCellsWing`), Querruder Tiefe (`ailCf`), Höhenruder Tiefe (`elevCf`)
 
-**Quelle:** [83] SunPower Corporation (2010); [66] Oettershagen, P; [67] Oettershagen, P., Melzer, A., Mantel, T., Rudin, K., Stastny, T., Wawrzacz, B., Hinzmann, T., Leutenegger, S., Alexis, K., Siegwart, R; [25] Eigene Herleitung im Rechner aus Geometrie bzw
+**Quelle:** [89] SunPower Corporation (2010); [70] Oettershagen, P; [71] Oettershagen, P., Melzer, A., Mantel, T., Rudin, K., Stastny, T., Wawrzacz, B., Hinzmann, T., Leutenegger, S., Alexis, K., Siegwart, R; [25] Eigene Herleitung im Rechner aus Geometrie bzw
 
-**Im Code:** `solar.js · solarLayout, packModules, modSpec, cellSpec`
+**Im Code:** `solar.js · solarLayout, packModules, modRowsOf, modSpec, cellSpec`
 
 ### Biegung der Zellen auf der Profiloberseite
 
 ```
 Stich je Zelle: f = max Abstand der Kontur von der Sehne zwischen Zellanfang und -ende,  f/l ≤ β (Vorgabe 10 %);
-örtliche Randdehnung: ε = κ·t/2 ≤ ε_zul,  κ = 8·f_s/s²  über s = l/12;
+örtliche Randdehnung: ε = κ_örtlich·t/2 ≤ ε_zul,  κ_örtlich = größte Krümmung der Kontur über die Zelle (Kreis durch die Punkte i − 2, i, i + 2 der Splinetabelle);
 gleichwertiger Biegeradius ρ = l²/(8f);  bei f = β·l: ρ = l/(8β),  ε = 4·β·t/l;
-Zellband: größter zusammenhängender Bereich zulässiger Zellanfänge auf der Oberseite (je Profil und örtlicher Tiefe c, λ = l/c)
+Zellband: größter zusammenhängender Bereich zulässiger Zellanfänge auf der Oberseite (je Profil und örtlicher Tiefe c, λ = l/c; Anfänge im Raster λ/25, Grenzen an Stich und Dehnung durch Halbieren genau, der letzte Anfang genau an der Eingabegrenze);
+Modulrand e (Laminat ohne Zelle) über das Zellband hinaus: vorn, wo Stich oder Dehnung begrenzen, hinten zusätzlich an der Eingabegrenze; nie über eine Ruderachse
 ```
 
-Die Zelle wird beim Laminieren auf die gewölbte Oberseite gebogen. β begrenzt die Biegung der ganzen Zelle (Stich bezogen auf die Länge), ε_zul die örtliche Biegung: 0,10 % entspricht 136 MPa bei E = 130 GPa, der Zugspannung, die 95 % der geprüften Siliziumzellen aushalten (Rion u. a. 2009). Bei 165 µm Dicke heißt das ρ ≥ 83 mm; 10 % Stich bei 125 mm Länge heißt ρ ≥ 156 mm und ε = 0,05 %. Kontur der Oberseite als natürlicher kubischer Spline in Parameterform (krümmungsstetig), 801 Stützstellen. Vorn begrenzt meist die Dehnung an der Profilnase, hinten die Eingabe oder die Ruderachse; bei kleinen Tiefen und stark gewölbten Profilen passt keine Zelle mehr.
+Die Zelle wird beim Laminieren auf die gewölbte Oberseite gebogen. β begrenzt die Biegung der ganzen Zelle (Stich bezogen auf die Länge), ε_zul die örtliche Biegung: 0,10 % entspricht 136 MPa bei E = 130 GPa, der Zugspannung, die 95 % der geprüften Siliziumzellen aushalten (Rion u. a. 2009). Bei 165 µm Dicke heißt das ρ ≥ 83 mm; 10 % Stich bei 125 mm Länge heißt ρ ≥ 156 mm und ε = 0,05 %. Kontur der Oberseite als natürlicher kubischer Spline in Parameterform (krümmungsstetig), 801 Stützstellen. Vorn begrenzt meist die Dehnung an der Profilnase, hinten die Eingabe oder die Ruderachse; bei kleinen Tiefen und stark gewölbten Profilen passt keine Zelle mehr. Die Krümmung zählt örtlich, als größter Wert über die Zelle: das frühere Mittel über ein Zwölftel der Zelllänge (rund 1 cm) unterschätzte die Dehnung an der Nase, wo die Krümmung schnell abfällt, um bis zu 13 %. Die Krümmung der Tabelle hat die Unsicherheit der Profilkontur aus 33 Punkten (etwa ±15 %). Der Modulrand trägt keine Zelle und darf darum über das Zellband ragen, wo Biegung, Dehnung oder das späteste Zellende begrenzen; Module auf Rudern nicht.
 
 **Stellgrößen:** Biegung je Zelle höchstens (`cellBend`), Zulässige Randdehnung der Zelle (`cellStrain`), Zelldicke (`cellThk`), Zellen frühestens ab Tiefe (`cellX0`), Zellen spätestens bis Tiefe (`cellX1`), Profil (`airfoil`), Zellen auch auf Quer- und Höhenruder (`cellsOnCtrl`), Querruder Tiefe (`ailCf`)
 
-**Quelle:** [76] Rion, J., Leterrier, Y., Månson, J.-A; [83] SunPower Corporation (2010); [15] de Boor, C
+**Quelle:** [81] Rion, J., Leterrier, Y., Månson, J.-A; [89] SunPower Corporation (2010); [15] de Boor, C
 
 **Im Code:** `solar.js · bendScan, cellBand, foilUpper`
 
@@ -1247,11 +1342,11 @@ bei gleichmäßiger Krümmung κ und Modultiefe l: δ = κ·l²/8, Knick an jede
 Neigung der Facette gegen die Profilsehne θ = arctan((y_h − y_v)/(x_h − x_v)), Einstrahlung je Facette mit ihrer Normalen
 ```
 
-Ein ebenes Modul wird nicht gebogen, also gibt es keine Dehnungsgrenze; dafür ändert es das Profil. Zulässig ist jede Lage, in der die Kontur höchstens δ_zul·c über der Modulfläche liegt; das Band je Station ist der größte zusammenhängende Bereich solcher Lagen (jede Modullage darin ist zulässig), Modulreihen wie bei gebogenen Modulen. Für Polaren und Einstrahlung gilt das Facettenprofil bei der häufigsten Zahl von Modulreihen, Lage und Tiefe nach Zellen gemittelt; φ ist der Anteil der Flügelfläche, über dem Module liegen. AtlantikSolar rechnet im ausführlichen Solarmodell ebenfalls mit ebenen Teilflächen fester Neigung (Tab. 5.1: −0,5° und 9,4°). Das Höhenleitwerk bekommt dieselbe Lagegrenze, seine Polaren bleiben unverändert.
+Ein ebenes Modul wird nicht gebogen, also gibt es keine Dehnungsgrenze; dafür ändert es das Profil. Zulässig ist jede Lage, in der die Kontur höchstens δ_zul·c über der Modulfläche liegt; das Band je Station ist der größte zusammenhängende Bereich solcher Lagen (jede Modullage darin ist zulässig; Grenzen an der Abweichung zwischen den Rasterpunkten genau bestimmt, hinten bis an die Eingabegrenze), Modulreihen wie bei gebogenen Modulen. Für Polaren und Einstrahlung gilt das Facettenprofil bei der häufigsten Zahl von Modulreihen, Lage und Tiefe nach Zellen gemittelt; φ ist der Anteil der Flügelfläche, über dem Module liegen. AtlantikSolar rechnet im ausführlichen Solarmodell ebenfalls mit ebenen Teilflächen fester Neigung (Tab. 5.1: −0,5° und 9,4°). Das Höhenleitwerk bekommt dieselbe Lagegrenze, seine Polaren bleiben unverändert.
 
 **Stellgrößen:** Einbau der Module (`cellMount`), Ebenes Modul: größte Abweichung von der Kontur (`facetDev`), Modulformat (`modType`), Zellen je Modul in Flugrichtung (`modRows`), Modulrand je Seite (`modEdge`), Abstand zwischen Modulen (`modGap`), Zellen frühestens ab Tiefe (`cellX0`), Zellen spätestens bis Tiefe (`cellX1`), Profil (`airfoil`)
 
-**Quelle:** [65] Oettershagen, P, Kap. 5, Tab. 5.1; [25] Eigene Herleitung im Rechner aus Geometrie bzw
+**Quelle:** [69] Oettershagen, P, Kap. 5, Tab. 5.1; [25] Eigene Herleitung im Rechner aus Geometrie bzw
 
 **Im Code:** `solar.js · flatScan, cellBand, facetGeom, solarLayout; sim.js · solarGeometry`
 
@@ -1268,7 +1363,7 @@ Schattenwerfer: Seitenleitwerk(e) als ebene Vierecke, Motorgondel als Quader (ko
 
 **Stellgrößen:** Verschattete Zellen (`bypass`), Zellen auf dem Höhenleitwerk (`htSolar`), Leitwerksform (`tailType`), Motoranordnung (`motorPos`), Rumpfform (`fusType`), Propellerdurchmesser (`propD`), Zellen auch auf Quer- und Höhenruder (`cellsOnCtrl`)
 
-**Quelle:** [71] Quaschning, V., Hanitsch, R; [23] Duffie, J, Kap. 1.9, 2.15
+**Quelle:** [76] Quaschning, V., Hanitsch, R; [23] Duffie, J, Kap. 1.9, 2.15
 
 **Im Code:** `shade.js · shadeCasters, shadowOn, shadeFactors; core.js · buildCase`
 
@@ -1282,7 +1377,7 @@ Vorgabe wie die Module von AtlantikSolar (SunPower E60, Folienfront, Kevlarträg
 
 **Stellgrößen:** Zellbelegung (`solarMode`), Zelle (`cellType`), Zellfläche Flügel (`solarArea`), Zellwirkungsgrad (`cellEff`), MPPT-Wirkungsgrad (`mpptEff`), Verlust Laminat/Folie (`laminateLoss`), Verlust Leitungen, Fehlanpassung (`wiringLoss`), Verschmutzung (`soiling`), Temperaturkoeffizient (`tempCoef`), Zellerwärmung (`cellHeat`)
 
-**Quelle:** [23] Duffie, J, Kap. 23; [66] Oettershagen, P; [65] Oettershagen, P, Tab. 4.1, Kap. 5.3
+**Quelle:** [23] Duffie, J, Kap. 23; [70] Oettershagen, P; [69] Oettershagen, P, Tab. 4.1, Kap. 5.3
 
 **Im Code:** `sim.js · solarPowerAt, daySeries`
 
@@ -1306,7 +1401,7 @@ Tagesklarheit k_t aus der Verteilung nach Bendt (Monatsmittel), Tagesgang aus de
 
 **Stellgrößen:** Wetterdaten für die Jahresstatistik (`weather`), Simulierte Jahre (Generator) (`genYears`), Startwert Zufall (`genSeed`)
 
-**Quelle:** [10] Bendt, P., Collares-Pereira, M., Rabl, A; [40] Huld, T., Müller, R., Gambardella, A
+**Quelle:** [10] Bendt, P., Collares-Pereira, M., Rabl, A; [42] Huld, T., Müller, R., Gambardella, A
 
 **Im Code:** `sim.js · bendt, genWeather`
 
@@ -1318,7 +1413,7 @@ typisches meteorologisches Jahr (GHI, DHI, Temperatur, Wind) aus PVGIS
 
 **Stellgrößen:** Wetterdaten für die Jahresstatistik (`weather`)
 
-**Quelle:** [40] Huld, T., Müller, R., Gambardella, A
+**Quelle:** [42] Huld, T., Müller, R., Gambardella, A
 
 **Im Code:** `sim.js · envWeather`
 
@@ -1327,14 +1422,31 @@ typisches meteorologisches Jahr (GHI, DHI, Temperatur, Wind) aus PVGIS
 ### Nutzbare Akkuenergie
 
 ```
-E = m_A·e_spez·SoH·k_T,  k_T = 1 − c_T·max(0, 20 °C − T_Akku)
+E = m_A·e_spez·SoH·k_T,  k_T = 1 − c_T·max(0, 20 °C − T_Akku);
+wahlweise aus Zellen: E_nenn = m_A·e_spez = n_s·n_p·Q_Z·U_Z,  m_A = n_s·n_p·m_Z + m_Pack
 ```
 
-**Stellgrößen:** Akkumasse (`mBatt`), Energiedichte (Pack) (`battSpec`), Alterung (Restkapazität) (`battHealth`), Kapazitätsverlust unter 20 °C (`battTempCoef`), Akku wärmer als Umgebung (`battHeat`)
+Aus Zellen (n_p > 0): Masse und Energiedichte des Packs folgen aus Zellladung, Zellmasse und dem Rest des Packs (Halter, BMS, Verbinder); sonst Masse und Energiedichte des ganzen Packs als Eingabe.
 
-**Quelle:** [64] Noth, A, Kap. 3; [66] Oettershagen, P
+**Stellgrößen:** Akkumasse (`mBatt`), Energiedichte (Pack) (`battSpec`), Akku aus Zellen: Zellen parallel (`battNP`), Zellladung (`battCellAh`), Zellmasse (`battCellG`), Halter, BMS und Verbinder (`battPackG`), Alterung (Restkapazität) (`battHealth`), Kapazitätsverlust unter 20 °C (`battTempCoef`), Akku wärmer als Umgebung (`battHeat`)
 
-**Im Code:** `core.js · buildCase`
+**Quelle:** [68] Noth, A, Kap. 3; [70] Oettershagen, P
+
+**Im Code:** `core.js · battFromCells, buildCase`
+
+### Bordleistung am Akku
+
+```
+P_Bord = Σ_Zeitplan (p₀ + (p − p₀)·d)/η_Bus + P_Regler,0
+```
+
+Je Gerät Last p mit Einschaltdauer d und Grundlast p₀, die auch in der Aus-Zeit anliegt (Leerlauf des Rechners). Die Geräte hängen über Spannungswandler am Akku (η_Bus); der Leerlauf des Motorreglers läuft dauernd und zählt zu „immer“. Stände bis Version 8 rechnen ohne beides (η_Bus 100 %, P_Regler,0 = 0).
+
+**Stellgrößen:** Wirkungsgrad der Spannungswandler (Bordnetz) (`etaBus`), Leerlauf Motorregler (`pEscIdle`)
+
+**Quelle:** [25] Eigene Herleitung im Rechner aus Geometrie bzw
+
+**Im Code:** `core.js · compMeanP, buildCase`
 
 ### Energiebilanz
 
@@ -1344,7 +1456,7 @@ E = m_A·e_spez·SoH·k_T,  k_T = 1 − c_T·max(0, 20 °C − T_Akku)
 
 **Stellgrößen:** Ladewirkungsgrad (`etaCharge`), Entladewirkungsgrad (`etaDischarge`), Max. Laderate (`chargeC`), Nicht unter 0 °C laden (`noColdCharge`)
 
-**Quelle:** [66] Oettershagen, P; [52] Leutenegger, S., Jabas, M., Siegwart, R
+**Quelle:** [70] Oettershagen, P; [55] Leutenegger, S., Jabas, M., Siegwart, R
 
 **Im Code:** `sim.js · stepE, chargeLimit`
 
@@ -1356,7 +1468,7 @@ Start im Leistungsgleichgewicht mit leerem Akku; t_exc = E(zweites Gleichgewicht
 
 **Stellgrößen:** Akkumasse (`mBatt`), Zellfläche Flügel (`solarArea`), Auslegungstag (`date`), Breite (`lat`)
 
-**Quelle:** [66] Oettershagen, P; [52] Leutenegger, S., Jabas, M., Siegwart, R
+**Quelle:** [70] Oettershagen, P; [55] Leutenegger, S., Jabas, M., Siegwart, R
 
 **Im Code:** `sim.js · periodic`
 
@@ -1378,7 +1490,7 @@ U₀,Zelle(z) aus der Kennlinie (10-%-Stützstellen, linear); Li-Ionen 3,31 … 
 R(z) = (R·Q)·n_s/Q_Pack·g(z),  g = (R_s + R_TS + R_TL)(z)/(…)(0,5) mit R_s = 0,1562e^(−24,37z) + 0,07446, R_TS = 0,3208e^(−29,14z) + 0,04669, R_TL = 6,603e^(−155,2z) + 0,04984
 ```
 
-**Stellgrößen:** Spezifischer Innenwiderstand (`battRAh`), Zellen in Reihe (`nCells`), Zellspannung (Mittel) (`cellV`), Akkumasse (`mBatt`), Energiedichte (Pack) (`battSpec`)
+**Stellgrößen:** Spezifischer Innenwiderstand (`battRAh`), Zellen in Reihe (`nCells`), Zellspannung (Mittel) (`cellV`), Akkumasse (`mBatt`), Energiedichte (Pack) (`battSpec`), Akku aus Zellen: Zellen parallel (`battNP`), Zellladung (`battCellAh`)
 
 **Quelle:** [13] Chen, M., Rincón-Mora, G
 
@@ -1407,7 +1519,7 @@ P_Antrieb(h) ∝ e^(h/(2H)), H = R_L·T/g
 
 **Stellgrößen:** Energie in der Höhe speichern bis (`hStore`), Flughöhe über Grund (`hAGL`)
 
-**Quelle:** [31] Gao, X.-Z., Hou, Z.-X., Guo, Z., Liu, J.-X., Chen, X.-Q; [47] Klesh, A
+**Quelle:** [32] Gao, X.-Z., Hou, Z.-X., Guo, Z., Liu, J.-X., Chen, X.-Q; [50] Klesh, A
 
 **Im Code:** `sim.js · stepEH`
 
@@ -1421,7 +1533,7 @@ Streifen = 2h·tan(HFOV/2),  GSD = Streifen/N_x
 
 **Stellgrößen:** Flughöhe über Grund (`hAGL`), Wärmebild Bildwinkel horizontal (`irHFOV`), Wärmebild Pixel horizontal (`irRes`), RGB Bildwinkel horizontal (`rgbHFOV`), RGB Pixel horizontal (`rgbRes`)
 
-**Quelle:** [49] Kraus, K
+**Quelle:** [52] Kraus, K
 
 **Im Code:** `ext.js · footprint`
 
@@ -1436,7 +1548,7 @@ Mäander: Hin- und Rückflug längs zum Wind, Vorhaltewinkel quer; Wende als Hal
 
 **Stellgrößen:** Seitliche Überlappung (`overlap`), Länge der Suchbahnen (`legKm`), Querneigung im Kurvenflug (`bank`), Reisegeschwindigkeit (wahre Fahrt) (`v`)
 
-**Quelle:** [25] Eigene Herleitung im Rechner aus Geometrie bzw; [54] Manwell, J, Kap. 2
+**Quelle:** [25] Eigene Herleitung im Rechner aus Geometrie bzw; [57] Manwell, J, Kap. 2
 
 **Im Code:** `ext.js · missionPerf`
 
@@ -1448,7 +1560,7 @@ u(h) = u₁₀·(h/10 m)^α (Hellmann),  Weibull-Verteilung mit c = ū/Γ(1 + 1/
 
 **Stellgrößen:** Mittlerer Wind in 10 m (`wind10`), Hellmann-Exponent (`hellmann`), Weibull-Formfaktor (`weibullK`), Flughöhe über Grund (`hAGL`)
 
-**Quelle:** [54] Manwell, J, Kap. 2
+**Quelle:** [57] Manwell, J, Kap. 2
 
 **Im Code:** `ext.js · windAtAlt, windStats`
 
@@ -1472,7 +1584,7 @@ d = 4,12·(√h₁ + √h₂) km (h in m, Erdradius-Faktor 4/3)
 
 **Stellgrößen:** Flughöhe über Grund (`hAGL`)
 
-**Quelle:** [43] ITU-R P.834-9 (2017)
+**Quelle:** [46] ITU-R P.834-9 (2017)
 
 **Im Code:** `ext.js · missionPerf`
 
@@ -1486,7 +1598,7 @@ W₂₀: leicht 15 kn, mittel 30 kn, stark 45 kn
 
 **Stellgrößen:** Turbulenz (MIL-F-8785C) (`turbLevel`), Flughöhe über Grund (`hAGL`), Mittlerer Wind in 10 m (`wind10`)
 
-**Quelle:** [59] MIL-F-8785C (1980), 3.7; [60] MIL-HDBK-1797 (1997)
+**Quelle:** [62] MIL-F-8785C (1980), 3.7; [63] MIL-HDBK-1797 (1997)
 
 **Im Code:** `turb.js · drydenParams`
 
@@ -1499,7 +1611,7 @@ H_p = σ_w√(0,8/V)(π/4b)^(1/6)/(L_w^(1/3)(1 + 4bs/(πV)));  q_g = −(s/V)/(1
 
 **Stellgrößen:** Turbulenz (MIL-F-8785C) (`turbLevel`), Reisegeschwindigkeit (wahre Fahrt) (`v`), Spannweite (`span`)
 
-**Quelle:** [59] MIL-F-8785C (1980), 3.7; [60] MIL-HDBK-1797 (1997)
+**Quelle:** [62] MIL-F-8785C (1980), 3.7; [63] MIL-HDBK-1797 (1997)
 
 **Im Code:** `turb.js · turbResponse`
 
@@ -1513,7 +1625,7 @@ Die Luftkräfte hängen von w − w_g, ẇ − ẇ_g (Abwindverzug) und q − q_
 
 **Stellgrößen:** Bandbreite des Autopiloten (`apBand`), Turbulenz (MIL-F-8785C) (`turbLevel`)
 
-**Quelle:** [27] Etkin, B, Kap. 13; [92] Wright, J, Kap. 14; [62] Nelson, R, Kap. 6; [60] MIL-HDBK-1797 (1997)
+**Quelle:** [27] Etkin, B, Kap. 13; [101] Wright, J, Kap. 14; [65] Nelson, R, Kap. 6; [63] MIL-HDBK-1797 (1997)
 
 **Im Code:** `turb.js · turbResponse`
 
@@ -1525,7 +1637,7 @@ Die Luftkräfte hängen von w − w_g, ẇ − ẇ_g (Abwindverzug) und q − q_
 
 **Stellgrößen:** Wärmebild Zeitkonstante (`irTau`), RGB Belichtungszeit (`rgbExp`), Wärmebild Bildwinkel horizontal (`irHFOV`), Wärmebild Pixel horizontal (`irRes`), Flughöhe über Grund (`hAGL`), Reisegeschwindigkeit (wahre Fahrt) (`v`)
 
-**Quelle:** [38] Holst, G; [49] Kraus, K
+**Quelle:** [40] Holst, G; [52] Kraus, K
 
 **Im Code:** `turb.js · imageStability`
 
@@ -1539,7 +1651,7 @@ iGRC aus Bevölkerungsdichte und Spannweite/Geschwindigkeit (Tab. 2); fGRC = iGR
 
 **Stellgrößen:** Bevölkerungsdichte im Betriebsgebiet (`density`), Spannweite (`span`), Höchstgeschwindigkeit (SORA) (`vmax`), M1(A) Abschirmung (`m1a`), M1(B) Betriebliche Beschränkungen (`m1b`), M1(C) Bodenbeobachtung (`m1c`), M2 Fallschirm (`m2`)
 
-**Quelle:** [44] JARUS (2024), Main Body Tab. 2, 5
+**Quelle:** [47] JARUS (2024), Main Body Tab. 2, 5
 
 **Im Code:** `ext.js · sora`
 
@@ -1551,7 +1663,7 @@ ARC aus der Begegnungsklasse (AEC), strategische Minderung; SAIL aus fGRC und Re
 
 **Stellgrößen:** Luftraum (Begegnungsklasse AEC) (`aec`), Strategische Luftrisiko-Minderung (`arcStrat`)
 
-**Quelle:** [44] JARUS (2024), Main Body Tab. 7, Annex C
+**Quelle:** [47] JARUS (2024), Main Body Tab. 7, Annex C
 
 **Im Code:** `ext.js · sora`
 
@@ -1594,7 +1706,7 @@ F ~ Cauchy(μ_F; 0,1), CR ~ N(μ_CR; 0,1);  μ_CR ← 0,9·μ_CR + 0,1·mittel(S
 
 Alle freien Größen auf [0, 1] skaliert; ganzzahlige und Auswahlgrößen werden beim Entschlüsseln gerundet, Zahlengrößen auf das Raster a + k·Δ um den jetzigen Wert a (so ist der jetzige Entwurf genau darstellbar, auch wenn a nicht auf einem Vielfachen der Schrittweite Δ liegt). x_pbest aus dem besten Fünftel, S_F und S_CR sind die Werte erfolgreicher Kinder. Anfangsbevölkerung: der jetzige Entwurf, beim Weiterrechnen bis zur Hälfte die besten Entwürfe der letzten Suche, 30 % Nachbarn, der Rest als lateinischer Hyperwürfel. Profile liegen nach Wölbung und Dicke geordnet auf der Suchachse. Neustart, wenn die Bevölkerung zusammenfällt (mittlere Streuung unter 0,02) oder der beste Entwurf lange gleich bleibt: die besten 20 % bleiben, der Rest wird neu gewürfelt. Mehrere Läufe (ein Lauf je Prozessorkern, bis acht) rechnen parallel mit eigenem Startwert; höchstens alle 1,5 s ersetzt der beste Entwurf aller Läufe ein zufälliges Mitglied der schlechteren Hälfte in jedem schwächeren Lauf (Inselmodell mit Migration).
 
-**Quelle:** [82] Storn, R., Price, K; [94] Zhang, J., Sanderson, A; [57] McKay, M; [90] Whitley, D., Rana, S., Heckendorn, R; [8] Auger, A., Hansen, N
+**Quelle:** [88] Storn, R., Price, K; [103] Zhang, J., Sanderson, A; [60] McKay, M; [97] Whitley, D., Rana, S., Heckendorn, R; [8] Auger, A., Hansen, N
 
 **Im Code:** `opt.js · optIsland, optRunIslands; ui-opt.js · optMigrate`
 
@@ -1620,9 +1732,175 @@ Aufräumen: Größe j zurück auf den alten Wert, solange zulässig und Σ Einbu
 
 σ je Größe aus der Streuung des besten Fünftels der Bevölkerung. Danach werden die Auswahlgrößen (Profil, Grundriss, Werkstoffe …) beim besten Entwurf der Reihe nach durchprobiert. Hat der Suchraum (Produkt der Rasterpunkte aller freien Größen) höchstens so viele Entwürfe wie Rechnungen erlaubt sind, rechnet die Suche einfach alle; sonst bricht die Evolutionsstrategie ab, wenn sie nur noch schon gerechnete Entwürfe erzeugt. Rechnung in Stufen: ein Kind, das schon nach dem Rechenfall gegen sein Elternteil verliert, wird nicht weiter gerechnet (Tagesbilanz und Flattern entfallen). Werte am Rand des Suchbereichs werden markiert.
 
-**Quelle:** [73] Rechenberg, I; [48] Kolda, T; [25] Eigene Herleitung im Rechner aus Geometrie bzw
+**Quelle:** [78] Rechenberg, I; [51] Kolda, T; [25] Eigene Herleitung im Rechner aus Geometrie bzw
 
 **Im Code:** `opt.js · optIsland, optPolish`
+
+## CATIA-Geometrie und Digital DATCOM
+
+### Geometrie aus der CATIA-Datei (STEP)
+
+```
+Flächen (Ebene, Zylinder, Kegel, Drehfläche, B-Spline/NURBS) im (u,v)-Raum innerhalb der äußeren Randkurve abtasten (Löcher gelten als geschlossen);
+Schnitt bei y = konst.: Sehne = längster Abstand zweier Punkte der Hülle (Vorderkante, Hinterkante), Einstellwinkel θ = atan((z_VK − z_HK)/(x_HK − x_VK));
+Rumpf je Station x: Umriss aus der größten Breite je Höhe, S = ∮, Umfang P, halbe Breite R, Ober- und Unterkante; nur der Körper um die Mittelebene (je Scheibe Δx = 10 mm Punktgruppen in y mit Lücken ≥ 20 mm, es zählen die Gruppen bis 20 mm an y = 0);
+Rumpfachse z_A = Median von (z_oben + z_unten)/2 über die Schnitte mit R ≥ 0,98·R_max (größte halbe Breite; ein Buckel oben oder unten macht den Rumpf nicht breiter);
+n Seitenleitwerke: Ersatzleitwerk c_r′ = √n·c_r, c_t′ = √n·c_t, h′ = √n·h, Fuß um (√n − 1)·z_MAC tiefer, z_MAC = h·(1 + 2λ)/(3(1 + λ)), λ = c_t/c_r (Fläche n·S_V, gleiche Streckung, Endleiste der Wurzel fest, MAC in der Höhe der gemessenen Flosse; wie im Rechner-Weg)
+```
+
+*Seitlich getrennte Rumpfteile (Träger eines Doppelträgers) gehen nicht in den DATCOM-Rumpf und nicht in die Rumpfbreite an der Wurzel von Flügel und Höhenleitwerk; das Seitenleitwerk sucht seinen Fuß auf Rumpf und Trägern. Höhenruder wie im Rechner-Weg: SPANFI = max(y_A, s − s_e), Doppelträger SPANFI = 0, SPANFO = s − y_A. Eine geänderte Rolle gilt für alle Körper des Teils, Anbauteile (Staurohr, Ruderhorn, Kufe …) bleiben draußen. Abmessungen der Teile in der Tabelle: Hüllquader einer groben Abtastung (20 mm).*
+
+**Quelle:** [44] ISO 10303-21:2016 (Clear text encoding of the exchange structure) und ISO 10303-203 (Configuration controlled 3D design); [73] Piegl, L., Tiller, W, Kap. 2–4
+
+**Im Code:** `step.js · stp…, stpCentralPart, stpBodyBoxes; datcom.js · dcmStepZuordnung, dcmStepAusmessen, dcmStepAchse, dcmGeoStep`
+
+### Gleichwertiger Trapezflügel für das Komplettflugzeug
+
+```
+q = 3·c̄·(b/2)/(2S);  λ = [(2q − 1) − √(4q − 3)]/[2(1 − q)];  c_r = S/[(b/2)(1 + λ)];  t/4-Linie mit gleicher Pfeilung durch den t/4-Punkt der echten MAC
+```
+
+gleiche Spannweite b, Fläche S und mittlere Flügeltiefe c̄ wie der echte (geknickte) Flügel
+
+*DATCOM rechnet Abwind, Leitwerksbeiwerte und Dämpfung des Komplettflugzeugs nur mit geradem Trapezflügel (Handbuch Tab. 2, datcom.f M10O12). Seine Methode für Knickflügel (TYPE 3) gilt nur für stark gepfeilte Knickflügel (Beispiel 2: 75°/55°); für unsere Grundrisse liefert sie NaN (Innenflügel ungepfeilt) bzw. C_Lα ≈ 0,7/rad und wird nicht gerechnet.*
+
+**Stellgrößen:** Spannweite (`span`), Flügelfläche (`area`), Grundriss (`planform`), Zuspitzung (Spitze/Wurzel) (`taper`), Anteil Rechteck-Mittelteil (`centerFrac`), Pfeilung der t/4-Linie (`sweep`)
+
+**Quelle:** [99] Williams, J, Tab. 2, Kap. 4.2.2
+
+**Im Code:** `datcom.js · dcmTrapez`
+
+### DATCOM-Eingabe aus der Geometrie
+
+```
+FLTCON: Mach = V/a, RNNUB = V/ν (je m, DIM M), α-Tabelle (Rumpfachse) je Entwurf mit höchstens 19 Werten: α₁ = ⌊α₀,F − 3°⌋, α_N = ⌈α₀,F + min(19°, c_a,max/c_lα + 5°)⌉ (mindestens 2°; c_a,max und c_lα je Grad aus den Polaren), Schritte von 1° zwischen −4° und 4° und am Abriss (ganze Grad von α_A + 1° bis α_A + 4°, α_A = α₀,F + c_a,max/c_lα), dazwischen und außen gleichmäßig;
+α₀,F = α₀,Profil − i_W − 0,4·ε_V (α₀,Profil nach der Theorie dünner Profile aus der Skelettlinie, i_W Einstellwinkel der Wurzel, ε_V Verwindung);  OPTINS: S, c̄, b des Rechners;  SYNTHS: Schwerpunkt, Flügel- und Leitwerksvorderkanten (Flügel wie gebaut mit Flügelsitz), ALIW = Einstellwinkel der Wurzel, ALIH = Einstellwinkel des Höhenleitwerks belastet (Reiseflug);
+BODY ≤ 20 Stationen (S, P, R);  WGPLNF/HTPLNF/VTPLNF (TYPE 1, Seitenleitwerk flächentreu; n_S Seitenleitwerke als eines mit gleicher Streckung: c_W, c_S und Höhe ·√n_S, Wurzel-Endleiste fest, Fuß um (√n_S − 1)·z_MAC tiefer, so dass die MAC in der Höhe einer Flosse liegt);  WGSCHR: Profil als ≤ 50 Koordinaten, dazu c_lα und c_l,max je Machzahl aus den Polaren (DATCOMs Profilmodul hält Re unter 2,7·10⁵ fest);
+SYMFLP (Höhenruder ohne die Aussparung um Träger bzw. Seitenleitwerk: SPANFI = y_A, Doppelträger SPANFO = s − y_A; mit TRIM), ASYFLP (Querruder, ohne Leitwerk), PROPWR (Zugpropeller, C_T = T/(qS));
+zweiter Durchgang „daempfung“ (DAMP) mit α₁ = α_Reise aus „voll“; „gondel“: Flügel und Gondel ohne Leitwerksträger
+```
+
+Mit 20 Winkeln laufen in datcom.f SUBRYW/SUBHYW die Felder CLSUB(20)/ALSCH2(20) über (C_lp mit falschem Vorzeichen); C_lp braucht C_A,Flügel(α₁) ≤ 0 ≤ C_A,Flügel(α_N) und nach dem Abriss keinen zweiten Nulldurchgang (stark gewölbte Profile wie S1223 fallen schon ab α₀ + 15° in den Abtrieb, übliche erst weit hinter α₀ + 19°). DATCOMs C_A,max des Komplettflugzeugs liegt meist bei α_A + 2…3° (62 von 68 Fällen: 34 Profile, 2 Grundrisse); mit Schritten von 1,5–2° war der größte Tabellenwert bis 3 % zu klein.
+
+**Stellgrößen:** Reisegeschwindigkeit (wahre Fahrt) (`v`), Höchstgeschwindigkeit (SORA) (`vmax`), Geländehöhe über NN (`alt`), Flughöhe über Grund (`hAGL`), Lufttemperatur Maximum (Boden) (`tMax`), Lufttemperatur Minimum (Boden) (`tMin`), Profil (`airfoil`), Leitwerksprofil (`tailAirfoil`), Höhenruder Tiefe (`elevCf`), Querruder von (`ailEta0`), Querruder bis (`ailEta1`), Querruder Tiefe (`ailCf`), Schränkung an der Spitze (`washout`)
+
+**Quelle:** [99] Williams, J, Kap. 3, Anh. A, B; [100] Williams, J
+
+**Im Code:** `datcom.js · dcmGeoRechner, dcmAlphaTabelle, dcmNullauftrieb, dcmLaeufe, dcmLaeufeNach`
+
+### Neutralpunkt und Stabilitätsmaß aus DATCOM
+
+```
+x_N = x_S − (C_mα/C_Lα)·c̄  bei α_Reise (DATCOM, starr, ohne Antrieb; C_L,DATCOM(α_Reise) = C_A des Reiseflugs);  h = (x_N − x_MAC)/c̄;
+im Rechner: x_N = x_MAC + h·c̄ + Δx_N,Rechner (nachgiebiger Träger, Propeller);  σ = (x_N − x_S)/c̄;  C_mα = −C_Lα·σ
+```
+
+*Wie C_lβ, C_lp und dε/dα beim Reiseflug-α abgelesen; liegt α_Reise mehr als 1° neben dem Reiseflug des Rechners (Rumpf in Flugrichtung, α = 0), zeigt die Ansicht DATCOM einen Hinweis. Erreicht DATCOM den Reise-Auftrieb in seiner α-Tabelle nicht (über seinem C_A,max), wird nicht verlängert; bei α = 0 wäre DATCOMs Flügel dann schon abgerissen, deshalb gelten C_Lα, Neutralpunkt, Abwind und die Ableitungen aus den Formeln des Rechners (Hinweis).*
+
+**Stellgrößen:** Ziel-Stabilitätsmaß (`smTarget`), Schwerpunkt einstellen über (`trimMode`)
+
+**Quelle:** [99] Williams, J, Kap. 6.1; [28] Etkin, B., Reid, L, Kap. 2.3
+
+**Im Code:** `datcom_aus.js · dcmKennwerte; datcom.js · dcmNeutralpunkt`
+
+### Dämpfungsableitungen aus DATCOM
+
+```
+C_lp, C_np, C_Yp, C_nr, C_lr aus „voll“ bei α_Reise (α-Tabelle beginnt mit dem Flügel im Abtrieb);  C_Lq, C_mq, C_Lα̇, C_mα̇ aus „daempfung“ (erster Winkel = α_Reise);
+verwendet nur, wenn C_lp, C_mq, C_nr < 0 und 1/3 ≤ C_DATCOM/C_Formel,starr ≤ 3 (Formel starr und ohne Antrieb wie DATCOM); sonst bleibt die Gruppe (C_lp, C_np, C_Yp), (C_mq, C_Lq, C_Lα̇, C_mα̇) bzw. (C_nr, C_lr) bei der Formel; ebenso C_lp, C_np, C_Yp, wenn der Flügel allein in der α-Tabelle von „voll“ nicht genau einmal von Ab- zu Auftrieb wechselt
+```
+
+*DATCOM rechnet C_Lq und C_mq nur beim ersten Winkel der Tabelle (Höhenleitwerk mit seinem Auftriebsanstieg dort, datcom.f DNPWBT), C_Lα̇ und C_mα̇ enthalten denselben Wert. C_lp nimmt den Auftriebsanstieg am Nullauftriebswinkel des Flügels (SUBRYW); nach dem Abriss kann DATCOM ihn falsch finden (z. B. Flügel im Abtrieb am Tabellenende) – daher die Plausibilitätsprüfung mit Hinweis in der Ansicht DATCOM.*
+
+**Quelle:** [99] Williams, J, Kap. 7; [28] Etkin, B., Reid, L, Kap. 5
+
+**Im Code:** `datcom.js · dcmLaeufeNach, dcmDaempfungPruefen, dcmAbleitungen`
+
+### Seitenbeiwerte des Rumpfes aus DATCOM
+
+```
+C_nβ = C_nβ,voll − C_nβ,FR(Gondel + Träger) + C_nβ,FR(Gondel)  (FR: Flügel-Rumpf, Bild 5.2.3.1-8: C_nβ,B = −K_N·K_Rl·S_BS·l_B/(S·b));
+C_Yβ = C_Yβ,voll − C_Yβ,FR(Gondel + Träger) + C_Yβ,FR(Gondel)  (Rumpfanteil −2·K_i·S₀/S, S₀ Querschnitt bei x₀ = (0,378 + 0,527·x₁/l_B)·l_B);
+Gondel: Rechner bis zum Gondelende; CATIA: Stationen bis vor den Träger (hintere Stationen mit Radius ≤ 1,15·R_Ende, R_Ende ≤ 0,35·R_max, über mindestens ¼ der Länge, ohne Endkappe)
+```
+
+Bild 5.2.3.1-8 gilt für 2,5 ≤ l_B²/S_BS ≤ 20 (S_BS Seitenfläche). Gondel und Träger als ein Körper liegen beim Standardentwurf bei 19 (Leitwerkshebel 1,2 m), 27 (1,7 m) und 54 (3 m); DATCOM verlängert dann quadratisch, C_nβ des Komplettflugzeugs wird bei langem Träger negativ. Mit dem langen Körper liegt x₀ auf dem Träger: Rumpfanteil von C_Yβ fast null statt ≈ −2·S_max/S.
+
+*Der dünne Träger trägt zu C_nβ und C_Yβ kaum bei; C_lβ und die übrigen Beiwerte rechnet DATCOM weiter mit Gondel und Träger (das Seitenleitwerk sieht den Träger als Körper unter sich). Liegt auch die Gondel (oder ein Seglerrumpf) außerhalb des Bildes, zeigt die Ansicht DATCOM einen Hinweis. Fehlt der Lauf „gondel“, gelten für C_nβ und C_Yβ die Formeln des Rechners.*
+
+**Stellgrößen:** Leitwerkshebelarm (`tailArm`), Rumpfgondel Länge (`fusL`), Rumpfgondel Durchmesser (`fusD`), Leitwerksträger Durchmesser (`boomD`), Rumpfform (`fusType`)
+
+**Quelle:** [99] Williams, J, Kap. 4.2.1.1, 5.2
+
+**Im Code:** `datcom.js · dcmGeoRechner, dcmGondelEnde, dcmSchlankheit, dcmAuswerten`
+
+### Ableitungen auf den Schwerpunkt umrechnen
+
+```
+d = Δx/c̄, d_b = Δx/b (Δx nach hinten positiv, gegen die MAC-Vorderkante gemessen):
+C_mα′ = C_mα + C_Lα·d;  C_Lq′ = C_Lq − 2d·C_Lα;  C_mq′ = C_mq − 2d·C_mα + d·C_Lq − 2d²·C_Lα;  C_mα̇′ = C_mα̇ + d·C_Lα̇;
+C_nβ′ = C_nβ + d_b·C_Yβ;  C_nr′ = C_nr + 2d_b·C_nβ + 2d_b²·C_Yβ;  C_lr′ = C_lr + 2d_b·C_lβ;  C_np′ = C_np + d_b·C_Yp
+```
+
+*Dazu die Zuschläge des Rechners wie beim Neutralpunkt: C = C_DATCOM′ + (C_Formel − C_Formel,starr), C_Formel,starr ohne Flügelbiegung, nachgiebigen Träger und Antrieb (k_Flex = 1, η = Nachlauf, keine Normalkraft), mit demselben Abwind und Schwerpunkt. So kommen Flügelbiegung (C_lβ), k_Flex·η an Höhen- und Seitenleitwerk (C_mq, C_Lq, C_mα̇, C_Lα̇ und die Seitenleitwerksanteile) und die Propeller-Normalkraft (C_Yβ, C_nβ) zu den starren DATCOM-Werten. C_Yr gibt DATCOM nicht aus. C_Lα und C_mα = −C_Lα·σ kommen aus dem Neutralpunkt (Wahl cla und np). Fehlen C_nβ und C_Yβ aus DATCOM (Lauf „gondel“ gescheitert), rechnet C_nr mit den Werten der Formel starr und ohne Antrieb um (früher mit 0).*
+
+**Quelle:** [28] Etkin, B., Reid, L, Kap. 5
+
+**Im Code:** `datcom.js · dcmUmBezug, dcmAbleitungen`
+
+### Bezugsgrößen bei CATIA-Geometrie
+
+```
+f_S = S_D/S,  f_c = c̄_D/c̄,  f_b = b_D/b  (D: Bezug der DATCOM-Rechnung, ohne Index: Rechner);
+C_L, C_D, C_Y ·f_S;  C_m ·f_S·f_c;  C_l, C_n ·f_S·f_b;  C_Lq, C_Lα̇ ·f_S·f_c;  C_mq, C_mα̇ ·f_S·f_c²;  C_Yp ·f_S·f_b;  C_lp, C_np, C_nr, C_lr ·f_S·f_b²;  Polare C_D = c₀·f_S + c₁·C_L + (c₂/f_S)·C_L²
+```
+
+Kräfte und Momente bleiben gleich; Neutralpunkt und Schwerpunkt bleiben als Abstand zur MAC-Vorderkante. Mit der Geometrie des Rechners sind alle Faktoren 1. Gelenkmomentbeiwerte beziehen sich auf das Ruder und bleiben. Den Reiseflug liest der Rechner bei dem α ab, bei dem DATCOM den Auftrieb des Reiseflugs im eigenen Bezug erreicht: C_A,D = m·g/(q·S_D). Ebenso geht der Schub des Laufs „antrieb“ im Bezug der DATCOM-Rechnung ein: C_T = T/(q·S_D) (PROPWR THSTCP, T = Widerstand des Rechners im Reiseflug).
+
+**Quelle:** [28] Etkin, B., Reid, L, Kap. 4
+
+**Im Code:** `datcom.js · dcmAufBezug, dcmGeoStep; datcom_stand.js · dcmClReise; core.js · buildCase`
+
+### Ruderwirkung aus DATCOM
+
+```
+Höhenruder (SYMFLP): C_mδ = ΔC_m/Δδ bei δ = 0 (beidseitig), auf den Schwerpunkt umgerechnet; im Rechner τ′ = τ·C_mδ,DATCOM/C_mδ,Formel,starr  mit C_mδ,Formel,starr = −a_H·η·S_H·(x_N,H − x_S)/(S·c̄)·τ (η = Nachlauf, k_Flex = 1, ohne Strahl);
+nachgiebigen Träger und Strahl rechnet die Trimmung selbst dazu, im Reiseflug wirkt C_mδ,DATCOM·k_Flex·η_H/η;  Gelenkmomente C_hα, C_hδ (je rad, bezogen auf S_R·c_R);
+Querruder (ASYFLP): C_lδ = −2·(C_l)_Roll/(δ_l − δ_r), C_nδ = −2·C_n/(δ_l − δ_r) (Ausschlag einer Seite, Vorzeichen wie im Rechner); Vollausschlag aus der DATCOM-Tabelle
+```
+
+*Die Gelenkmomente des Höhenruders sind eigens wählbar (Ansicht DATCOM) und bestimmen das Servomoment; Vorgabe Formel (Profiltheorie, eher zu hoch), damit der Servo konservativ bleibt – DATCOM liegt bei unseren Reynoldszahlen weit darunter. Gespeicherte Ergebnisse einer früheren Fassung ohne eigene Wahl: wie die Höhenruderwirkung. Seitenruder: keine DATCOM-Methode, bleibt Formel, ebenso die Gelenkmomente von Quer- und Seitenruder.*
+
+**Stellgrößen:** Höhenruder Tiefe (`elevCf`), Höhenruder Vollausschlag (`elevMax`), Querruder von (`ailEta0`), Querruder bis (`ailEta1`), Querruder Tiefe (`ailCf`), Querruder Vollausschlag (`ailMax`)
+
+**Quelle:** [99] Williams, J, Kap. 6.1.5, Bsp. 6 und 7; [100] Williams, J
+
+**Im Code:** `datcom.js · dcmHoehenruder, dcmQuerruder; controls.js`
+
+### Widerstand und c_A,max aus DATCOM (wählbar)
+
+```
+C_D(C_A, V) aus der Polare des Komplettflugzeugs (lineare Interpolation in C_A und zwischen den Machzahlen) ersetzt Flügel-, Rumpf-, Träger- und Leitwerkswiderstand; Anbauteile, Kufe, Strahl und Zuschlag bleiben;
+c_A,max: größter Wert der DATCOM-Tabelle (am Abriss Schritte von 1°), wenn sie den Abriss enthält
+```
+
+*Vorgabe: Formeln des Rechners. Laut Handbuch sind die DATCOM-Widerstandsmethoden nicht für Flugleistungen gedacht und rechnen die Reibung voll turbulent; das c_l,max-Diagramm beginnt bei Re 3·10⁶. DATCOMs C_A,max liegt meist bei α₀,F + c_a,max/c_lα + 2…3°; mit Schritten von 1,5–2° war der größte Tabellenwert bis 3 % zu klein (Standardentwurf 1,396 statt 1,401), mit 1° wie mit der früheren festen Tabelle (Schlussprüfung 07.12.2026).*
+
+**Quelle:** [99] Williams, J, S. 3, 9; Anh. B
+
+**Im Code:** `datcom.js · dcmWiderstand, dcmCLmax; core.js · aeroCore, stallSpeed`
+
+### Digital DATCOM im Browser
+
+```
+datcom.f (PDAS) → Fortran 77 (nur Schreibweisen) → f2c → C → WebAssembly (Zig, wasm32-wasi); eigene WASI-Laufzeit mit Dateisystem im Speicher; je Lauf eine frische Instanz
+```
+
+*Bei jedem Build geprüft (calc/tests/check.cjs): alle 11 Beispielfälle aus AFFDL-TR-79-3032 gegen die Sollausgaben (gleiche Zeilen, Zahlen bis auf Rundung der letzten Stelle) und alle Läufe des Standardentwurfs. In libf2c liest rdfmt.c zusätzlich Inf/NaN (DATCOM schreibt sie bei PRINT EXTRAP in eine Hilfsdatei). Jeder Lauf rechnet genau eine Machzahl: mit mehreren Machzahlen in einem Fall hängen manche Ergebnisse von den übrigen ab (Bauteil-C_mq bis 7 %, bei großem α bis 2 %). DATCOM bekommt mindestens Mach 0,02, weil seine Profil-Iteration darunter hängen kann; ein Lauf, der nicht endet, wird nach 30 s mit dem Hintergrundprozess beendet. Ob ein Lauf gelungen ist, zeigt datcom.out (Ergebnistabellen, Abbruchmeldungen), nicht der Rückgabewert.*
+
+**Quelle:** [99] Williams, J; [31] Feldman, S
+
+**Im Code:** `datcom_wasi.js · datcomRun`
 
 ## Literatur
 
@@ -1656,67 +1934,76 @@ Aufräumen: Größe j zurück auf den alten Wert, solange zulässig und Σ Einbu
 28. Etkin, B., Reid, L. D. (1996). Dynamics of Flight: Stability and Control, 3. Aufl. Wiley.
 29. FAA AC 23.629-1B (2004). Means of Compliance with Title 14 CFR, Part 23, § 23.629, Flutter.
 30. FAA AC 43.13-1B (1998). Acceptable Methods, Techniques, and Practices – Aircraft Inspection and Repair, Kap. 11 (Elektrische Leitungen).
-31. Gao, X.-Z., Hou, Z.-X., Guo, Z., Liu, J.-X., Chen, X.-Q. (2013). Energy management strategy for solar-powered high-altitude long-endurance aircraft. Energy Conversion and Management 70, 20–30.
-32. Glauert, H. (1926). The Elements of Aerofoil and Airscrew Theory. Cambridge University Press.
-33. Glauert, H. (1927). Theoretical relationships for an aerofoil with hinged flap. ARC R&M 1095.
-34. Goland, M. (1945). The flutter of a uniform cantilever wing. Journal of Applied Mechanics 12(4), A197–A208.
-35. Hoak, D. E., Finck, R. D. u. a. (1978). USAF Stability and Control DATCOM. Air Force Flight Dynamics Laboratory, Wright-Patterson AFB.
-36. Hodges, D. H., Pierce, G. A. (2011). Introduction to Structural Dynamics and Aeroelasticity, 2. Aufl. Cambridge University Press.
-37. Hoerner, S. F. (1965). Fluid-Dynamic Drag. Hoerner Fluid Dynamics, Bricktown NJ.
-38. Holst, G. C. (2008). Electro-Optical Imaging System Performance, 5. Aufl. JCD Publishing / SPIE Press.
-39. Houbolt, J. C., Reed, W. H. III (1962). Propeller-nacelle whirl flutter. Journal of the Aerospace Sciences 29(3), 333–346.
-40. Huld, T., Müller, R., Gambardella, A. (2012). A new solar radiation database for estimating PV performance in Europe and Africa. Solar Energy 86(6), 1803–1815 (PVGIS).
-41. IEC 60028 (1925). International standard of resistance for copper.
-42. ISO 2533:1975. Standard Atmosphere. International Organization for Standardization, Genf.
-43. ITU-R P.834-9 (2017). Effects of tropospheric refraction on radiowave propagation (Erdradius-Faktor k = 4/3).
-44. JARUS (2024). JARUS guidelines on Specific Operations Risk Assessment (SORA), Edition 2.5, Main Body und Annexe.
-45. Jones, R. T. (1940). The unsteady lift of a wing of finite aspect ratio. NACA Report 681.
-46. Katz, J., Plotkin, A. (2001). Low-Speed Aerodynamics, 2. Aufl. Cambridge University Press.
-47. Klesh, A. T., Kabamba, P. T. (2009). Solar-powered aircraft: Energy-optimal path planning and perpetual endurance. Journal of Guidance, Control, and Dynamics 32(4), 1320–1329.
-48. Kolda, T. G., Lewis, R. M., Torczon, V. (2003). Optimization by Direct Search: New Perspectives on Some Classical and Modern Methods. SIAM Review 45(3), 385–482.
-49. Kraus, K. (2007). Photogrammetry: Geometry from Images and Laser Scans, 2. Aufl. de Gruyter.
-50. Kreith, F., Kreider, J. F. (1978). Principles of Solar Engineering. Hemisphere/McGraw-Hill (Luftmasse m = 35/√(1224·sin²h + 1)).
-51. Kulfan, B. M. (2008). Universal Parametric Geometry Representation Method. Journal of Aircraft 45(1), 142–158.
-52. Leutenegger, S., Jabas, M., Siegwart, R. (2011). Solar airplane conceptual design and performance estimation. Journal of Intelligent & Robotic Systems 61, 545–561.
-53. Lissaman, P. B. S. (1983). Low-Reynolds-number airfoils. Annual Review of Fluid Mechanics 15, 223–239.
-54. Manwell, J. F., McGowan, J. G., Rogers, A. L. (2009). Wind Energy Explained, 2. Aufl. Wiley (Potenzgesetz, Weibull-Verteilung).
-55. McCormick, B. W. (1995). Aerodynamics, Aeronautics, and Flight Mechanics, 2. Aufl. Wiley.
-56. McCrink, M. H., Gregory, J. W. (2017). Blade element momentum modeling of low-Reynolds electric propulsion systems. Journal of Aircraft 54(1), 163–176.
-57. McKay, M. D., Beckman, R. J., Conover, W. J. (1979). A Comparison of Three Methods for Selecting Values of Input Variables in the Analysis of Output from a Computer Code. Technometrics 21(2), 239–245.
-58. Megson, T. H. G. (2017). Aircraft Structures for Engineering Students, 6. Aufl. Butterworth-Heinemann.
-59. MIL-F-8785C (1980). Military Specification: Flying Qualities of Piloted Airplanes. U.S. Department of Defense.
-60. MIL-HDBK-1797 (1997). Flying Qualities of Piloted Aircraft. U.S. Department of Defense.
-61. NASA SP-8007 (1968). Buckling of Thin-Walled Circular Cylinders. NASA Space Vehicle Design Criteria (Structures).
-62. Nelson, R. C. (1998). Flight Stability and Automatic Control, 2. Aufl. McGraw-Hill.
-63. Noll, T. E. u. a. (2004). Investigation of the Helios Prototype Aircraft Mishap, Vol. I. NASA.
-64. Noth, A. (2008). Design of Solar Powered Airplanes for Continuous Flight. Dissertation ETH Zürich Nr. 18010.
-65. Oettershagen, P. (2018). Solar-Powered Unmanned Aerial Vehicles: Design and Environment-Aware Navigation for Robust Low-Altitude Multi-Day Continuous Flight. Dissertation ETH Zürich, Diss. ETH Nr. 24947 (Tab. 4.1: η_sm 23,7 %, k_sm 590 g/m²; Kap. 5: Solarleistungsmodell mit ebenen Teilflächen, 0,3 %/K, ΔT_max ≈ 12 K).
-66. Oettershagen, P. u. a. (2017). Design of small hand-launched solar-powered UAVs: From concept study to a multi-day world endurance record flight. Journal of Field Robotics 34(7), 1352–1377.
-67. Oettershagen, P., Melzer, A., Mantel, T., Rudin, K., Stastny, T., Wawrzacz, B., Hinzmann, T., Leutenegger, S., Alexis, K., Siegwart, R. (2016). Perpetual flight with a small solar-powered UAV: Flight results, performance analysis and model validation. IEEE Aerospace Conference 2016 (Teilflächen A1–A6 mit 12 bzw. 20 E60-Zellen, Tabelle 2).
-68. Olson, E. D. (2015). Semi-empirical prediction of aircraft low-speed aerodynamic characteristics. NASA/TM-2015-218489.
-69. Pratt, K. G., Walker, W. G. (1954). A revised gust-load formula and a re-evaluation of V-G data taken on civil transport airplanes from 1933 to 1950. NACA Report 1206.
-70. Przemieniecki, J. S. (1968). Theory of Matrix Structural Analysis. McGraw-Hill.
-71. Quaschning, V., Hanitsch, R. (1996). Numerical simulation of current-voltage characteristics of photovoltaic systems with shaded solar cells. Solar Energy 56(6), 513–520.
-72. Raymer, D. P. (2018). Aircraft Design: A Conceptual Approach, 6. Aufl. AIAA Education Series.
-73. Rechenberg, I. (1973). Evolutionsstrategie: Optimierung technischer Systeme nach Prinzipien der biologischen Evolution. Frommann-Holzboog, Stuttgart.
-74. Reed, W. H. III (1967). Review of propeller-rotor whirl flutter. NASA Technical Report R-264.
-75. Ribner, H. S. (1945). Formulas for propellers in yaw and charts of the side-force derivative. NACA Report 819.
-76. Rion, J., Leterrier, Y., Månson, J.-A. E., Blairon, J.-M. (2009). Ultra-light asymmetric photovoltaic sandwich structures. Composites Part A: Applied Science and Manufacturing 40, 1167–1173.
-77. SAE AS22759/32. Wire, Electrical, Fluoropolymer-Insulated, Crosslinked Modified ETFE, Thin Wall, Silver-Coated Copper.
-78. SAE International (2012). CMH-17 Composite Materials Handbook, Vol. 2: Polymer Matrix Composites, Materials Properties.
-79. Schlichting, H., Gersten, K. (2017). Boundary-Layer Theory, 9. Aufl. Springer.
-80. Schrenk, O. (1940). A simple approximation method for obtaining the spanwise lift distribution. NACA TM 948.
-81. Sharpe, P. D., Hansman, R. J. (2025). NeuralFoil: An Airfoil Aerodynamics Analysis Tool Using Physics-Informed Machine Learning. arXiv:2503.16323 (Software: github.com/peterdsharpe/NeuralFoil).
-82. Storn, R., Price, K. (1997). Differential Evolution – A Simple and Efficient Heuristic for Global Optimization over Continuous Spaces. Journal of Global Optimization 11(4), 341–359.
-83. SunPower Corporation (2010). C60 Solar Cell, Mono Crystalline Silicon. Datenblatt 001-66352 Rev A4 (125 × 125 mm, Durchmesser 160 mm, 21,8–22,5 %, U_MPP 0,574–0,582 V).
-84. Sutherland, W. (1893). The viscosity of gases and molecular force. Philosophical Magazine 36(223), 507–531.
-85. Theodorsen, T. (1935). General theory of aerodynamic instability and the mechanism of flutter. NACA Report 496.
-86. Tran, T. H., Ambo, T., Chen, L., Nonomura, T., Asai, K. (2019). Effect of boattail angle on pressure distribution and drag of axisymmetric afterbodies under low-speed conditions. Transactions of the Japan Society for Aeronautical and Space Sciences 62(4), 219–226.
-87. U.S. Federal Aviation Administration. 14 CFR § 23.925 Propeller clearance, Fassung vor der Neufassung von Part 23 (Amendment 23-64, 2017): (a) Bodenfreiheit, (b) hinten liegende Propeller, (d) Abstand zur Struktur (1 Zoll radial, ½ Zoll in Längsrichtung).
-88. Weisshaar, T. A. (1980). Divergence of forward swept composite wings. Journal of Aircraft 17(6), 442–448.
-89. Weissinger, J. (1947). The lift distribution of swept-back wings. NACA TM 1120 (Übersetzung von Forschungsbericht 1553, 1942).
-90. Whitley, D., Rana, S., Heckendorn, R. B. (1999). The Island Model Genetic Algorithm: On Separability, Population Size and Convergence. Journal of Computing and Information Technology 7(1), 33–47.
-91. Wilkinson, J. H., Reinsch, C. (1971). Handbook for Automatic Computation, Vol. II: Linear Algebra. Springer, Berlin (Beiträge II/2 tred2 und II/3 tql2).
-92. Wright, J. R., Cooper, J. E. (2015). Introduction to Aircraft Aeroelasticity and Loads, 2. Aufl. Wiley.
-93. Yates, E. C. (1966). Modified-strip-analysis method for predicting wing flutter at subsonic to hypersonic speeds. Journal of Aircraft 3(1), 25–29.
-94. Zhang, J., Sanderson, A. C. (2009). JADE: Adaptive Differential Evolution With Optional External Archive. IEEE Transactions on Evolutionary Computation 13(5), 945–958.
+31. Feldman, S. I., Gay, D. M., Maimone, M. W., Schryer, N. L. (1990). A Fortran-to-C Converter. AT&T Bell Laboratories, Computing Science Technical Report 149 (netlib.org/f2c).
+32. Gao, X.-Z., Hou, Z.-X., Guo, Z., Liu, J.-X., Chen, X.-Q. (2013). Energy management strategy for solar-powered high-altitude long-endurance aircraft. Energy Conversion and Management 70, 20–30.
+33. Glauert, H. (1926). The Elements of Aerofoil and Airscrew Theory. Cambridge University Press.
+34. Glauert, H. (1927). Theoretical relationships for an aerofoil with hinged flap. ARC R&M 1095.
+35. Goland, M. (1945). The flutter of a uniform cantilever wing. Journal of Applied Mechanics 12(4), A197–A208.
+36. Hoak, D. E., Finck, R. D. u. a. (1978). USAF Stability and Control DATCOM. Air Force Flight Dynamics Laboratory, Wright-Patterson AFB.
+37. Hodges, D. H., Pierce, G. A. (2011). Introduction to Structural Dynamics and Aeroelasticity, 2. Aufl. Cambridge University Press.
+38. Hoerner, S. F. (1965). Fluid-Dynamic Drag. Hoerner Fluid Dynamics, Bricktown NJ.
+39. Hoff, N. J., Mautner, S. E. (1945). The buckling of sandwich-type panels. Journal of the Aeronautical Sciences 12(3), 285–297.
+40. Holst, G. C. (2008). Electro-Optical Imaging System Performance, 5. Aufl. JCD Publishing / SPIE Press.
+41. Houbolt, J. C., Reed, W. H. III (1962). Propeller-nacelle whirl flutter. Journal of the Aerospace Sciences 29(3), 333–346.
+42. Huld, T., Müller, R., Gambardella, A. (2012). A new solar radiation database for estimating PV performance in Europe and Africa. Solar Energy 86(6), 1803–1815 (PVGIS).
+43. IEC 60028 (1925). International standard of resistance for copper.
+44. ISO 10303-21:2016 (Clear text encoding of the exchange structure) und ISO 10303-203 (Configuration controlled 3D design). International Organization for Standardization, Genf.
+45. ISO 2533:1975. Standard Atmosphere. International Organization for Standardization, Genf.
+46. ITU-R P.834-9 (2017). Effects of tropospheric refraction on radiowave propagation (Erdradius-Faktor k = 4/3).
+47. JARUS (2024). JARUS guidelines on Specific Operations Risk Assessment (SORA), Edition 2.5, Main Body und Annexe.
+48. Jones, R. T. (1940). The unsteady lift of a wing of finite aspect ratio. NACA Report 681.
+49. Katz, J., Plotkin, A. (2001). Low-Speed Aerodynamics, 2. Aufl. Cambridge University Press.
+50. Klesh, A. T., Kabamba, P. T. (2009). Solar-powered aircraft: Energy-optimal path planning and perpetual endurance. Journal of Guidance, Control, and Dynamics 32(4), 1320–1329.
+51. Kolda, T. G., Lewis, R. M., Torczon, V. (2003). Optimization by Direct Search: New Perspectives on Some Classical and Modern Methods. SIAM Review 45(3), 385–482.
+52. Kraus, K. (2007). Photogrammetry: Geometry from Images and Laser Scans, 2. Aufl. de Gruyter.
+53. Kreith, F., Kreider, J. F. (1978). Principles of Solar Engineering. Hemisphere/McGraw-Hill (Luftmasse m = 35/√(1224·sin²h + 1)).
+54. Kulfan, B. M. (2008). Universal Parametric Geometry Representation Method. Journal of Aircraft 45(1), 142–158.
+55. Leutenegger, S., Jabas, M., Siegwart, R. (2011). Solar airplane conceptual design and performance estimation. Journal of Intelligent & Robotic Systems 61, 545–561.
+56. Lissaman, P. B. S. (1983). Low-Reynolds-number airfoils. Annual Review of Fluid Mechanics 15, 223–239.
+57. Manwell, J. F., McGowan, J. G., Rogers, A. L. (2009). Wind Energy Explained, 2. Aufl. Wiley (Potenzgesetz, Weibull-Verteilung).
+58. McCormick, B. W. (1995). Aerodynamics, Aeronautics, and Flight Mechanics, 2. Aufl. Wiley.
+59. McCrink, M. H., Gregory, J. W. (2017). Blade element momentum modeling of low-Reynolds electric propulsion systems. Journal of Aircraft 54(1), 163–176.
+60. McKay, M. D., Beckman, R. J., Conover, W. J. (1979). A Comparison of Three Methods for Selecting Values of Input Variables in the Analysis of Output from a Computer Code. Technometrics 21(2), 239–245.
+61. Megson, T. H. G. (2017). Aircraft Structures for Engineering Students, 6. Aufl. Butterworth-Heinemann.
+62. MIL-F-8785C (1980). Military Specification: Flying Qualities of Piloted Airplanes. U.S. Department of Defense.
+63. MIL-HDBK-1797 (1997). Flying Qualities of Piloted Aircraft. U.S. Department of Defense.
+64. NASA SP-8007 (1968). Buckling of Thin-Walled Circular Cylinders. NASA Space Vehicle Design Criteria (Structures).
+65. Nelson, R. C. (1998). Flight Stability and Automatic Control, 2. Aufl. McGraw-Hill.
+66. Ning, S. A. (2014). A simple solution method for the blade element momentum equations with guaranteed convergence. Wind Energy 17(9), 1327–1345.
+67. Noll, T. E. u. a. (2004). Investigation of the Helios Prototype Aircraft Mishap, Vol. I. NASA.
+68. Noth, A. (2008). Design of Solar Powered Airplanes for Continuous Flight. Dissertation ETH Zürich Nr. 18010.
+69. Oettershagen, P. (2018). Solar-Powered Unmanned Aerial Vehicles: Design and Environment-Aware Navigation for Robust Low-Altitude Multi-Day Continuous Flight. Dissertation ETH Zürich, Diss. ETH Nr. 24947 (Tab. 4.1: η_sm 23,7 %, k_sm 590 g/m²; Kap. 5: Solarleistungsmodell mit ebenen Teilflächen, 0,3 %/K, ΔT_max ≈ 12 K).
+70. Oettershagen, P. u. a. (2017). Design of small hand-launched solar-powered UAVs: From concept study to a multi-day world endurance record flight. Journal of Field Robotics 34(7), 1352–1377.
+71. Oettershagen, P., Melzer, A., Mantel, T., Rudin, K., Stastny, T., Wawrzacz, B., Hinzmann, T., Leutenegger, S., Alexis, K., Siegwart, R. (2016). Perpetual flight with a small solar-powered UAV: Flight results, performance analysis and model validation. IEEE Aerospace Conference 2016 (Teilflächen A1–A6 mit 12 bzw. 20 E60-Zellen, Tabelle 2).
+72. Olson, E. D. (2015). Semi-empirical prediction of aircraft low-speed aerodynamic characteristics. NASA/TM-2015-218489.
+73. Piegl, L., Tiller, W. (1997). The NURBS Book, 2. Aufl. Springer.
+74. Pratt, K. G., Walker, W. G. (1954). A revised gust-load formula and a re-evaluation of V-G data taken on civil transport airplanes from 1933 to 1950. NACA Report 1206.
+75. Przemieniecki, J. S. (1968). Theory of Matrix Structural Analysis. McGraw-Hill.
+76. Quaschning, V., Hanitsch, R. (1996). Numerical simulation of current-voltage characteristics of photovoltaic systems with shaded solar cells. Solar Energy 56(6), 513–520.
+77. Raymer, D. P. (2018). Aircraft Design: A Conceptual Approach, 6. Aufl. AIAA Education Series.
+78. Rechenberg, I. (1973). Evolutionsstrategie: Optimierung technischer Systeme nach Prinzipien der biologischen Evolution. Frommann-Holzboog, Stuttgart.
+79. Reed, W. H. III (1967). Review of propeller-rotor whirl flutter. NASA Technical Report R-264.
+80. Ribner, H. S. (1945). Formulas for propellers in yaw and charts of the side-force derivative. NACA Report 819.
+81. Rion, J., Leterrier, Y., Månson, J.-A. E., Blairon, J.-M. (2009). Ultra-light asymmetric photovoltaic sandwich structures. Composites Part A: Applied Science and Manufacturing 40, 1167–1173.
+82. SAE AS22759/32. Wire, Electrical, Fluoropolymer-Insulated, Crosslinked Modified ETFE, Thin Wall, Silver-Coated Copper.
+83. SAE International (2012). CMH-17 Composite Materials Handbook, Vol. 2: Polymer Matrix Composites, Materials Properties.
+84. Schlichting, H., Gersten, K. (2017). Boundary-Layer Theory, 9. Aufl. Springer.
+85. Schrenk, O. (1940). A simple approximation method for obtaining the spanwise lift distribution. NACA TM 948.
+86. Sharpe, P. D., Hansman, R. J. (2025). NeuralFoil: An Airfoil Aerodynamics Analysis Tool Using Physics-Informed Machine Learning. arXiv:2503.16323 (Software: github.com/peterdsharpe/NeuralFoil).
+87. Snel, H., Houwink, R., Bosschers, J. (1994). Sectional prediction of lift coefficients on rotating wind turbine blades in stall. ECN-C--93-052, Energy Research Centre of the Netherlands, Petten.
+88. Storn, R., Price, K. (1997). Differential Evolution – A Simple and Efficient Heuristic for Global Optimization over Continuous Spaces. Journal of Global Optimization 11(4), 341–359.
+89. SunPower Corporation (2010). C60 Solar Cell, Mono Crystalline Silicon. Datenblatt 001-66352 Rev A4 (125 × 125 mm, Durchmesser 160 mm, 21,8–22,5 %, U_MPP 0,574–0,582 V).
+90. Sutherland, W. (1893). The viscosity of gases and molecular force. Philosophical Magazine 36(223), 507–531.
+91. Theodorsen, T. (1935). General theory of aerodynamic instability and the mechanism of flutter. NACA Report 496.
+92. Timoshenko, S. P., Gere, J. M. (1961). Theory of Elastic Stability, 2. Aufl. McGraw-Hill.
+93. Tran, T. H., Ambo, T., Chen, L., Nonomura, T., Asai, K. (2019). Effect of boattail angle on pressure distribution and drag of axisymmetric afterbodies under low-speed conditions. Transactions of the Japan Society for Aeronautical and Space Sciences 62(4), 219–226.
+94. U.S. Federal Aviation Administration. 14 CFR § 23.925 Propeller clearance, Fassung vor der Neufassung von Part 23 (Amendment 23-64, 2017): (a) Bodenfreiheit, (b) hinten liegende Propeller, (d) Abstand zur Struktur (1 Zoll radial, ½ Zoll in Längsrichtung).
+95. Weisshaar, T. A. (1980). Divergence of forward swept composite wings. Journal of Aircraft 17(6), 442–448.
+96. Weissinger, J. (1947). The lift distribution of swept-back wings. NACA TM 1120 (Übersetzung von Forschungsbericht 1553, 1942).
+97. Whitley, D., Rana, S., Heckendorn, R. B. (1999). The Island Model Genetic Algorithm: On Separability, Population Size and Convergence. Journal of Computing and Information Technology 7(1), 33–47.
+98. Wilkinson, J. H., Reinsch, C. (1971). Handbook for Automatic Computation, Vol. II: Linear Algebra. Springer, Berlin (Beiträge II/2 tred2 und II/3 tql2).
+99. Williams, J. E., Vukelich, S. R. (1979). The USAF Stability and Control Digital DATCOM, Vol. I: Users Manual. AFFDL-TR-79-3032, Air Force Flight Dynamics Laboratory, Wright-Patterson AFB (Programmfassung PDAS, R. Carmichael, 2022).
+100. Williams, J. E., Vukelich, S. R. (1979). The USAF Stability and Control Digital DATCOM, Vol. II: Implementation of Datcom Methods. AFFDL-TR-79-3032.
+101. Wright, J. R., Cooper, J. E. (2015). Introduction to Aircraft Aeroelasticity and Loads, 2. Aufl. Wiley.
+102. Yates, E. C. (1966). Modified-strip-analysis method for predicting wing flutter at subsonic to hypersonic speeds. Journal of Aircraft 3(1), 25–29.
+103. Zhang, J., Sanderson, A. C. (2009). JADE: Adaptive Differential Evolution With Optional External Archive. IEEE Transactions on Evolutionary Computation 13(5), 945–958.

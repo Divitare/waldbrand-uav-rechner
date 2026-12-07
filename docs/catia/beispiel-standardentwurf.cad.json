@@ -1,6 +1,6 @@
 {
  "format": "waldbrand-uav-cad",
- "version": 1,
+ "version": 2,
  "units": {
   "length": "mm",
   "angle": "deg",
@@ -10,9 +10,9 @@
  "axes": "x nach hinten ab Rumpfnase, y nach rechts (rechter Flügel), z nach oben; Ursprung Rumpfnase auf der Rumpfachse. Nur rechte Hälfte, symmetrisch zu y = 0.",
  "meta": {
   "name": "Standardentwurf",
-  "created": "2026-11-19",
+  "created": "2026-12-07",
   "tool": "Waldbrand-UAV Energiebudget",
-  "note": "Schnitte senkrecht (xz-Ebene), Profil skaliert mit der Tiefe und um den t/4-Punkt gedreht (twist_deg, positiv Nase hoch); le und te sind die Punkte nach der Drehung."
+  "note": "Schnitte senkrecht (xz-Ebene), Profil skaliert mit der Tiefe und um den t/4-Punkt gedreht (twist_deg, positiv Nase hoch), dann um den Flügelsitz (wing.seat) verschoben; le und te sind die Punkte nach Drehung und Verschiebung."
  },
  "airfoils": {
   "wing": {
@@ -557,8 +557,20 @@
   "x_mac_le": 506.5,
   "planform": "rect_taper",
   "sweep_c4_deg": 0,
-  "incidence_deg": 2.119,
-  "incidence_note": "Anstellwinkel der Wurzelsehne im Reiseflug: der Rumpf liegt dann in Flugrichtung.",
+  "incidence_deg": 2.142,
+  "incidence_basis": {
+   "v": 13,
+   "rho": 1.1135,
+   "CL": 0.5678,
+   "h_m": 720,
+   "T_C": 17.7
+  },
+  "incidence_note": "Anstellwinkel der Wurzelsehne im Reiseflug (Zustand incidence_basis: Fahrt v in m/s, Dichte rho in kg/m³, c_A, Höhe h_m über NN, Lufttemperatur T_C): der Rumpf liegt dann in Flugrichtung. Flügelsitz: alle Schnitte um t/4 gedreht, dann um seat verschoben, damit die Wurzel-Hinterkante (bei negativem Winkel die Vorderkante) auf der Gondeloberkante bleibt.",
+  "seat": {
+   "pivot": "Hinterkante der Wurzel",
+   "dx": 0.2,
+   "dz": 8.6
+  },
   "dihedral": {
    "from_y": 1512.5,
    "deg": 3
@@ -570,16 +582,16 @@
     "y": 0,
     "chord": 307.3,
     "le": [
-     500.1,
+     500.2,
      0,
-     82.8
+     91.5
     ],
     "te": [
-     807.1,
+     807.3,
      0,
-     71.5
+     80
     ],
-    "twist_deg": 2.119
+    "twist_deg": 2.142
    },
    {
     "eta": 0.5,
@@ -587,16 +599,16 @@
     "y": 1375,
     "chord": 307.3,
     "le": [
-     500.1,
+     500.2,
      1375,
-     82.8
+     91.5
     ],
     "te": [
-     807.1,
+     807.3,
      1375,
-     71.5
+     80
     ],
-    "twist_deg": 2.119
+    "twist_deg": 2.142
    },
    {
     "eta": 0.55,
@@ -604,16 +616,16 @@
     "y": 1512.5,
     "chord": 307.3,
     "le": [
-     500.1,
+     500.2,
      1512.5,
-     82.8
+     91.5
     ],
     "te": [
-     807.1,
+     807.3,
      1512.5,
-     71.5
+     80
     ],
-    "twist_deg": 2.119
+    "twist_deg": 2.142
    },
    {
     "eta": 0.95,
@@ -621,16 +633,16 @@
     "y": 2612.5,
     "chord": 170.7,
     "le": [
-     534.1,
+     534.3,
      2612.5,
-     138.2
+     146.9
     ],
     "te": [
-     704.9,
+     705,
      2612.5,
-     135.9
+     144.5
     ],
-    "twist_deg": 0.786
+    "twist_deg": 0.809
    },
    {
     "eta": 1,
@@ -638,42 +650,48 @@
     "y": 2750,
     "chord": 153.6,
     "le": [
-     538.4,
+     538.6,
      2750,
-     145.3
+     153.9
     ],
     "te": [
-     692.1,
+     692.2,
      2750,
-     143.6
+     152.2
     ],
-    "twist_deg": 0.619
+    "twist_deg": 0.642
    }
   ],
   "spar": {
    "type": "caps",
    "x_c": 0.28,
    "height_of_thickness": 0.85,
+   "height_note": "height = Abstand der Gurtschwerpunkte (Hebelarm der Gurte) = height_of_thickness × Profildicke am Holm × Tiefe; depth = Profildicke am Holm (bei x_c)",
    "stations": [
     {
      "y": 0,
-     "height": 26
+     "height": 26,
+     "depth": 30.6
     },
     {
      "y": 1375,
-     "height": 26
+     "height": 26,
+     "depth": 30.6
     },
     {
      "y": 1512.5,
-     "height": 26
+     "height": 26,
+     "depth": 30.6
     },
     {
      "y": 2612.5,
-     "height": 14.5
+     "height": 14.4,
+     "depth": 17
     },
     {
      "y": 2750,
-     "height": 13
+     "height": 13,
+     "depth": 15.3
     }
    ]
   },
@@ -681,19 +699,53 @@
    "eta0": 0.5,
    "eta1": 0.95,
    "segments": 2,
+   "segment_eta": [
+    0.5,
+    0.725,
+    0.95
+   ],
    "hinge_x_c": 0.75,
    "hinge_line": [
     [
-     730.7,
+     730.8,
      1375,
-     82.3
+     90.9
     ],
     [
-     662.2,
+     662.4,
      2612.5,
-     140.9
+     149.5
     ]
    ],
+   "hinge_polyline_eta": [
+    0.5,
+    0.55,
+    0.725,
+    0.95
+   ],
+   "hinge_polyline": [
+    [
+     730.8,
+     1375,
+     90.9
+    ],
+    [
+     730.8,
+     1512.5,
+     90.9
+    ],
+    [
+     700.9,
+     1993.8,
+     116.9
+    ],
+    [
+     662.4,
+     2612.5,
+     149.5
+    ]
+   ],
+   "hinge_note": "Drehachse in Profilmitte bei hinge_x_c. hinge_line: nur Anfang und Ende; hinge_polyline: Linienzug durch Anfang, Knick, Teilungen, Segmentgrenzen und Ende (hinge_polyline_eta), dazwischen gerade.",
    "max_deflection_deg": 20
   },
   "splits": [
@@ -709,36 +761,87 @@
   "area_mm2": 111704,
   "x_le": 2239.5,
   "z": 230,
-  "layout": "cross",
-  "incidence_deg": -0.516,
-  "incidence_note": "Für getrimmten Reiseflug bei Ruder in Nulllage, Rumpf in Flugrichtung (i_H = c_A,H/a_H + dε/dα·c_A/a_W).",
+  "pivot_x_c": 0.25,
+  "layout": "conventional",
+  "layout_key": "cross",
+  "layout_note": "conventional = Normalleitwerk, Höhenleitwerk am Fuß des Seitenleitwerks (Rechner-Schlüssel cross); T = Höhenleitwerk auf der Seitenleitwerksspitze",
+  "sections": [
+   {
+    "y": 0,
+    "le": [
+     2239.5,
+     0,
+     229.7
+    ],
+    "te": [
+     2388.9,
+     0,
+     230.8
+    ]
+   },
+   {
+    "y": 373.7,
+    "le": [
+     2239.5,
+     373.7,
+     229.7
+    ],
+    "te": [
+     2388.9,
+     373.7,
+     230.8
+    ]
+   }
+  ],
+  "incidence_deg": -0.428,
+  "incidence_loaded_deg": -0.352,
+  "incidence_basis": {
+   "v": 13,
+   "rho": 1.1135,
+   "CL": 0.5678,
+   "h_m": 720,
+   "T_C": 17.7
+  },
+  "incidence_note": "x_le und z gelten vor der Drehung; gedreht um (x_le + c/4, z) (pivot_x_c), sections.le/te nach der Drehung. incidence_deg: unbelastet, so bauen. Im getrimmten Reiseflug bei Ruder in Nulllage (Rumpf in Flugrichtung, Zustand incidence_basis) biegt die Leitwerkslast den Träger; dann gilt incidence_loaded_deg = c_A,H/a_H + dε/dα·c_A/a_W.",
   "elevator": {
    "all_moving": false,
    "hinge_x_c": 0.65,
-   "max_deflection_deg": 25
+   "max_deflection_deg": 25,
+   "cutout_halfwidth": 20,
+   "cutout_at": "mitte",
+   "cutout_note": "Höhenruder bleibt um Seitenleitwerk bzw. Träger frei: Aussparung ±cutout_halfwidth um y = 0 (mitte) bzw. um y = ±vtail.y an den Trägern (träger); Wirksamkeit und Servofläche im Rechner anteilig kleiner."
   }
  },
  "vtail": {
   "count": 1,
   "y": 0,
   "height": 440.6,
-  "root_chord": 275.4,
-  "tip_chord": 170.7,
-  "x_le_root": 2123.6,
-  "x_le_tip": 2264.5,
+  "root_chord": 340,
+  "tip_chord": 210.8,
+  "x_le_root": 2059,
+  "x_le_tip": 2200,
   "z_root": 230,
   "z_tip": 670.6,
   "area_mm2": 121324,
   "rudder": {
    "hinge_x_c": 0.6,
-   "max_deflection_deg": 25
+   "max_deflection_deg": 25,
+   "z_from": 27.1,
+   "z_note": "Höhe über dem Fuß des Seitenleitwerks: das Seitenruder beginnt bei z_from (Normalleitwerk, Doppelträger) bzw. endet bei z_to (T-Leitwerk), frei von der Bahn der Höhenruder-Hinterkante bei Vollausschlag + 5 mm."
   }
  },
  "fuselage": {
   "type": "pod",
   "length": 1300,
   "diameter": 160,
-  "note": "Drehkörper: je Station Kreis mit Mittelpunkt z und Durchmesser d.",
+  "note": "Drehkörper: je Station Kreis mit Mittelpunkt z und Durchmesser d. Stationen an der Nase verdichtet, Konturknicke n1 und t0 sind Stationen; die genaue Kontur steht in contour.",
+  "contour": {
+   "n1": 352,
+   "t0": 936,
+   "l_pod": 1300,
+   "d_end": 40,
+   "law": "Nase 0 … n1: Ellipse r = D/2·√(1 − (1 − x/n1)²), senkrechte Tangente bei x = 0; n1 … t0: Zylinder; t0 … L mit ξ = (x − t0)/(L − t0): d = D·(1 − 0,75·ξ²), Achse auf z = 0"
+  },
   "stations": [
    {
     "x": 0,
@@ -746,319 +849,319 @@
     "d": 0
    },
    {
-    "x": 20.3,
+    "x": 0.6,
     "z": 0,
-    "d": 53.6
+    "d": 9
    },
    {
-    "x": 40.6,
+    "x": 2.2,
     "z": 0,
-    "d": 74.6
+    "d": 17.9
    },
    {
-    "x": 60.9,
+    "x": 5,
     "z": 0,
-    "d": 90
+    "d": 26.8
    },
    {
-    "x": 81.3,
+    "x": 8.8,
     "z": 0,
-    "d": 102.2
+    "d": 35.6
    },
    {
-    "x": 101.6,
+    "x": 13.8,
     "z": 0,
-    "d": 112.4
+    "d": 44.3
    },
    {
-    "x": 121.9,
+    "x": 19.8,
     "z": 0,
-    "d": 121.1
+    "d": 52.8
    },
    {
-    "x": 142.2,
+    "x": 26.8,
     "z": 0,
-    "d": 128.5
+    "d": 61.2
    },
    {
-    "x": 162.5,
+    "x": 34.9,
     "z": 0,
-    "d": 134.8
+    "d": 69.4
    },
    {
-    "x": 182.8,
+    "x": 43.9,
     "z": 0,
-    "d": 140.3
+    "d": 77.4
    },
    {
-    "x": 203.1,
+    "x": 54,
     "z": 0,
-    "d": 145
+    "d": 85.1
    },
    {
-    "x": 223.4,
+    "x": 64.9,
     "z": 0,
-    "d": 148.9
+    "d": 92.6
    },
    {
-    "x": 243.8,
+    "x": 76.8,
     "z": 0,
-    "d": 152.2
+    "d": 99.8
    },
    {
-    "x": 264.1,
+    "x": 89.5,
     "z": 0,
-    "d": 154.9
+    "d": 106.6
    },
    {
-    "x": 284.4,
+    "x": 103.1,
     "z": 0,
-    "d": 157
+    "d": 113.1
    },
    {
-    "x": 304.7,
+    "x": 117.4,
     "z": 0,
-    "d": 158.5
+    "d": 119.3
    },
    {
-    "x": 325,
+    "x": 132.5,
     "z": 0,
-    "d": 159.5
+    "d": 125.1
    },
    {
-    "x": 345.3,
+    "x": 148.3,
     "z": 0,
-    "d": 160
+    "d": 130.5
    },
    {
-    "x": 365.6,
+    "x": 164.7,
     "z": 0,
-    "d": 160
+    "d": 135.5
    },
    {
-    "x": 385.9,
+    "x": 181.7,
     "z": 0,
-    "d": 160
+    "d": 140
    },
    {
-    "x": 406.3,
+    "x": 199.3,
     "z": 0,
-    "d": 160
+    "d": 144.2
    },
    {
-    "x": 426.6,
+    "x": 217.3,
     "z": 0,
-    "d": 160
+    "d": 147.8
    },
    {
-    "x": 446.9,
-    "z": 0,
-    "d": 160
-   },
-   {
-    "x": 467.2,
-    "z": 0,
-    "d": 160
-   },
-   {
-    "x": 487.5,
-    "z": 0,
-    "d": 160
-   },
-   {
-    "x": 507.8,
-    "z": 0,
-    "d": 160
-   },
-   {
-    "x": 528.1,
-    "z": 0,
-    "d": 160
-   },
-   {
-    "x": 548.4,
-    "z": 0,
-    "d": 160
-   },
-   {
-    "x": 568.8,
-    "z": 0,
-    "d": 160
-   },
-   {
-    "x": 589.1,
-    "z": 0,
-    "d": 160
-   },
-   {
-    "x": 609.4,
-    "z": 0,
-    "d": 160
-   },
-   {
-    "x": 629.7,
-    "z": 0,
-    "d": 160
-   },
-   {
-    "x": 650,
-    "z": 0,
-    "d": 160
-   },
-   {
-    "x": 670.3,
-    "z": 0,
-    "d": 160
-   },
-   {
-    "x": 690.6,
-    "z": 0,
-    "d": 160
-   },
-   {
-    "x": 710.9,
-    "z": 0,
-    "d": 160
-   },
-   {
-    "x": 731.3,
-    "z": 0,
-    "d": 160
-   },
-   {
-    "x": 751.6,
-    "z": 0,
-    "d": 160
-   },
-   {
-    "x": 771.9,
-    "z": 0,
-    "d": 160
-   },
-   {
-    "x": 792.2,
-    "z": 0,
-    "d": 160
-   },
-   {
-    "x": 812.5,
-    "z": 0,
-    "d": 160
-   },
-   {
-    "x": 832.8,
-    "z": 0,
-    "d": 160
-   },
-   {
-    "x": 853.1,
-    "z": 0,
-    "d": 160
-   },
-   {
-    "x": 873.4,
-    "z": 0,
-    "d": 160
-   },
-   {
-    "x": 893.8,
-    "z": 0,
-    "d": 160
-   },
-   {
-    "x": 914.1,
-    "z": 0,
-    "d": 160
-   },
-   {
-    "x": 934.4,
-    "z": 0,
-    "d": 160
-   },
-   {
-    "x": 954.7,
-    "z": 0,
-    "d": 159.7
-   },
-   {
-    "x": 975,
-    "z": 0,
-    "d": 158.6
-   },
-   {
-    "x": 995.3,
-    "z": 0,
-    "d": 156.8
-   },
-   {
-    "x": 1015.6,
-    "z": 0,
-    "d": 154.3
-   },
-   {
-    "x": 1035.9,
+    "x": 235.7,
     "z": 0,
     "d": 151
    },
    {
-    "x": 1056.3,
+    "x": 254.6,
     "z": 0,
-    "d": 146.9
+    "d": 153.7
    },
    {
-    "x": 1076.6,
+    "x": 273.7,
     "z": 0,
-    "d": 142.1
+    "d": 156
    },
    {
-    "x": 1096.9,
+    "x": 293,
     "z": 0,
-    "d": 136.6
+    "d": 157.7
    },
    {
-    "x": 1117.2,
+    "x": 312.6,
     "z": 0,
-    "d": 130.3
+    "d": 159
    },
    {
-    "x": 1137.5,
+    "x": 332.3,
     "z": 0,
-    "d": 123.2
+    "d": 159.7
    },
    {
-    "x": 1157.8,
+    "x": 352,
     "z": 0,
-    "d": 115.4
+    "d": 160
    },
    {
-    "x": 1178.1,
+    "x": 378.5,
     "z": 0,
-    "d": 106.9
+    "d": 160
    },
    {
-    "x": 1198.4,
+    "x": 405.1,
     "z": 0,
-    "d": 97.6
+    "d": 160
    },
    {
-    "x": 1218.8,
+    "x": 431.6,
     "z": 0,
-    "d": 87.6
+    "d": 160
    },
    {
-    "x": 1239.1,
+    "x": 458.2,
     "z": 0,
-    "d": 76.8
+    "d": 160
    },
    {
-    "x": 1259.4,
+    "x": 484.7,
     "z": 0,
-    "d": 65.3
+    "d": 160
    },
    {
-    "x": 1279.7,
+    "x": 511.3,
     "z": 0,
-    "d": 53
+    "d": 160
+   },
+   {
+    "x": 537.8,
+    "z": 0,
+    "d": 160
+   },
+   {
+    "x": 564.4,
+    "z": 0,
+    "d": 160
+   },
+   {
+    "x": 590.9,
+    "z": 0,
+    "d": 160
+   },
+   {
+    "x": 617.5,
+    "z": 0,
+    "d": 160
+   },
+   {
+    "x": 644,
+    "z": 0,
+    "d": 160
+   },
+   {
+    "x": 670.5,
+    "z": 0,
+    "d": 160
+   },
+   {
+    "x": 697.1,
+    "z": 0,
+    "d": 160
+   },
+   {
+    "x": 723.6,
+    "z": 0,
+    "d": 160
+   },
+   {
+    "x": 750.2,
+    "z": 0,
+    "d": 160
+   },
+   {
+    "x": 776.7,
+    "z": 0,
+    "d": 160
+   },
+   {
+    "x": 803.3,
+    "z": 0,
+    "d": 160
+   },
+   {
+    "x": 829.8,
+    "z": 0,
+    "d": 160
+   },
+   {
+    "x": 856.4,
+    "z": 0,
+    "d": 160
+   },
+   {
+    "x": 882.9,
+    "z": 0,
+    "d": 160
+   },
+   {
+    "x": 909.5,
+    "z": 0,
+    "d": 160
+   },
+   {
+    "x": 936,
+    "z": 0,
+    "d": 160
+   },
+   {
+    "x": 962,
+    "z": 0,
+    "d": 159.4
+   },
+   {
+    "x": 988,
+    "z": 0,
+    "d": 157.6
+   },
+   {
+    "x": 1014,
+    "z": 0,
+    "d": 154.5
+   },
+   {
+    "x": 1040,
+    "z": 0,
+    "d": 150.2
+   },
+   {
+    "x": 1066,
+    "z": 0,
+    "d": 144.7
+   },
+   {
+    "x": 1092,
+    "z": 0,
+    "d": 138
+   },
+   {
+    "x": 1118,
+    "z": 0,
+    "d": 130
+   },
+   {
+    "x": 1144,
+    "z": 0,
+    "d": 120.8
+   },
+   {
+    "x": 1170,
+    "z": 0,
+    "d": 110.4
+   },
+   {
+    "x": 1196,
+    "z": 0,
+    "d": 98.8
+   },
+   {
+    "x": 1222,
+    "z": 0,
+    "d": 85.9
+   },
+   {
+    "x": 1248,
+    "z": 0,
+    "d": 71.8
+   },
+   {
+    "x": 1274,
+    "z": 0,
+    "d": 56.5
    },
    {
     "x": 1300,
@@ -1066,6 +1169,55 @@
     "d": 40
    }
   ],
+  "tail_mount": {
+   "x0": 2059,
+   "x1": 2408.9,
+   "z_top": 230,
+   "y": 0,
+   "count": 1,
+   "width": 30,
+   "gap_front": 32.8,
+   "area_side_mm2": 5735,
+   "profile": [
+    [
+     2059,
+     197.2
+    ],
+    [
+     2102.7,
+     201.3
+    ],
+    [
+     2146.5,
+     205.4
+    ],
+    [
+     2190.2,
+     209.5
+    ],
+    [
+     2233.9,
+     213.6
+    ],
+    [
+     2277.7,
+     217.7
+    ],
+    [
+     2321.4,
+     221.8
+    ],
+    [
+     2365.2,
+     225.9
+    ],
+    [
+     2408.9,
+     230
+    ]
+   ],
+   "note": "Bauform offen (Block, schräger Flossenfuß oder anderer Trägeranstieg); profile: [x, z Unterkante = Trägeroberkante]. Masse im Rechner geschätzt wie eine Leitwerksschale."
+  },
   "boom": {
    "count": 1,
    "d": 30,
@@ -1073,28 +1225,127 @@
    "start": [
     776.6,
     0,
-    65
+    62.1
    ],
    "end": [
     2408.9,
     0,
     215
-   ]
+   ],
+   "fairing": {
+    "x0": 1056.6,
+    "x1": 1300,
+    "height_end": 76.1,
+    "area_side_mm2": 8183,
+    "wetted_mm2": 23670,
+    "width": 30,
+    "profile": [
+     [
+      1056.6,
+      73.3,
+      73.3
+     ],
+     [
+      1080.9,
+      70.4,
+      75.6
+     ],
+     [
+      1105.3,
+      67,
+      77.9
+     ],
+     [
+      1129.6,
+      63,
+      80.2
+     ],
+     [
+      1153.9,
+      58.4,
+      82.5
+     ],
+     [
+      1178.3,
+      53.4,
+      84.7
+     ],
+     [
+      1202.6,
+      47.7,
+      87
+     ],
+     [
+      1227,
+      41.6,
+      89.3
+     ],
+     [
+      1251.3,
+      34.9,
+      91.6
+     ],
+     [
+      1275.7,
+      27.7,
+      93.9
+     ],
+     [
+      1300,
+      20,
+      96.1
+     ]
+    ],
+    "note": "Verkleidung in Rohrbreite von x0 (Rohrunterseite verlässt die Gondeloberkante) bis zum Gondelende; profile: [x, z Gondeloberkante, z Rohrunterseite]."
+   }
   }
  },
  "propulsion": {
   "position": "nose",
-  "prop_d": 600,
+  "prop_d": 598,
   "prop_plane_x": -30,
   "hub_z": 0,
   "motor_x": 50,
+  "hub_r": 23.9,
+  "blade_len": 275.1,
+  "spinner": {
+   "d": 70,
+   "x_tip": -51,
+   "x_base": 35.5
+  },
+  "firewall_x": 35.5,
+  "nose_note": "Spinner von x_tip bis x_base (dort hat die Nase den Durchmesser d), Motorspant bei firewall_x; motor_x ist der Massenpunkt von Motor, Regler und Propeller im Rechner.",
   "nacelle": null,
   "pylon": null
  },
  "landing": {
   "type": "skid",
   "x": 576.8,
-  "z": -130
+  "z": -160,
+  "height": 80,
+  "stroke": 40,
+  "pitch_deg": 5,
+  "clearance": {
+   "unloaded": 44.2,
+   "compressed": 4.4,
+   "at_x": 1040,
+   "part": "Gondelunterseite"
+  },
+  "note": "x, z: Bodenpunkt bei pitch_deg (Kufe: unbelastete Sohle, height unter der Rumpfunterkante; Bauchlandung: tiefster Punkt der Unterseite). clearance: tiefster Punkt von Gondel- bzw. Rumpfunterseite (nur Kufe), Trägeranfang und Heck über Grund, unbelastet und voll eingefedert (stroke); verlangt ≥ 20 und ≥ 0."
+ },
+ "launch": {
+  "type": "catapult",
+  "rail": 2500,
+  "angle_deg": 10,
+  "rail_start_height": 1200,
+  "cradle_min": 164.4,
+  "hook_mass_g": 30,
+  "hook": [
+   576.8,
+   0,
+   -140
+  ],
+  "note": "Schienenanfang rail_start_height über Grund; cradle_min: Kufe bzw. Rumpfboden mindestens so hoch über der Schienenoberkante, damit der Propellerkreis mit dem radialen Mindestabstand frei bleibt (0: frei), sonst Motor erst nach der Schiene starten. Haken: Masse und Lage wie im Rechner (Lage im Massenposten Landung, Zuglinie offen)."
  },
  "solar": {
   "mount": "bent",
@@ -1108,9 +1359,11 @@
   "module": {
    "type": "strip",
    "rows": 1,
+   "cells_deep": 1,
    "edge": 2,
    "gap": 3,
-   "depth": 129
+   "depth": 129,
+   "depth_note": "abgewickelte Modultiefe (Bogenlänge) inkl. Rand; rows = cells_deep = Zellen in der Tiefe je Modul"
   },
   "cells_wing": 54,
   "cells_ht": 0,
@@ -1118,525 +1371,2373 @@
    {
     "module": 1,
     "row": 1,
+    "module_row": 1,
     "cells": 6,
+    "cells_span": 6,
+    "cells_deep": 1,
     "on_control": false,
     "y0": 100,
     "y1": 864,
     "corners": [
      [
-      514.6,
+      517.7,
       100,
-      95.6
+      105.3
      ],
      [
-      514.6,
+      517.7,
       864,
-      95.6
+      105.3
      ],
      [
-      642.5,
+      645.5,
       864,
-      102.8
+      111.1
      ],
      [
-      642.5,
+      645.5,
       100,
-      102.8
+      111.1
      ]
     ]
    },
    {
     "module": 1,
     "row": 2,
+    "module_row": 2,
     "cells": 6,
+    "cells_span": 6,
+    "cells_deep": 1,
     "on_control": false,
     "y0": 100,
     "y1": 864,
     "corners": [
      [
-      645.4,
+      648.5,
       100,
-      102.5
+      110.8
      ],
      [
-      645.4,
+      648.5,
       864,
-      102.5
+      110.8
      ],
      [
-      772.2,
+      775.3,
       864,
-      79.7
+      87.5
      ],
      [
-      772.2,
+      775.3,
       100,
-      79.7
+      87.5
      ]
     ]
    },
    {
     "module": 2,
     "row": 1,
+    "module_row": 1,
     "cells": 3,
+    "cells_span": 3,
+    "cells_deep": 1,
     "on_control": false,
     "y0": 867,
     "y1": 1250,
     "corners": [
      [
-      514.6,
+      517.7,
       867,
-      95.6
+      105.3
      ],
      [
-      514.6,
+      517.7,
       1250,
-      95.6
+      105.3
      ],
      [
-      642.5,
+      645.5,
       1250,
-      102.8
+      111.1
      ],
      [
-      642.5,
+      645.5,
       867,
-      102.8
+      111.1
      ]
     ]
    },
    {
     "module": 2,
     "row": 2,
+    "module_row": 2,
     "cells": 3,
+    "cells_span": 3,
+    "cells_deep": 1,
     "on_control": false,
     "y0": 867,
     "y1": 1250,
     "corners": [
      [
-      645.4,
+      648.5,
       867,
-      102.5
+      110.8
      ],
      [
-      645.4,
+      648.5,
       1250,
-      102.5
+      110.8
      ],
      [
-      772.2,
+      775.3,
       1250,
-      79.7
+      87.5
      ],
      [
-      772.2,
+      775.3,
       867,
-      79.7
+      87.5
      ]
     ]
    },
    {
     "module": 3,
     "row": 1,
-    "cells": 6,
+    "module_row": 1,
+    "cells": 2,
+    "cells_span": 2,
+    "cells_deep": 1,
     "on_control": false,
     "y0": 1253,
-    "y1": 2017,
+    "y1": 1509,
     "corners": [
      [
-      561.4,
+      517.7,
       1253,
-      105.1
+      105.3
      ],
      [
-      531.2,
-      2017,
-      119.9
+      517.7,
+      1509,
+      105.3
      ],
      [
-      659.8,
-      2017,
-      121.6
+      645.7,
+      1509,
+      111.1
      ],
      [
-      689.7,
+      645.7,
       1253,
-      96.6
+      111.1
      ]
     ]
    },
    {
     "module": 4,
     "row": 1,
-    "cells": 3,
+    "module_row": 1,
+    "cells": 6,
+    "cells_span": 6,
+    "cells_deep": 1,
     "on_control": false,
-    "y0": 2020,
-    "y1": 2403,
+    "y0": 1514,
+    "y1": 2278,
     "corners": [
      [
-      543.8,
-      2020,
-      123.6
+      539.7,
+      1514,
+      111.2
      ],
      [
-      543.6,
-      2403,
-      138.4
+      539.1,
+      2278,
+      140.9
      ],
      [
-      672,
-      2403,
-      134.9
+      667.6,
+      2278,
+      139.4
      ],
      [
-      672.2,
-      2020,
-      119.8
+      668.2,
+      1514,
+      108.4
+     ]
+    ]
+   },
+   {
+    "module": 5,
+    "row": 1,
+    "module_row": 1,
+    "cells": 1,
+    "cells_span": 1,
+    "cells_deep": 1,
+    "on_control": false,
+    "y0": 2281,
+    "y1": 2410,
+    "corners": [
+     [
+      542.6,
+      2281,
+      142.1
+     ],
+     [
+      542.6,
+      2410,
+      146.9
+     ],
+     [
+      670.7,
+      2410,
+      144
+     ],
+     [
+      670.7,
+      2281,
+      139
      ]
     ]
    }
   ],
   "ht_modules": [],
-  "note": "Gebogen: jede Modulreihe folgt der Flügeloberseite zwischen ihren Ecken."
+  "note": "Gebogen: jede Modulreihe folgt der Flügeloberseite zwischen ihren Ecken. Je Eintrag eine belegte Modulreihe: module_row zählt in Flugrichtung, cells_span Zellen in Spannweitenrichtung × cells_deep in der Tiefe, cells davon belegt. Gedrehte Module (gepfeiltes Zellband) sind Rechtecke; ein Modul belegt in Spannweitenrichtung L_M·cos φ + (m·D_M + (m − 1)·g_M)·|sin φ|."
  },
  "mass": {
-  "total": 8045,
+  "total": 8088,
   "cg": [
-   602.7,
+   604.6,
    0,
-   27.9
+   32.2
   ],
   "inertia": {
-   "Ixx": 3.6328,
-   "Iyy": 1.0246,
-   "Izz": 4.5846
+   "Ixx": 3.619,
+   "Iyy": 1.1418,
+   "Izz": 4.6767,
+   "Ixz": 0.1342,
+   "about": "Schwerpunkt",
+   "note": "Achsen parallel zu x, y, z des Exports; Ixz = Σm·(x − x_S)·(z − z_S) (Deviationsprodukt, Vorzeichen wie Etkin; CATIA zeigt in der Trägheitsmatrix −Ixz)"
   },
-  "items_note": "y > 0: Masse je zur Hälfte bei +y und −y (beide Flügelhälften bzw. Träger).",
+  "items_note": "y > 0: Masse je zur Hälfte bei +y und −y (beide Flügelhälften bzw. Träger); Lage (x, y, z) mit y = mittleres |y|. grp: wing = wandert mit Flügel und Leitwerk, pod = bleibt in der Gondel. inertia_own = [Ixx, Iyy, Izz, Ixz] in kg·m² um den Schwerpunkt des Postens (Paare: auf y = 0); Σ(inertia_own + Steiner zum Gesamtschwerpunkt) = inertia. box_mm = Hüllquader L × B × H der Einbauten (box_estimated: aus der Masse bei 1 g/cm³ bzw. als 21700-Akkublock geschätzt; outside: außen angebaut).",
   "items": [
    {
     "key": "wingstruct",
     "name": "Flügelstruktur",
     "cat": "struct",
-    "m": 873.1,
-    "x": 628.8,
-    "y": 1181.6,
-    "z": 96.1
+    "grp": "wing",
+    "m": 900.9,
+    "x": 628.4,
+    "y": 1155.3,
+    "z": 102.6,
+    "inertia_own": [
+     1.744186,
+     0.006606,
+     1.750239,
+     -0.000207
+    ]
    },
    {
-    "key": "joint",
+    "key": "joint:0",
     "name": "Steckung Mitte",
     "cat": "struct",
-    "m": 138,
-    "x": 586,
+    "grp": "wing",
+    "m": 152.2,
+    "x": 586.2,
     "y": 0,
-    "z": 80
+    "z": 88.3,
+    "inertia_own": [
+     0,
+     0,
+     0,
+     0
+    ]
    },
    {
     "key": "ht",
     "name": "Höhenleitwerk",
     "cat": "struct",
+    "grp": "wing",
     "m": 45,
     "x": 2299.2,
     "y": 0,
-    "z": 230
+    "z": 230,
+    "inertia_own": [
+     0.002093,
+     0.000084,
+     0.002093,
+     0
+    ]
    },
    {
     "key": "vt",
     "name": "Seitenleitwerk",
     "cat": "struct",
+    "grp": "wing",
     "m": 48.8,
-    "x": 2292.9,
+    "x": 2232.5,
     "y": 0,
-    "z": 415
+    "z": 415,
+    "inertia_own": [
+     0.00079,
+     0.001099,
+     0,
+     0
+    ]
    },
    {
     "key": "boom",
     "name": "Leitwerksträger",
     "cat": "struct",
-    "m": 169.7,
+    "grp": "wing",
+    "m": 278.1,
     "x": 1592.7,
     "y": 0,
-    "z": 140
+    "z": 138.6,
+    "inertia_own": [
+     0.000542,
+     0.062304,
+     0.061762,
+     0.005784
+    ]
    },
    {
     "key": "fus",
     "name": "Rumpfgondel",
     "cat": "struct",
-    "m": 528,
-    "x": 642.4,
+    "grp": "pod",
+    "m": 528.4,
+    "x": 641.8,
     "y": 0,
-    "z": 0
+    "z": 0,
+    "inertia_own": [
+     0.002917,
+     0.062579,
+     0.062579,
+     0
+    ]
    },
    {
     "key": "fusfix",
     "name": "Rumpf-Einbauten",
     "cat": "struct",
+    "grp": "pod",
     "m": 172.5,
     "x": 650,
     "y": 0,
-    "z": 0
+    "z": 0,
+    "inertia_own": [
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "key": "fair",
+    "name": "Rückenhutze (Gondel – Träger)",
+    "cat": "struct",
+    "grp": "pod",
+    "m": 21.8,
+    "x": 1224.2,
+    "y": 0,
+    "z": 65,
+    "inertia_own": [
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "key": "tmount",
+    "name": "Leitwerksbock (geschätzt)",
+    "cat": "struct",
+    "grp": "wing",
+    "m": 8.8,
+    "x": 2175.7,
+    "y": 0,
+    "z": 219.1,
+    "inertia_own": [
+     0,
+     0,
+     0,
+     0
+    ]
    },
    {
     "key": "land",
     "name": "Landekufe",
     "cat": "struct",
-    "m": 176.2,
+    "grp": "pod",
+    "m": 176.7,
     "x": 576.8,
     "y": 0,
-    "z": -110
+    "z": -140,
+    "inertia_own": [
+     0,
+     0,
+     0,
+     0
+    ]
    },
    {
     "key": "solar",
     "name": "Solarmodule Flügel",
     "cat": "solar",
-    "m": 523.8,
-    "x": 630.5,
-    "y": 1136.4,
-    "z": 104.4
+    "grp": "wing",
+    "m": 524.1,
+    "x": 631,
+    "y": 1060.7,
+    "z": 115,
+    "inertia_own": [
+     0.803004,
+     0.001851,
+     0.804669,
+     -0.000255
+    ]
    },
    {
     "key": "motor",
     "name": "Motor, Regler, Propeller",
     "cat": "prop",
-    "m": 600,
+    "grp": "pod",
+    "m": 420,
     "x": 50,
     "y": 0,
-    "z": 0
+    "z": 0,
+    "inertia_own": [
+     0.001502,
+     0,
+     0,
+     0
+    ]
    },
    {
     "key": "batt",
     "name": "Akku",
     "cat": "batt",
+    "grp": "pod",
     "m": 3000,
-    "x": 577.1,
+    "x": 502.9,
     "y": 0,
-    "z": 0
+    "z": 0,
+    "inertia_own": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "box_mm": [
+     235,
+     72,
+     92
+    ],
+    "box_estimated": true
    },
    {
     "key": "comp:ap",
     "name": "Autopilot + GNSS (Pixhawk-Klasse)",
     "cat": "comp",
+    "grp": "pod",
     "m": 80,
     "x": 550,
     "y": 0,
-    "z": 0
+    "z": 0,
+    "inertia_own": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "box_mm": [
+     43.1,
+     43.1,
+     43.1
+    ],
+    "box_estimated": true
    },
    {
-    "key": "comp:servo",
-    "name": "Servos an den Rudern, Haltelast im Mittel",
+    "key": "comp:servo:ail1",
+    "name": "Servos an den Rudern, Haltelast im Mittel · Querruder 1 (2)",
     "cat": "comp",
-    "m": 180,
-    "x": 1194,
-    "y": 1329.2,
-    "z": 155.1
+    "grp": "wing",
+    "m": 60,
+    "x": 682.6,
+    "y": 1684.4,
+    "z": 94.1,
+    "inertia_own": [
+     0.170227,
+     0,
+     0.170227,
+     0
+    ]
+   },
+   {
+    "key": "comp:servo:ail2",
+    "name": "Servos an den Rudern, Haltelast im Mittel · Querruder 2 (2)",
+    "cat": "comp",
+    "grp": "wing",
+    "m": 60,
+    "x": 654.2,
+    "y": 2303.1,
+    "z": 128.5,
+    "inertia_own": [
+     0.318263,
+     0,
+     0.318263,
+     0
+    ]
+   },
+   {
+    "key": "comp:servo:elev",
+    "name": "Servos an den Rudern, Haltelast im Mittel · Höhenruder (1)",
+    "cat": "comp",
+    "grp": "wing",
+    "m": 30,
+    "x": 2284.3,
+    "y": 0,
+    "z": 230,
+    "inertia_own": [
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "key": "comp:servo:rud",
+    "name": "Servos an den Rudern, Haltelast im Mittel · Seitenruder (1)",
+    "cat": "comp",
+    "grp": "wing",
+    "m": 30,
+    "x": 2172.6,
+    "y": 0,
+    "z": 280,
+    "inertia_own": [
+     0,
+     0,
+     0,
+     0
+    ]
    },
    {
     "key": "comp:pitot",
     "name": "Fahrtmesser (Pitot + Sensor)",
     "cat": "comp",
+    "grp": "wing",
     "m": 15,
-    "x": 50,
-    "y": 0,
-    "z": 0
+    "x": 500,
+    "y": 600,
+    "z": 80,
+    "inertia_own": [
+     0.0054,
+     0,
+     0.0054,
+     0
+    ],
+    "box_mm": [
+     24.7,
+     24.7,
+     24.7
+    ],
+    "box_estimated": true
    },
    {
     "key": "comp:mppt",
     "name": "Solar-MPPT-Laderegler",
     "cat": "comp",
+    "grp": "pod",
     "m": 60,
     "x": 600,
     "y": 0,
-    "z": 0
+    "z": 0,
+    "inertia_own": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "box_mm": [
+     39.1,
+     39.1,
+     39.1
+    ],
+    "box_estimated": true
    },
    {
     "key": "comp:lights",
     "name": "Positions- und Blitzlichter",
     "cat": "comp",
+    "grp": "wing",
     "m": 30,
     "x": 620,
     "y": 2700,
-    "z": 150
+    "z": 150,
+    "inertia_own": [
+     0.2187,
+     0,
+     0.2187,
+     0
+    ],
+    "box_mm": [
+     31.1,
+     31.1,
+     31.1
+    ],
+    "box_estimated": true
    },
    {
     "key": "comp:flarm",
     "name": "FLARM + ADS-B In + Remote ID",
     "cat": "comp",
+    "grp": "pod",
     "m": 50,
     "x": 700,
     "y": 0,
-    "z": 0
+    "z": 0,
+    "inertia_own": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "box_mm": [
+     36.8,
+     36.8,
+     36.8
+    ],
+    "box_estimated": true
    },
    {
     "key": "comp:chute",
     "name": "Rettungsfallschirm (M2)",
     "cat": "comp",
+    "grp": "pod",
     "m": 550,
     "x": 620,
     "y": 0,
-    "z": 0
+    "z": 0,
+    "inertia_own": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "box_mm": [
+     81.9,
+     81.9,
+     81.9
+    ],
+    "box_estimated": true
    },
    {
     "key": "comp:fts",
     "name": "Unabhängige Fallschirmauslösung",
     "cat": "comp",
+    "grp": "pod",
     "m": 40,
     "x": 660,
     "y": 0,
-    "z": 0
+    "z": 0,
+    "inertia_own": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "box_mm": [
+     34.2,
+     34.2,
+     34.2
+    ],
+    "box_estimated": true
    },
    {
     "key": "comp:telem",
     "name": "Telemetriefunk 868 MHz",
     "cat": "comp",
+    "grp": "pod",
     "m": 40,
     "x": 800,
     "y": 0,
-    "z": 0
+    "z": 0,
+    "inertia_own": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "box_mm": [
+     34.2,
+     34.2,
+     34.2
+    ],
+    "box_estimated": true
    },
    {
     "key": "comp:lte",
     "name": "LTE-Modem",
     "cat": "comp",
+    "grp": "pod",
     "m": 60,
     "x": 850,
     "y": 0,
-    "z": 0
+    "z": 0,
+    "inertia_own": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "box_mm": [
+     39.1,
+     39.1,
+     39.1
+    ],
+    "box_estimated": true
    },
    {
     "key": "comp:irid",
     "name": "Iridium-Kurznachrichtenmodem (C2-Backup)",
     "cat": "comp",
+    "grp": "pod",
     "m": 35,
     "x": 900,
     "y": 0,
-    "z": 0
+    "z": 0,
+    "inertia_own": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "box_mm": [
+     32.7,
+     32.7,
+     32.7
+    ],
+    "box_estimated": true
    },
    {
     "key": "comp:ir",
     "name": "Radiometrische LWIR-Wärmebildkamera (640)",
     "cat": "comp",
+    "grp": "pod",
     "m": 80,
     "x": 120,
     "y": 0,
-    "z": -50
+    "z": -50,
+    "inertia_own": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "box_mm": [
+     43.1,
+     43.1,
+     43.1
+    ],
+    "box_estimated": true
    },
    {
     "key": "comp:rgb",
     "name": "RGB-Kamera, fest montiert",
     "cat": "comp",
+    "grp": "pod",
     "m": 70,
     "x": 140,
     "y": 0,
-    "z": -50
+    "z": -50,
+    "inertia_own": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "box_mm": [
+     41.2,
+     41.2,
+     41.2
+    ],
+    "box_estimated": true
    },
    {
     "key": "comp:pm",
     "name": "Partikelsensor PM1 / 2,5 / 10",
     "cat": "comp",
+    "grp": "pod",
     "m": 35,
     "x": 200,
     "y": 0,
-    "z": 0
+    "z": 0,
+    "inertia_own": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "box_mm": [
+     32.7,
+     32.7,
+     32.7
+    ],
+    "box_estimated": true
    },
    {
     "key": "comp:gas",
     "name": "CO + CO₂ (NDIR) + Temp./Feuchte/Druck",
     "cat": "comp",
+    "grp": "pod",
     "m": 50,
     "x": 250,
     "y": 0,
-    "z": 0
+    "z": 0,
+    "inertia_own": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "box_mm": [
+     36.8,
+     36.8,
+     36.8
+    ],
+    "box_estimated": true
    },
    {
     "key": "comp:cpu",
     "name": "Edge-Rechner (Pi 5 + KI-Beschleuniger)",
     "cat": "comp",
+    "grp": "pod",
     "m": 100,
     "x": 350,
     "y": 0,
-    "z": 0
+    "z": 0,
+    "inertia_own": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "box_mm": [
+     46.4,
+     46.4,
+     46.4
+    ],
+    "box_estimated": true
    },
    {
     "key": "wmotP",
     "name": "Antriebsleitung",
     "cat": "wire",
-    "m": 39.1,
-    "x": 313.6,
+    "grp": "pod",
+    "m": 25.8,
+    "x": 276.4,
     "y": 0,
-    "z": 0
+    "z": 0,
+    "inertia_own": [
+     0,
+     0.00044,
+     0.00044,
+     0
+    ]
    },
    {
     "key": "wsolW",
     "name": "Solarleitungen Flügel · Flügel und Leitwerk",
     "cat": "wire",
-    "m": 31.7,
+    "grp": "wing",
+    "m": 75.1,
     "x": 607.6,
-    "y": 1200.5,
-    "z": 93.3
+    "y": 1204,
+    "z": 93.5,
+    "inertia_own": [
+     0.145115,
+     0.000028,
+     0.145087,
+     0
+    ]
    },
    {
     "key": "wsolP",
     "name": "Solarleitungen Flügel · Rumpf",
     "cat": "wire",
-    "m": 1.6,
+    "grp": "pod",
+    "m": 3.8,
     "x": 603.8,
     "y": 0,
-    "z": 30
+    "z": 30,
+    "inertia_own": [
+     0.000001,
+     0.000001,
+     0,
+     0
+    ]
    },
    {
     "key": "wservoW",
     "name": "Servoleitungen · Flügel und Leitwerk",
     "cat": "wire",
-    "m": 79.1,
-    "x": 880.3,
-    "y": 727.9,
-    "z": 97.6
+    "grp": "wing",
+    "m": 77.5,
+    "x": 848.6,
+    "y": 743.4,
+    "z": 95.8,
+    "inertia_own": [
+     0.08207,
+     0.016651,
+     0.098518,
+     0.001094
+    ]
    },
    {
     "key": "wservoP",
     "name": "Servoleitungen · Rumpf",
     "cat": "wire",
-    "m": 3.2,
+    "grp": "pod",
+    "m": 3.1,
     "x": 663.3,
     "y": 0,
-    "z": 32.5
+    "z": 31.1,
+    "inertia_own": [
+     0.000001,
+     0.000014,
+     0.000013,
+     0.000004
+    ]
    },
    {
     "key": "wlightW",
-    "name": "Positionslichter",
+    "name": "Leitungen zu Flügel-Verbrauchern",
     "cat": "wire",
-    "m": 35.5,
-    "x": 606.7,
-    "y": 1315.9,
-    "z": 99.2
+    "grp": "wing",
+    "m": 49.6,
+    "x": 604,
+    "y": 1029.4,
+    "z": 90.1,
+    "inertia_own": [
+     0.086391,
+     0.000048,
+     0.086362,
+     0.000006
+    ]
    },
    {
     "key": "wfusP",
     "name": "Bordnetz Rumpf",
     "cat": "wire",
-    "m": 31,
-    "x": 472.2,
+    "grp": "pod",
+    "m": 26.5,
+    "x": 501.1,
     "y": 0,
-    "z": -6.1
+    "z": -7.1,
+    "inertia_own": [
+     0.000005,
+     0.000887,
+     0.000882,
+     0.000044
+    ]
    },
    {
     "key": "wplugW",
     "name": "Steckverbinder · Flügel und Leitwerk",
     "cat": "wire",
+    "grp": "wing",
     "m": 16,
     "x": 607.6,
     "y": 0,
-    "z": 60
+    "z": 60,
+    "inertia_own": [
+     0,
+     0,
+     0,
+     0
+    ]
    },
    {
     "key": "wplugP",
     "name": "Steckverbinder · Rumpf",
     "cat": "wire",
+    "grp": "pod",
     "m": 58,
-    "x": 585,
+    "x": 574.8,
     "y": 0,
-    "z": 0
+    "z": 0,
+    "inertia_own": [
+     0,
+     0.000393,
+     0.000393,
+     0
+    ]
    }
   ]
+ },
+ "zusatz": {
+  "format": "waldbrand-uav-cad-zusatz",
+  "version": 1,
+  "quelle": "Rechner (cad.js · cadZusatz)",
+  "name": "Standardentwurf",
+  "hinweis": "Aus dem Rechenkern; ersetzt die getrennte Zusatzdatei (*.zusatz.json, gleiche Schlüssel). Längen in mm, Winkel in Grad, Massen in g, Achsen wie die CAD-Datei.",
+  "eingaben": {
+   "clrRad": 25.4,
+   "clrAx": 12.7,
+   "landPitch_deg": 5,
+   "skidStroke": 40,
+   "skidH": 80,
+   "landGear": "skid",
+   "vSink_m_s": 1.5,
+   "launch": "catapult",
+   "launchRail": 2500,
+   "launchAngle_deg": 10,
+   "ribSpacing": 150,
+   "smTarget_pct": 10,
+   "cellRootGap": 100,
+   "cellTipGap_anteil": 0.03,
+   "cellJointGap": 40,
+   "cellX0_pct": 0,
+   "cellX1_pct": 90,
+   "cellBend_pct": 10,
+   "cellStrain_pct": 0.1,
+   "nAilSeg": 2,
+   "splits": "center",
+   "splitEta": 0.5,
+   "zTail": 150,
+   "xSpar_pct": 28,
+   "sparH_pct": 85,
+   "capMin_mm2": 3,
+   "boomD": 30,
+   "etaTailMin_pct": 80,
+   "gustFracD_pct": 50
+  },
+  "flugzustand": {
+   "v_m_s": 13,
+   "alpha_wurzel_deg": 2.142,
+   "cA": 0.568,
+   "cA_H": -0.083,
+   "masse_g": 8088
+  },
+  "neutralpunkt": {
+   "x": 632.78,
+   "stabilitaetsmass_pct_mac": 10,
+   "x_ac_fluegel": 576.82,
+   "x_ac_hlw": 2276.82
+  },
+  "propeller": {
+   "R": 299,
+   "nabe_r": 23.92,
+   "blaetter": 2,
+   "steigung": 391,
+   "name": "23.5x15.4 Zoll",
+   "drehachse_tiefe_anteil": 0.4,
+   "stationen": [
+    {
+     "r": 23.92,
+     "chord": 28.63,
+     "beta_deg": 68.974
+    },
+    {
+     "r": 44.85,
+     "chord": 30.05,
+     "beta_deg": 54.219
+    },
+    {
+     "r": 59.8,
+     "chord": 32.29,
+     "beta_deg": 46.141
+    },
+    {
+     "r": 89.7,
+     "chord": 42.91,
+     "beta_deg": 34.751
+    },
+    {
+     "r": 119.6,
+     "chord": 44.37,
+     "beta_deg": 27.489
+    },
+    {
+     "r": 149.5,
+     "chord": 40.81,
+     "beta_deg": 22.6
+    },
+    {
+     "r": 179.4,
+     "chord": 36.42,
+     "beta_deg": 19.13
+    },
+    {
+     "r": 209.3,
+     "chord": 30.35,
+     "beta_deg": 16.558
+    },
+    {
+     "r": 239.2,
+     "chord": 23.44,
+     "beta_deg": 14.583
+    },
+    {
+     "r": 269.1,
+     "chord": 16.95,
+     "beta_deg": 13.021
+    },
+    {
+     "r": 299,
+     "chord": 7.85,
+     "beta_deg": 11.757
+    }
+   ],
+   "halbe_bautiefe": 14.67,
+   "abstand_radial": 25.4,
+   "abstand_axial": 12.7,
+   "sperrzylinder": {
+    "r": 324.4,
+    "x0": -57.37,
+    "x1": -2.63
+   },
+   "blattebene_x": -30,
+   "achse_z": 0,
+   "spinner_skizze": {
+    "d": 70,
+    "laenge": 35
+   },
+   "gefaltet_r_rechner": 35,
+   "gefaltet_spitze_x_r": [
+    229.46,
+    83.76
+   ],
+   "gefaltet_winkel_deg": 10.643,
+   "blattdicke_annahme": 6,
+   "landung": {
+    "offen": -85.58,
+    "gefaltet": 106.23,
+    "bedarf": "fold",
+    "offen_eingefedert": -125.43,
+    "gefaltet_eingefedert": 66.38,
+    "gefaltet_gelenk": 177.41
+   }
+  },
+  "landung": {
+   "bodenpunkt": [
+    576.82,
+    0,
+    -160
+   ],
+   "nicklage_deg": 5,
+   "federweg": 40,
+   "kufe_bezier_xz": [
+    [
+     336.82,
+     -80
+    ],
+    [
+     436.82,
+     -160
+    ],
+    [
+     576.82,
+     -160
+    ]
+   ],
+   "heckpunkt": [
+    2408.93,
+    0,
+    200
+   ],
+   "unterseite": {
+    "teil": "Gondelunterseite",
+    "x": 1040,
+    "unbelastet": 44.21,
+    "eingefedert": 4.36
+   }
+  },
+  "start": {
+   "art": "katapult",
+   "schiene": 2500,
+   "winkel_deg": 10,
+   "anfangshoehe": 1200,
+   "v0_m_s": 10.184,
+   "a_m_s2": 20.743,
+   "nx_g": 2.289,
+   "energie_J": 419.406,
+   "energie_mit_hub_J": 453.838,
+   "schub_gewicht": 0.293,
+   "lagerhoehe_min": 164.4
+  },
+  "bauraum": {
+   "baubar": true,
+   "pruefungen": [
+    {
+     "key": "prop-fus",
+     "name": "Propeller – Gondel",
+     "wert": "1,5 cm axial",
+     "grenze": "≥ 1,3 cm",
+     "ergebnis": "good"
+    },
+    {
+     "key": "prop-wing",
+     "name": "Propeller – Flügel",
+     "wert": "51,5 cm axial",
+     "grenze": "≥ 1,3 cm",
+     "ergebnis": "good"
+    },
+    {
+     "key": "ground",
+     "name": "Propeller – Boden (Landung)",
+     "wert": "8,6 cm darunter",
+     "grenze": "≥ 3 cm · ≥ 0 eingefedert",
+     "ergebnis": "info"
+    },
+    {
+     "key": "rail",
+     "name": "Propeller – Katapultschiene",
+     "wert": "16,4 cm",
+     "grenze": "Lagerhöhe",
+     "ergebnis": "info"
+    },
+    {
+     "key": "tailground",
+     "name": "Unterseite und Heck – Boden (Landung)",
+     "wert": "4,4 cm · 0,4 cm",
+     "grenze": "≥ 2 cm · ≥ 0 eingefedert",
+     "ergebnis": "good"
+    },
+    {
+     "key": "tailpod",
+     "name": "Leitwerk – Gondelende",
+     "wert": "75,9 cm",
+     "grenze": "≥ 5,0 cm",
+     "ergebnis": "good"
+    },
+    {
+     "key": "wingpod",
+     "name": "Flügel auf dem Rumpf",
+     "wert": "100 %",
+     "grenze": "≥ 60 % der Wurzeltiefe",
+     "ergebnis": "good"
+    },
+    {
+     "key": "wingfus",
+     "name": "Flügelwurzel – Gondel und Träger",
+     "wert": "0,0 cm",
+     "grenze": "≤ 0,1 cm",
+     "ergebnis": "good"
+    },
+    {
+     "key": "htwing",
+     "name": "Höhenleitwerk – Flügel",
+     "wert": "143,2 cm",
+     "grenze": "≥ 5,0 cm",
+     "ergebnis": "good"
+    },
+    {
+     "key": "ctrlcut",
+     "name": "Aussparungen der Leitwerksruder",
+     "wert": "±2,0 cm",
+     "grenze": "",
+     "ergebnis": "info"
+    },
+    {
+     "key": "ailkink",
+     "name": "Querruder über dem Knick",
+     "wert": "η 0,55",
+     "grenze": "Segmentgrenze am Knick",
+     "ergebnis": "warn"
+    },
+    {
+     "key": "tmount",
+     "name": "Leitwerksbock",
+     "wert": "3,3 cm vorn",
+     "grenze": "",
+     "ergebnis": "info"
+    },
+    {
+     "key": "fair",
+     "name": "Rückenhutze Gondel – Träger",
+     "wert": "7,6 cm hoch",
+     "grenze": "",
+     "ergebnis": "info"
+    },
+    {
+     "key": "fit-comp:ir",
+     "name": "Einbau: Radiometrische LWIR-Wärmebildkamera (640)",
+     "wert": "22 mm hinaus",
+     "grenze": "≥ 0 (3 mm Wand)",
+     "ergebnis": "warn"
+    },
+    {
+     "key": "fit-comp:rgb",
+     "name": "Einbau: RGB-Kamera, fest montiert",
+     "wert": "17 mm hinaus",
+     "grenze": "≥ 0 (3 mm Wand)",
+     "ergebnis": "warn"
+    },
+    {
+     "key": "fit-overlap",
+     "name": "Einbauten überlappen",
+     "wert": "6 Paare",
+     "grenze": "keine",
+     "ergebnis": "warn"
+    },
+    {
+     "key": "fit-vol",
+     "name": "Einbauten in der Gondel",
+     "wert": "13 %",
+     "grenze": "",
+     "ergebnis": "info"
+    }
+   ]
+  },
+  "servos": [
+   {
+    "art": "ail",
+    "x": 682.63,
+    "y": 1684.38,
+    "z": 94.05,
+    "m": 30
+   },
+   {
+    "art": "ail",
+    "x": 682.63,
+    "y": -1684.38,
+    "z": 94.05,
+    "m": 30
+   },
+   {
+    "art": "ail",
+    "x": 654.2,
+    "y": 2303.12,
+    "z": 128.45,
+    "m": 30
+   },
+   {
+    "art": "ail",
+    "x": 654.2,
+    "y": -2303.12,
+    "z": 128.45,
+    "m": 30
+   },
+   {
+    "art": "elev",
+    "x": 2284.3,
+    "y": 0,
+    "z": 230,
+    "m": 30
+   },
+   {
+    "art": "rud",
+    "x": 2172.56,
+    "y": 0,
+    "z": 280,
+    "m": 30
+   }
+  ],
+  "struktur": {
+   "hinweis": "Massenmodell: echte Maße sind nur Holmlage, Gurtabstand h, Gurtquerschnitt A (beide Gurte) und Gurtdicke t, Rippenabstand, Steckungslänge, Rohrwand.",
+   "holm": {
+    "x_c": 0.28,
+    "auflage": "web",
+    "gurtbreite": 12.5,
+    "stationen": [
+     {
+      "y": 34.38,
+      "c": 307.3,
+      "h": 26,
+      "A_gurte_mm2": 57.54,
+      "t_gurt": 2.3,
+      "stabilitaet": false
+     },
+     {
+      "y": 103.13,
+      "c": 307.3,
+      "h": 26,
+      "A_gurte_mm2": 54.4,
+      "t_gurt": 2.18,
+      "stabilitaet": false
+     },
+     {
+      "y": 171.88,
+      "c": 307.3,
+      "h": 26,
+      "A_gurte_mm2": 51.35,
+      "t_gurt": 2.05,
+      "stabilitaet": false
+     },
+     {
+      "y": 240.62,
+      "c": 307.3,
+      "h": 26,
+      "A_gurte_mm2": 48.4,
+      "t_gurt": 1.94,
+      "stabilitaet": false
+     },
+     {
+      "y": 309.38,
+      "c": 307.3,
+      "h": 26,
+      "A_gurte_mm2": 45.55,
+      "t_gurt": 1.82,
+      "stabilitaet": false
+     },
+     {
+      "y": 378.13,
+      "c": 307.3,
+      "h": 26,
+      "A_gurte_mm2": 42.78,
+      "t_gurt": 1.71,
+      "stabilitaet": false
+     },
+     {
+      "y": 446.88,
+      "c": 307.3,
+      "h": 26,
+      "A_gurte_mm2": 40.11,
+      "t_gurt": 1.6,
+      "stabilitaet": false
+     },
+     {
+      "y": 515.63,
+      "c": 307.3,
+      "h": 26,
+      "A_gurte_mm2": 37.52,
+      "t_gurt": 1.5,
+      "stabilitaet": false
+     },
+     {
+      "y": 584.38,
+      "c": 307.3,
+      "h": 26,
+      "A_gurte_mm2": 35.03,
+      "t_gurt": 1.4,
+      "stabilitaet": false
+     },
+     {
+      "y": 653.12,
+      "c": 307.3,
+      "h": 26,
+      "A_gurte_mm2": 32.63,
+      "t_gurt": 1.31,
+      "stabilitaet": false
+     },
+     {
+      "y": 721.88,
+      "c": 307.3,
+      "h": 26,
+      "A_gurte_mm2": 30.32,
+      "t_gurt": 1.21,
+      "stabilitaet": false
+     },
+     {
+      "y": 790.62,
+      "c": 307.3,
+      "h": 26,
+      "A_gurte_mm2": 28.1,
+      "t_gurt": 1.12,
+      "stabilitaet": false
+     },
+     {
+      "y": 859.38,
+      "c": 307.3,
+      "h": 26,
+      "A_gurte_mm2": 25.97,
+      "t_gurt": 1.04,
+      "stabilitaet": false
+     },
+     {
+      "y": 928.13,
+      "c": 307.3,
+      "h": 26,
+      "A_gurte_mm2": 23.93,
+      "t_gurt": 0.96,
+      "stabilitaet": false
+     },
+     {
+      "y": 996.88,
+      "c": 307.3,
+      "h": 26,
+      "A_gurte_mm2": 21.98,
+      "t_gurt": 0.88,
+      "stabilitaet": false
+     },
+     {
+      "y": 1065.63,
+      "c": 307.3,
+      "h": 26,
+      "A_gurte_mm2": 20.12,
+      "t_gurt": 0.8,
+      "stabilitaet": false
+     },
+     {
+      "y": 1134.37,
+      "c": 307.3,
+      "h": 26,
+      "A_gurte_mm2": 18.35,
+      "t_gurt": 0.73,
+      "stabilitaet": false
+     },
+     {
+      "y": 1203.13,
+      "c": 307.3,
+      "h": 26,
+      "A_gurte_mm2": 16.66,
+      "t_gurt": 0.67,
+      "stabilitaet": false
+     },
+     {
+      "y": 1271.88,
+      "c": 307.3,
+      "h": 26,
+      "A_gurte_mm2": 15.06,
+      "t_gurt": 0.6,
+      "stabilitaet": false
+     },
+     {
+      "y": 1340.63,
+      "c": 307.3,
+      "h": 26,
+      "A_gurte_mm2": 13.55,
+      "t_gurt": 0.54,
+      "stabilitaet": false
+     },
+     {
+      "y": 1409.37,
+      "c": 307.3,
+      "h": 26,
+      "A_gurte_mm2": 12.13,
+      "t_gurt": 0.49,
+      "stabilitaet": false
+     },
+     {
+      "y": 1478.13,
+      "c": 307.3,
+      "h": 26,
+      "A_gurte_mm2": 10.8,
+      "t_gurt": 0.43,
+      "stabilitaet": false
+     },
+     {
+      "y": 1546.88,
+      "c": 303.03,
+      "h": 25.64,
+      "A_gurte_mm2": 9.7,
+      "t_gurt": 0.39,
+      "stabilitaet": false
+     },
+     {
+      "y": 1615.63,
+      "c": 294.49,
+      "h": 24.91,
+      "A_gurte_mm2": 8.77,
+      "t_gurt": 0.35,
+      "stabilitaet": false
+     },
+     {
+      "y": 1684.38,
+      "c": 285.96,
+      "h": 24.19,
+      "A_gurte_mm2": 7.89,
+      "t_gurt": 0.32,
+      "stabilitaet": false
+     },
+     {
+      "y": 1753.12,
+      "c": 277.42,
+      "h": 23.47,
+      "A_gurte_mm2": 7.04,
+      "t_gurt": 0.28,
+      "stabilitaet": false
+     },
+     {
+      "y": 1821.88,
+      "c": 268.89,
+      "h": 22.75,
+      "A_gurte_mm2": 6.24,
+      "t_gurt": 0.25,
+      "stabilitaet": false
+     },
+     {
+      "y": 1890.63,
+      "c": 260.35,
+      "h": 22.03,
+      "A_gurte_mm2": 6,
+      "t_gurt": 0.24,
+      "stabilitaet": false
+     },
+     {
+      "y": 1959.38,
+      "c": 251.81,
+      "h": 21.3,
+      "A_gurte_mm2": 6,
+      "t_gurt": 0.24,
+      "stabilitaet": false
+     },
+     {
+      "y": 2028.13,
+      "c": 243.28,
+      "h": 20.58,
+      "A_gurte_mm2": 6,
+      "t_gurt": 0.24,
+      "stabilitaet": false
+     },
+     {
+      "y": 2096.87,
+      "c": 234.74,
+      "h": 19.86,
+      "A_gurte_mm2": 6,
+      "t_gurt": 0.24,
+      "stabilitaet": false
+     },
+     {
+      "y": 2165.63,
+      "c": 226.21,
+      "h": 19.14,
+      "A_gurte_mm2": 6,
+      "t_gurt": 0.24,
+      "stabilitaet": false
+     },
+     {
+      "y": 2234.38,
+      "c": 217.67,
+      "h": 18.41,
+      "A_gurte_mm2": 6,
+      "t_gurt": 0.24,
+      "stabilitaet": false
+     },
+     {
+      "y": 2303.13,
+      "c": 209.13,
+      "h": 17.69,
+      "A_gurte_mm2": 6,
+      "t_gurt": 0.24,
+      "stabilitaet": false
+     },
+     {
+      "y": 2371.88,
+      "c": 200.6,
+      "h": 16.97,
+      "A_gurte_mm2": 6,
+      "t_gurt": 0.24,
+      "stabilitaet": false
+     },
+     {
+      "y": 2440.62,
+      "c": 192.06,
+      "h": 16.25,
+      "A_gurte_mm2": 6,
+      "t_gurt": 0.24,
+      "stabilitaet": false
+     },
+     {
+      "y": 2509.38,
+      "c": 183.53,
+      "h": 15.53,
+      "A_gurte_mm2": 6,
+      "t_gurt": 0.24,
+      "stabilitaet": false
+     },
+     {
+      "y": 2578.13,
+      "c": 174.99,
+      "h": 14.8,
+      "A_gurte_mm2": 6,
+      "t_gurt": 0.24,
+      "stabilitaet": false
+     },
+     {
+      "y": 2646.88,
+      "c": 166.45,
+      "h": 14.08,
+      "A_gurte_mm2": 6,
+      "t_gurt": 0.24,
+      "stabilitaet": false
+     },
+     {
+      "y": 2715.63,
+      "c": 157.92,
+      "h": 13.36,
+      "A_gurte_mm2": 6,
+      "t_gurt": 0.24,
+      "stabilitaet": false
+     }
+    ]
+   },
+   "steckungen": [
+    {
+     "y": 0,
+     "laenge": 623.94,
+     "M_Nm": 452.518,
+     "m": 132.343
+    }
+   ],
+   "traeger": {
+    "d": 30,
+    "wand": 1.05,
+    "wand_noetig": 0.53,
+    "kg_je_m": 0.148,
+    "EI_Nm2": 699.058,
+    "bemessen": "Steifigkeit"
+   },
+   "roehre": null,
+   "rippenabstand": 150,
+   "teile_g_ohne_zuschlag": {
+    "spar": 190.939,
+    "web": 62.631,
+    "le": 176.321,
+    "ribs": 52.396,
+    "skin": 108.585,
+    "te": 192.5,
+    "joints": 132.343,
+    "ht": 39.097,
+    "fin": 42.463,
+    "boom": 241.866,
+    "fus": 609.49,
+    "fair": 18.936,
+    "tmount": 7.689,
+    "cone": 0,
+    "land": 153.677,
+    "pylon": 0,
+    "nacelle": 0
+   },
+   "zuschlag_pct": 15,
+   "durchbiegung_spitze_1g": 141.04
+  },
+  "lasten": {
+   "hinweis": "Aus dem Rechenkern (core.js structureMass, tail.js tailStructure, ground.js landingGear). Leitwerks- und Landelasten sind Grenzlasten; Bruchlast = Sicherheit × Grenzlast. Flügelschnittlasten sind schon Bruchlasten. Böe: dn, n_abriss und n gelten bei V_B, vmax bei V_max mit dem Anteil der Böe (CS-23.333(c)).",
+   "sicherheit": 1.5,
+   "n_grenz": 6.617,
+   "n_bruch": 9.925,
+   "n_manoever": 4,
+   "boe": {
+    "dn": 8.088,
+    "n_abriss": 5.517,
+    "n": 5.517,
+    "v_m_s": 18,
+    "u_m_s": 15.24,
+    "vmax": {
+     "dn": 5.617,
+     "n_abriss": 10.643,
+     "n": 6.617,
+     "v_m_s": 25,
+     "u_m_s": 7.62
+    },
+    "massgebend": "V_max"
+   },
+   "masse_kg": 8.088,
+   "v_max_m_s": 25,
+   "v_reise_m_s": 13,
+   "rho_reise": 1.113,
+   "cm_fluegel": -0.093,
+   "fluegel": {
+    "y": [
+     34.38,
+     103.13,
+     171.88,
+     240.62,
+     309.38,
+     378.13,
+     446.88,
+     515.63,
+     584.38,
+     653.12,
+     721.88,
+     790.62,
+     859.38,
+     928.13,
+     996.88,
+     1065.63,
+     1134.37,
+     1203.13,
+     1271.88,
+     1340.63,
+     1409.37,
+     1478.13,
+     1546.88,
+     1615.63,
+     1684.38,
+     1753.12,
+     1821.88,
+     1890.63,
+     1959.38,
+     2028.13,
+     2096.87,
+     2165.63,
+     2234.38,
+     2303.13,
+     2371.88,
+     2440.62,
+     2509.38,
+     2578.13,
+     2646.88,
+     2715.63
+    ],
+    "M_bruch_Nm": [
+     452.518,
+     427.784,
+     403.841,
+     380.652,
+     358.182,
+     336.433,
+     315.402,
+     295.088,
+     275.489,
+     256.604,
+     238.432,
+     220.971,
+     204.222,
+     188.179,
+     172.845,
+     158.211,
+     144.273,
+     131.025,
+     118.465,
+     106.586,
+     95.416,
+     84.951,
+     75.186,
+     66.115,
+     57.727,
+     50.001,
+     42.922,
+     36.471,
+     30.627,
+     25.371,
+     20.68,
+     16.535,
+     12.91,
+     9.783,
+     7.129,
+     4.927,
+     3.145,
+     1.796,
+     0.848,
+     0.264
+    ],
+    "Q_bruch_N": [
+     359.775,
+     348.263,
+     337.292,
+     326.83,
+     316.35,
+     305.915,
+     295.471,
+     285.076,
+     274.687,
+     264.325,
+     253.971,
+     243.626,
+     233.357,
+     223.032,
+     212.869,
+     202.734,
+     192.692,
+     182.688,
+     172.788,
+     162.475,
+     152.22,
+     142.04,
+     131.93,
+     122.013,
+     112.371,
+     102.972,
+     93.836,
+     85.003,
+     76.453,
+     68.225,
+     60.301,
+     52.724,
+     45.478,
+     38.61,
+     32.033,
+     25.916,
+     19.621,
+     13.79,
+     8.496,
+     3.836
+    ],
+    "durchbiegung_spitze_1g": 141.04,
+    "durchbiegung_zulaessig": 275,
+    "sigma_zul_MPa": 605,
+    "E_gurt_MPa": 125000
+   },
+   "leitwerk": {
+    "VA_m_s": 15.326,
+    "qA_Pa": 143.876,
+    "LH_N": 28.363,
+    "LH_manoever_N": 14.464,
+    "LH_boe_N": 28.363,
+    "LV_N": 43.462,
+    "LV_manoever_N": 15.71,
+    "LV_boe_N": 43.462,
+    "rollmoment_einseitig_Nm": 2.226,
+    "n_landung": 7.069,
+    "n_seitlich": 3.535,
+    "hebel_H": 1500.26,
+    "hebel_V": 1413.04,
+    "druckpunkt_SLW_hoehe": 185.05
+   },
+   "traeger": {
+    "EI_Nm2": 699.058,
+    "GJ_Nm2": 299.596,
+    "wand_noetig": 0.53,
+    "wand": 1.05,
+    "eta_H": 0.8,
+    "eta_V": 0.852,
+    "eta_min": 0.8,
+    "faelle": [
+     {
+      "name": "Höhenleitwerk Manöver/Böe",
+      "M_bruch_Nm": 77.68,
+      "T_bruch_Nm": 0,
+      "wand_noetig": 0.42,
+      "massgebend": "Festigkeit"
+     },
+     {
+      "name": "Landestoß vertikal",
+      "M_bruch_Nm": 24.479,
+      "T_bruch_Nm": 0,
+      "wand_noetig": 0.17,
+      "massgebend": "Beulen"
+     },
+     {
+      "name": "Seitenleitwerk Manöver/Böe",
+      "M_bruch_Nm": 92.12,
+      "T_bruch_Nm": 15.402,
+      "wand_noetig": 0.53,
+      "massgebend": "Festigkeit"
+     },
+     {
+      "name": "Landestoß seitlich",
+      "M_bruch_Nm": 12.24,
+      "T_bruch_Nm": 0.47,
+      "wand_noetig": 0.13,
+      "massgebend": "Beulen"
+     }
+    ]
+   },
+   "landung": {
+    "sinken_m_s": 1.5,
+    "federweg": 40,
+    "wirkungsgrad": 0.5,
+    "arbeit_J": 10.156,
+    "n_kufe": 6.403,
+    "n_schwerpunkt": 7.069
+   }
+  },
+  "solar": {
+   "zelle": {
+    "kante": 125,
+    "ingot_d": 160,
+    "dicke_um": 165,
+    "flaeche_mm2": 15333,
+    "fuge": 2
+   },
+   "modul": {
+    "rand": 2,
+    "fuge": 3,
+    "tiefe": 129,
+    "zellen_max": 6,
+    "reihen": 1
+   },
+   "grenzen": {
+    "stich_anteil": 0.1,
+    "dehnung": 0.001,
+    "band_x0": 0,
+    "band_x1": 0.9
+   },
+   "band_kanten": [
+    [
+     0,
+     0.062,
+     0.9
+    ],
+    [
+     0.017,
+     0.062,
+     0.9
+    ],
+    [
+     0.033,
+     0.062,
+     0.9
+    ],
+    [
+     0.05,
+     0.062,
+     0.9
+    ],
+    [
+     0.067,
+     0.062,
+     0.9
+    ],
+    [
+     0.083,
+     0.062,
+     0.9
+    ],
+    [
+     0.1,
+     0.062,
+     0.9
+    ],
+    [
+     0.117,
+     0.062,
+     0.9
+    ],
+    [
+     0.133,
+     0.062,
+     0.9
+    ],
+    [
+     0.15,
+     0.062,
+     0.9
+    ],
+    [
+     0.167,
+     0.062,
+     0.9
+    ],
+    [
+     0.183,
+     0.062,
+     0.9
+    ],
+    [
+     0.2,
+     0.062,
+     0.9
+    ],
+    [
+     0.217,
+     0.062,
+     0.9
+    ],
+    [
+     0.233,
+     0.062,
+     0.9
+    ],
+    [
+     0.25,
+     0.062,
+     0.9
+    ],
+    [
+     0.267,
+     0.062,
+     0.9
+    ],
+    [
+     0.283,
+     0.062,
+     0.9
+    ],
+    [
+     0.3,
+     0.062,
+     0.9
+    ],
+    [
+     0.317,
+     0.062,
+     0.9
+    ],
+    [
+     0.333,
+     0.062,
+     0.9
+    ],
+    [
+     0.35,
+     0.062,
+     0.9
+    ],
+    [
+     0.367,
+     0.062,
+     0.9
+    ],
+    [
+     0.383,
+     0.062,
+     0.9
+    ],
+    [
+     0.4,
+     0.062,
+     0.9
+    ],
+    [
+     0.417,
+     0.062,
+     0.9
+    ],
+    [
+     0.433,
+     0.062,
+     0.9
+    ],
+    [
+     0.45,
+     0.062,
+     0.9
+    ],
+    [
+     0.467,
+     0.062,
+     0.9
+    ],
+    [
+     0.483,
+     0.062,
+     0.9
+    ],
+    [
+     0.5,
+     0.062,
+     0.743
+    ],
+    [
+     0.517,
+     0.062,
+     0.743
+    ],
+    [
+     0.533,
+     0.062,
+     0.743
+    ],
+    [
+     0.55,
+     0.062,
+     0.743
+    ],
+    [
+     0.567,
+     0.063,
+     0.743
+    ],
+    [
+     0.583,
+     0.064,
+     0.743
+    ],
+    [
+     0.6,
+     0.065,
+     0.743
+    ],
+    [
+     0.617,
+     0.065,
+     0.743
+    ],
+    [
+     0.633,
+     0.066,
+     0.743
+    ],
+    [
+     0.65,
+     0.068,
+     0.743
+    ],
+    [
+     0.667,
+     0.069,
+     0.743
+    ],
+    [
+     0.683,
+     0.07,
+     0.742
+    ],
+    [
+     0.7,
+     0.071,
+     0.742
+    ],
+    [
+     0.717,
+     0.072,
+     0.742
+    ],
+    [
+     0.733,
+     0.074,
+     0.742
+    ],
+    [
+     0.75,
+     0.075,
+     0.742
+    ],
+    [
+     0.767,
+     0.076,
+     0.741
+    ],
+    [
+     0.783,
+     0.077,
+     0.741
+    ],
+    [
+     0.8,
+     0.079,
+     0.741
+    ],
+    [
+     0.817,
+     0.079,
+     0.741
+    ],
+    [
+     0.833,
+     0.081,
+     0.741
+    ],
+    [
+     0.85,
+     0.082,
+     0.74
+    ],
+    [
+     0.867,
+     0.082,
+     0.74
+    ],
+    [
+     0.883,
+     0.083,
+     0.74
+    ],
+    [
+     0.9,
+     null,
+     null
+    ],
+    [
+     0.917,
+     null,
+     null
+    ],
+    [
+     0.933,
+     null,
+     null
+    ],
+    [
+     0.95,
+     null,
+     null
+    ],
+    [
+     0.967,
+     0.123,
+     0.9
+    ],
+    [
+     0.983,
+     null,
+     null
+    ],
+    [
+     1,
+     null,
+     null
+    ]
+   ],
+   "module_halbfluegel": [
+    {
+     "nr": 1,
+     "y0": 100,
+     "y1": 864,
+     "laenge": 764,
+     "zellen": 6,
+     "reihen_tiefe": 2,
+     "x0_ab_wurzelnase": 16.92,
+     "steigung_dx_dy": 0,
+     "bogenfaktor_k": 1.0111806110920485,
+     "cos_phi": 1,
+     "drehung_deg": 0,
+     "ruder": false
+    },
+    {
+     "nr": 2,
+     "y0": 867,
+     "y1": 1250,
+     "laenge": 383,
+     "zellen": 3,
+     "reihen_tiefe": 2,
+     "x0_ab_wurzelnase": 16.92,
+     "steigung_dx_dy": 0,
+     "bogenfaktor_k": 1.0111806110920485,
+     "cos_phi": 1,
+     "drehung_deg": 0,
+     "ruder": false
+    },
+    {
+     "nr": 3,
+     "y0": 1253,
+     "y1": 1509,
+     "laenge": 256,
+     "zellen": 2,
+     "reihen_tiefe": 1,
+     "x0_ab_wurzelnase": 16.92,
+     "steigung_dx_dy": 0,
+     "bogenfaktor_k": 1.0095674022102155,
+     "cos_phi": 1,
+     "drehung_deg": 0,
+     "ruder": false
+    },
+    {
+     "nr": 4,
+     "y0": 1514,
+     "y1": 2278,
+     "laenge": 764,
+     "zellen": 6,
+     "reihen_tiefe": 1,
+     "x0_ab_wurzelnase": 38.69,
+     "steigung_dx_dy": 0,
+     "bogenfaktor_k": 1.0038344243972281,
+     "cos_phi": 1,
+     "drehung_deg": 0,
+     "ruder": false
+    },
+    {
+     "nr": 5,
+     "y0": 2281,
+     "y1": 2410,
+     "laenge": 129,
+     "zellen": 1,
+     "reihen_tiefe": 1,
+     "x0_ab_wurzelnase": 42.2,
+     "steigung_dx_dy": 0,
+     "bogenfaktor_k": 1.0066375383152533,
+     "cos_phi": 1,
+     "drehung_deg": 0,
+     "ruder": false
+    }
+   ],
+   "verschaltung": "span",
+   "bypass": "cell",
+   "straenge": [
+    {
+     "teil": "rechte Flügelhälfte",
+     "zellen": 27,
+     "u_mpp_V": 15.66
+    },
+    {
+     "teil": "linke Flügelhälfte",
+     "zellen": 27,
+     "u_mpp_V": 15.66
+    }
+   ]
+  }
  }
 }

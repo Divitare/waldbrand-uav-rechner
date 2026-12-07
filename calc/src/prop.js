@@ -11,18 +11,21 @@ const tab = (T, x) => { let i = 0; while (i < T.length - 2 && T[i + 1][0] < x) i
 // Generisches Propellerprofil nach QPROP (M. Drela): c_a = 0,5 + 5,8·α, c_a 0,3…1,2,
 // c_w = (0,028 + 0,05·(c_a − 0,5)²)·(Re/70 000)^−0,5. Dünne, stark gewölbte Propellerprofile
 // treffen die APC-Messungen damit besser als die Tragflügelprofile der Datenbank.
+// lin: c_a der geraden Auftriebskurve ohne Abriss (für die Abrissverzögerung drehender Blätter)
 const QPROP_FOIL = {
   key: 'qprop', name: 'Generisch (QPROP, Drela)',
   qprop(Re, al) {
     let cl = 0.5 + 5.8 * al, d = 0, stall = 0;
+    const lin = cl;
     if (cl > 1.2) { d = (cl - 1.2) / 5.8; cl = 1.2 * (1 - 0.45 * Math.min(1, d / 0.3)); stall = 1; }
     else if (cl < -0.3) { d = (-0.3 - cl) / 5.8; cl = -0.3 * (1 - 0.4 * Math.min(1, d / 0.3)); stall = -1; }
     const c0 = stall > 0 ? 1.2 : stall < 0 ? -0.3 : cl, k = c0 > 0.5 ? 0.05 : 0.02;
-    return { cl, cd: (0.028 + k * (c0 - 0.5) ** 2) * Math.pow(Math.max(Re, 5000) / 70000, -0.5) + 1.2 * Math.sin(Math.min(d, 1.2)) ** 2, stall };
+    return { cl, cd: (0.028 + k * (c0 - 0.5) ** 2) * Math.pow(Math.max(Re, 5000) / 70000, -0.5) + 1.2 * Math.sin(Math.min(d, 1.2)) ** 2, stall, lin };
   }
 };
 const propFoil = key => key === 'qprop' || !key ? QPROP_FOIL : foilByKey(key);
-// Geometrie: Radius R, Nabe, Blattzahl, Tiefe c(r), Einstellwinkel β(r)
+// Geometrie: Radius R, Nabe, Blattzahl, Tiefe c(r), Einstellwinkel β(r). Rh ist die aerodynamische Blattwurzel der
+// Blattelementrechnung, nicht der Spinner: Klappgelenk und Spinner (Ø 70 mm) rechnet ground.js mit SPIN_R
 function propGeometry(P) {
   if (P.propGeom === 'apc10x7') return { R: 0.127, Rh: 0.0095, B: 2, foil: propFoil(P.propFoil), c: x => tab(APC_C, x) * 0.127, beta: x => tab(APC_B, x) * DEG, name: 'APC 10x7E' };
   const R = P.propD / 2, pitch = P.propPitch, k = P.propChord;
@@ -54,34 +57,43 @@ function sectionCoef(foil, Re, al) {
   const r0 = rowCl(ps, i, aDeg), r1 = rowCl(ps, i + 1, aDeg), d = r0.d + (r1.d - r0.d) * t;
   if (d > 0) {               // Abriss: c_a fällt in ~17° auf 55 %, c_w wächst wie bei der ebenen Platte
     const edge = r0.edge + (r1.edge - r0.edge) * t;
-    return { cl: edge * (1 - 0.45 * Math.min(1, d / 0.3)), cd: profileCd(foil, mode, Re, edge) + 1.2 * Math.sin(Math.min(d, 1.2)) ** 2, stall: 1 };
+    return { cl: edge * (1 - 0.45 * Math.min(1, d / 0.3)), cd: profileCd(foil, mode, Re, edge) + 1.2 * Math.sin(Math.min(d, 1.2)) ** 2, stall: 1, lin: edge + 5.7 * d };
   }
   if (d < 0) {
     const edge = r0.edge + (r1.edge - r0.edge) * t, dd = -d;
-    return { cl: edge * (1 - 0.4 * Math.min(1, dd / 0.3)), cd: profileCd(foil, mode, Re, edge) + 1.2 * Math.sin(Math.min(dd, 1.2)) ** 2, stall: -1 };
+    return { cl: edge * (1 - 0.4 * Math.min(1, dd / 0.3)), cd: profileCd(foil, mode, Re, edge) + 1.2 * Math.sin(Math.min(dd, 1.2)) ** 2, stall: -1, lin: edge - 5.7 * dd };
   }
   const cl = r0.cl + (r1.cl - r0.cl) * t;
-  return { cl, cd: profileCd(foil, mode, Re, cl), stall: 0 };
+  return { cl, cd: profileCd(foil, mode, Re, cl), stall: 0, lin: cl };
 }
 // Ein Blattelement bei Radius r (Umfangsgeschwindigkeit Om·r): Impuls- und Blattelementgleichgewicht mit
-// Prandtl-Verlust; Rückgabe je Meter Radius für alle Blätter: Schub dT, Moment dQ, Induktionsfaktoren a, a'
+// Prandtl-Verlust; Rückgabe je Meter Radius für alle Blätter: Schub dT, Moment dQ, Induktionsfaktoren a, a'.
+// Gleichgewicht im Anströmwinkel φ (Ning 2014), mit Ω·r·sin φ durchmultipliziert (Geschwindigkeitsform): gilt bis zum
+// Stand (V = 0) und braucht keine Begrenzung der Induktion. Drehende Blätter: Abriss verzögert nach Snel u. a. (1994),
+// c_a + min(1, 3·(c/r)²)·(c_a,lin − c_a) im Abriss: höchstens bis zur geraden Auftriebskurve (an der Blattwurzel ist 3·(c/r)² > 1).
 function bemtElem(g, V, Om, r, rho, nu) {
-  const R = g.R, x = r / R, c = g.c(x), beta = g.beta(x), sig = g.B * c / (2 * Math.PI * r);
+  const R = g.R, x = r / R, c = g.c(x), beta = g.beta(x), sig = g.B * c / (2 * Math.PI * r), kS = Math.min(1, 3 * (c / r) ** 2);
+  const coef = (Re, al) => { const co = sectionCoef(g.foil, Re, al); return co.stall > 0 ? { ...co, cl: co.cl + kS * Math.max(0, co.lin - co.cl) } : co; };
   const phi0 = Math.atan2(V, Om * r);
   const ev = phi => {
-    const al = beta - phi, W0 = Math.hypot(V, Om * r), co = sectionCoef(g.foil, W0 * c / nu, al);
+    const al = beta - phi, W0 = Math.hypot(V, Om * r), co = coef(W0 * c / nu, al);
     const sp = Math.sin(phi), cp = Math.cos(phi), cn = co.cl * cp - co.cd * sp, ct = co.cl * sp + co.cd * cp;
     const ft = g.B / 2 * (R - r) / (r * sp), fh = g.B / 2 * (r - g.Rh) / (g.Rh * sp), F = Math.max(0.05, 4 / (Math.PI * Math.PI) * Math.acos(Math.exp(-ft)) * Math.acos(Math.exp(-fh)));
-    const k = clamp(sig * cn / (4 * F * sp * sp), -0.7, 0.7), kp = sig * ct / (4 * F * sp * cp);
-    const a = k / (1 - k), ap = kp / (1 + kp);
-    return { R: sp / (1 + a) - (V / (Om * r)) * cp / (1 - ap), a, ap, co, sp, cp };
+    const qn = sig * cn / (4 * F), qt = sig * ct / (4 * F);
+    return { R: V * (sp * cp + qt) - Om * r * (sp * sp - qn), qn, qt, sp, cp };
   };
-  let lo = phi0 + 1e-6, hi = Math.min(Math.PI / 2 - 1e-3, beta + 0.35), flo = ev(lo), fhi = ev(hi), z;
-  if (flo.R * fhi.R > 0) z = ev(phi0);
-  else { for (let it = 0; it < 40; it++) { const mid = (lo + hi) / 2, fm = ev(mid); if (fm.R * flo.R > 0) { lo = mid; flo = fm; } else hi = mid; } z = ev((lo + hi) / 2); }
-  const Va = V * (1 + z.a), Vt = Om * r * (1 - z.ap), W2 = Va * Va + Vt * Vt, phi = Math.atan2(Va, Vt);
-  const co = sectionCoef(g.foil, Math.sqrt(W2) * c / nu, beta - phi), sp = Math.sin(phi), cp = Math.cos(phi);
-  return { dT: 0.5 * rho * W2 * g.B * c * (co.cl * cp - co.cd * sp), dQ: 0.5 * rho * W2 * g.B * c * (co.cl * sp + co.cd * cp) * r, a: z.a, ap: z.ap };
+  let lo = phi0 + 1e-6, hi = Math.min(Math.PI / 2 - 1e-3, beta + 0.35), flo = ev(lo), fhi = ev(hi), Va, Vt;
+  if (flo.R * fhi.R > 0) {
+    // keine Nullstelle (Blattspitze bei großem J, Bremsbereich): wie bisher Induktion bei φ0, begrenzt; φ0 ≥ 1 mrad für V = 0
+    const z = ev(Math.max(phi0, 1e-3)), k = clamp(z.qn / (z.sp * z.sp), -0.7, 0.7);
+    Va = V / (1 - k); Vt = Om * r / (1 + z.qt / (z.sp * z.cp));
+  } else {
+    for (let it = 0; it < 40; it++) { const mid = (lo + hi) / 2, fm = ev(mid); if (fm.R * flo.R > 0) { lo = mid; flo = fm; } else hi = mid; }
+    const z = ev((lo + hi) / 2), W = Om * r * z.sp / (z.sp * z.cp + z.qt); Va = W * z.sp; Vt = W * z.cp;
+  }
+  const W2 = Va * Va + Vt * Vt, phi = Math.atan2(Va, Vt);
+  const co = coef(Math.sqrt(W2) * c / nu, beta - phi), sp = Math.sin(phi), cp = Math.cos(phi);
+  return { dT: 0.5 * rho * W2 * g.B * c * (co.cl * cp - co.cd * sp), dQ: 0.5 * rho * W2 * g.B * c * (co.cl * sp + co.cd * cp) * r, a: V > 0 ? Va / V - 1 : Infinity, ap: 1 - Vt / (Om * r) };
 }
 // Schub und Moment bei Fluggeschwindigkeit V (m/s) und Drehzahl n (1/s)
 function bemt(g, V, n, rho, nu, Ns = 18) {
@@ -103,14 +115,16 @@ function propNormalDeriv(g, V, n, rho, nu, Ns = 14) {
   }
   return 0.5 * V * s;
 }
-// Kennlinie C_T(J), C_P(J) einmal je Propeller bei Reiseflug-Reynoldszahl
-const propCache = new Map();
+// Kennlinie C_T(J), C_P(J) einmal je Propeller: ab J_s = 0,3 bei Reisefluggeschwindigkeit (Drehzahl aus J), darunter
+// bei der festen Drehzahl von J_s mit sinkender Fluggeschwindigkeit bis zum Stand (J = 0). So bleiben Blattgeschwindigkeit
+// und Reynoldszahl nahe am Stand wirklichkeitsnah (früher bei J = 0,04 und Reisefahrt: über 30 000 U/min)
+const propCache = new Map(), PROP_JS = 0.3;
 function propTable(C) {
   const P = C.P, g = propGeometry(P), key = [P.propGeom, P.propD, P.propPitch, P.propChord, P.propBlades, P.propFoil, Math.round(P.v), C.rho.toFixed(2)].join('|');
   if (propCache.has(key)) return propCache.get(key);
   const pts = [], D = 2 * g.R;
-  for (let J = 0.04; J <= 1.6; J += 0.02) {
-    const n = P.v / (J * D), r = bemt(g, P.v, n, C.rho, C.nu);
+  for (let J = 0; J <= 1.6; J += 0.02) {
+    const n = P.v / (Math.max(J, PROP_JS) * D), r = bemt(g, J >= PROP_JS ? P.v : J * n * D, n, C.rho, C.nu);
     pts.push({ J, CT: r.CT, CP: r.CP, eta: r.eta });
     if (r.CT < -0.01) break;
   }
@@ -182,4 +196,38 @@ function apcCheck(foil = 'qprop') {
   const g = propGeometry({ propGeom: 'apc10x7', propFoil: foil }), rho = 1.225, nu = 1.46e-5, n = 9200 / 60, D = 0.254, out = [];
   for (let J = 0.1; J <= 0.801; J += 0.05) { const r = bemt(g, J * n * D, n, rho, nu); out.push({ J, CT: r.CT, CQ: r.CP / (2 * Math.PI), eta: r.eta }); }
   return out;
+}
+/* ---------- Kaufteile ----------
+   Werte aus den Projektunterlagen (prototyp/P1_Kaufteile_und_Bauweise.md, Abschnitte 2–3.2): Datenblattwerte, I₀ bei 18 V (hängt
+   von der Spannung ab); m Masse des Motors allein (kg). Klapppropeller: die größten gelisteten Größen; hub82: GM-Blätter am
+   Sonder-Mittelstück mit Blattbolzen bei r = 41 mm, wirksam 23,5 × 15,4″ (Motor und Propeller des Teams vom 02.12.2026). */
+const MOTOR_DB = {
+  mn501s240: { name: 'T-Motor MN501-S KV240', motKv: 240, motR: 0.085, motI0: 0.9, motImax: 25, m: 0.170 },
+  mn6007ii160: { name: 'T-Motor MN6007 II KV160', motKv: 160, motR: 0.178, motI0: 0.5, m: 0.159 }
+};
+const FOLD_PROPS = [
+  { name: 'GM 22 × 14″', D: 0.5588, H: 0.3556, hub82: { D: 0.598, H: 0.391 } }, { name: 'GM 20 × 13″', D: 0.508, H: 0.330 },
+  { name: 'GM 18 × 13″', D: 0.457, H: 0.330 }, { name: 'Falcon 22 × 12″', D: 0.5588, H: 0.3048 }
+];
+// Nächster kaufbarer Klapppropeller zu propD und propPitch. Kaufbar, wenn D − 13 mm ≤ propD ≤ D + 50 mm (ein größeres Mittelstück
+// vergrößert den wirksamen Durchmesser, D_eff = D + 2·Δr der Blattbolzen, Fehlerliste L17) und die Steigung höchstens 30 mm von
+// H·propD/D abweicht (gleiche Blattwinkel am größeren Radius)
+function propBuyable(P) {
+  let best = null;
+  for (const f of FOLD_PROPS) {
+    const Hs = f.H * P.propD / f.D, ok = P.propD >= f.D - 0.013 && P.propD <= f.D + 0.05 && Math.abs(P.propPitch - Hs) <= 0.03;
+    const score = (ok ? 0 : 1) + Math.abs(P.propD - f.D) + Math.abs(P.propPitch - Hs);
+    if (!best || score < best.score) best = { ...f, ok, Hs, score };
+  }
+  return best;
+}
+// Motorwerte besser als die Datenblätter vergleichbarer Pancake-Motoren (bei Kv ≤ 300: I₀ ≥ 0,5 A und R ≥ 0,08 Ω)
+const motorIdeal = P => P.motKv <= 300 && (P.motI0 < 0.5 || P.motR < 0.08);
+// Wirkungsgradkette (Antriebsmodell 'model') gegen Propeller-Kennfeld und Motormodell im geraden Reiseflug: Gesamtwirkungsgrade
+// mit Einbauverlust und Unsicherheitsfaktor wie in propulsion (core.js), Antriebsleistung ohne Leitungsverlust
+function propChainDev(C) {
+  if (C.P.propModel !== 'model' || !C.lvl || !(C.lvl.Dtot > 0)) return null;
+  const op = propOperate(C, C.lvl.Dtot, C.P.v, C.rho); if (!op || !op.ok || !(op.etaTot > 0)) return null;
+  const etaMap = op.etaTot * (C.motor ? C.motor.eta : 1) * C.k.eta, TV = C.lvl.Dtot * C.P.v;
+  return { etaChain: C.lvl.eta, etaMap, dev: C.lvl.eta / etaMap - 1, pChain: TV / C.lvl.eta, pMap: TV / etaMap };
 }

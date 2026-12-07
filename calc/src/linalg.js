@@ -201,8 +201,10 @@ function eigReal(A0) {
           else { wr[nn - 1] = wr[nn] = x + p; wi[nn - 1] = -(wi[nn] = z); }
           nn -= 2;
         } else {
-          if (its === 60) throw new Error('Eigenwerte konvergieren nicht');
-          if (its === 10 || its === 20) { t += x; for (let i = 1; i <= nn; i++) a[i][i] -= x; const s = Math.abs(a[nn][nn - 1]) + Math.abs(a[nn - 1][nn - 2]); y = x = 0.75 * s; w = -0.4375 * s * s; }
+          // Ausnahmeverschiebung alle 10 Schritte und Grenze 30·n wie LAPACK (dhseqr): Matrizen mit vielen gleichen Eigenwerten
+          // (Luftkraft-Verzögerungszustände der Flatterrechnung) konvergierten mit nur zwei Verschiebungen und 60 Schritten je nach Rundung nicht
+          if (its >= Math.max(60, 30 * n)) throw new Error('Eigenwerte konvergieren nicht');
+          if (its > 0 && its % 10 === 0) { t += x; for (let i = 1; i <= nn; i++) a[i][i] -= x; const s = Math.abs(a[nn][nn - 1]) + Math.abs(a[nn - 1][nn - 2]); y = x = 0.75 * s; w = -0.4375 * s * s; }
           ++its;
           let m, p = 0, q = 0, r = 0, z = 0;
           for (m = nn - 2; m >= l; m--) {

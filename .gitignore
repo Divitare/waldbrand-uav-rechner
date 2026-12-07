@@ -3,6 +3,7 @@ node_modules/
 .dev.vars
 # Erzeugt von npm run build
 public/index.html
+public/datcom.wasm
 dist/
 calc/tests/_model.cjs
 calc/tests/out/

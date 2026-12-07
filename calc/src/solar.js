@@ -8,14 +8,16 @@
    - Biegung: jede Zelle folgt der gewölbten Oberseite. Zulässig sind
        Stich f ≤ β·l (f: größter Abstand der Kontur von der Sehne zwischen
        Zellanfang und -ende, l Zelllänge; Vorgabe β = 10 % je Zelle) und
-       örtliche Randdehnung ε = κ·t/2 ≤ ε_zul (κ aus dem Stich über ein
-       Zwölftel der Zelllänge, rund 1 cm: κ = 8·f_s/s², s = l/12; ε_zul = 0,10 %
-       nach Rion u. a. 2009: 136 MPa Bemessungsspannung bei E = 130 GPa).
+       örtliche Randdehnung ε = κ·t/2 ≤ ε_zul (κ: größte örtliche Krümmung der
+       Kontur über die Zelle, Kreis durch benachbarte Punkte der Splinetabelle;
+       ε_zul = 0,10 % nach Rion u. a. 2009: 136 MPa Bemessungsspannung bei E = 130 GPa).
      Gleichwertiger Biegeradius ρ = l²/(8f); bei f = β·l ist ε = 4·β·t/l.
      Für jede örtliche Flügeltiefe c gibt das ein Zellband [x_vorn, x_hinten]
      auf der Profiloberseite (größter zusammenhängender Bereich zulässiger
-     Zelllagen), je Profil verschieden. Weitere Grenzen: frühester Beginn und
-     spätestes Ende (Eingabe), Ruderachsen.
+     Zelllagen; Grenzen an Stich und Dehnung genau, nicht am Raster), je Profil
+     verschieden. Weitere Grenzen: frühester Beginn und spätestes Ende (Eingabe),
+     Ruderachsen. Der Modulrand (Laminat ohne Zelle) darf über das Zellband ragen,
+     wo Biegung, Dehnung oder das späteste Zellende begrenzen, nie über eine Ruderachse.
    - Module: Die Zellen sitzen in rechteckigen, laminierten Modulen. Ein Modul
      ist N Zellen lang (in Spannweitenrichtung) und M Zellen tief, mit Rand e
      und Zellabstand g: Länge L_M = N·l + (N−1)·g + 2e, Tiefe D_M = M·l + (M−1)·g + 2e.
@@ -24,15 +26,17 @@
      ganze Spannweite, Kalibriermodul 125 × 750 mm; Oettershagen u. a. 2016:
      Teilflächen mit 12 und 20 Zellen).
      Ein Modul ist gerade: Es liegt auf ganzer Länge im Zellband, darf dazu um
-     höchstens 10° gegen die Querachse gedreht sein (Zuspitzung, Pfeilung), überquert
-     keine Teilung und kein Ruder. Einzelzellen sind der Sonderfall N = M = 1, e = 0.
+     höchstens 10° gegen die Querachse gedreht sein (Zuspitzung, Pfeilung; nur wenn so mehr
+     Modulreihen passen), überquert keine Teilung, keinen Knick der Grundform und kein Ruder.
+     Einzelzellen sind der Sonderfall N = M = 1, e = 0.
    - Belegung von der Wurzel nach außen: an jeder Stelle die Modullänge (bis
      N_max, ab N_min) mit den meisten Zellen je Meter Spannweite; dahinter so
      viele Modulreihen, wie in das über die Modullänge gemeinsame Zellband passen:
      m = ⌊(L_B + g_M)/(D_M + g_M)⌋, L_B Bogenlänge, g_M Modulabstand.
    - Zellen auf Rudern (wahlweise): eigene Module hinter der Drehachse, nie über sie hinweg.
-   - Freiräume: Rumpf an der Wurzel, Flügelspitze, äußere Flügelteilung,
-     wahlweise Querruder und Höhenruder (Zellen enden vor der Drehachse).
+   - Freiräume: Rumpf an der Wurzel, Flügelspitze, äußere Flügelteilung, Knick der
+     Grundform (Zuspitzung, V-Form und Verwindung beginnen dort), wahlweise Querruder
+     und Höhenruder (Zellen enden vor der Drehachse).
    - Modi: so viele Zellen wie passen, vorgegebene Anzahl, oder Fläche frei
      eingegeben (nur für Vergleichsrechnungen; gemeldet, wenn mehr Fläche
      eingegeben ist, als ganze Module belegen können).
@@ -101,7 +105,11 @@ function foilUpper(f) {
     const t = T * i / (UP_N - 1); X[i] = i === 0 ? sh.x[0] : i === UP_N - 1 ? sh.x[sh.x.length - 1] : Math.max(X[i - 1] + 1e-9, sx(t)); Y[i] = sy(t);
     if (i) S[i] = S[i - 1] + Math.hypot(X[i] - X[i - 1], Y[i] - Y[i - 1]);
   }
-  U = { key, X, Y, S, L: S[UP_N - 1] }; upCache.set(key, U);
+  // örtliche Krümmung (Einheitstiefe) je Stützstelle: Kreis durch die Nachbarpunkte i − 2, i, i + 2 (Enden kopiert)
+  const K = new Float64Array(UP_N);
+  for (let i = 2; i < UP_N - 2; i++) { const ax = X[i] - X[i - 2], ay = Y[i] - Y[i - 2], bx = X[i + 2] - X[i], by = Y[i + 2] - Y[i], cx = X[i + 2] - X[i - 2], cy = Y[i + 2] - Y[i - 2]; K[i] = 2 * Math.abs(ax * by - ay * bx) / (Math.hypot(ax, ay) * Math.hypot(bx, by) * Math.hypot(cx, cy) || 1); }
+  K[0] = K[1] = K[2]; K[UP_N - 1] = K[UP_N - 2] = K[UP_N - 3];
+  U = { key, X, Y, S, K, L: S[UP_N - 1] }; upCache.set(key, U);
   return U;
 }
 const upIdx = (A, v) => { let lo = 0, hi = A.length - 1; if (v <= A[0]) return 0; if (v >= A[hi]) return hi - 1; while (hi - lo > 1) { const k = (lo + hi) >> 1; if (A[k] > v) hi = k; else lo = k; } return lo; };
@@ -117,7 +125,8 @@ function upSag(U, sa, sb) {
   return m;
 }
 /* Zulässige Zelllagen für eine Zelle der bezogenen Länge λ = l/c (Bogenlänge, Einheitstiefe).
-   beta: zulässiger Stich je Zelllänge, q = ε_zul·l/t, also κ_zul = 2q/λ (bezogene Krümmung, über λ/12 gemessen),
+   beta: zulässiger Stich je Zelllänge, q = ε_zul·l/t, also κ_zul = 2q/λ (bezogene Krümmung, örtlich: größter Wert der
+   Tabelle U.K über die Zelle),
    xa, xb: frühester Beginn und spätestes Ende als Tiefenanteil.
    Ergebnis: größter zusammenhängender Bereich zulässiger Zellanfänge [s0, s1 − λ], dazu die Gründe
    für die Grenzen vorn und hinten ('bend' Stich, 'strain' Dehnung, 'limit' Eingabe). */
@@ -125,25 +134,26 @@ const bendCache = new Map();
 function bendScan(U, lam, beta, q, xa, xb) {
   const key = `${U.key}|${lam.toFixed(3)}|${beta}|${q.toFixed(4)}|${xa.toFixed(3)}|${xb.toFixed(3)}`;
   if (bendCache.has(key)) return bendCache.get(key);
-  const sA = upS(U, xa), sB = upS(U, xb), ds = lam / 25, l4 = lam / 12, kLim = 2 * q / lam;
+  const sA = upS(U, xa), sB = upS(U, xb), ds = lam / 25, kLim = 2 * q / lam;
+  // Zelle ab s: größte örtliche Krümmung über ihre Bogenlänge (Tabelle U.K), Stich je Zelllänge; why 1 Stich, 2 Dehnung
+  const kapOf = s => { let km = 0; const j1 = upIdx(U.S, s + lam) + 1; for (let j = upIdx(U.S, s); j <= j1; j++) if (U.K[j] > km) km = U.K[j]; return km; };
+  const test = s => { const f = upSag(U, s, s + lam) / lam, k = kapOf(s); return { f, k, why: f > beta ? 1 : k > kLim ? 2 : 0 }; };
   let r = null;
   if (sB - sA >= lam) {
-    const n = Math.floor((sB - sA - lam) / ds + 1e-9) + 1, w4 = Math.max(0, Math.round((lam - l4) / ds)), k4 = new Float64Array(n + w4 + 1);
-    for (let k = 0; k < k4.length; k++) { const s = sA + k * ds; k4[k] = s + l4 <= sB + 1e-12 ? 8 * upSag(U, s, s + l4) / (l4 * l4) : 0; }
-    const ok = new Uint8Array(n), why = new Uint8Array(n), sag = new Float64Array(n), kap = new Float64Array(n);
-    for (let i = 0; i < n; i++) {
-      const s = sA + i * ds; sag[i] = upSag(U, s, s + lam) / lam;
-      let km = 0; for (let k = i; k <= i + w4; k++) if (k4[k] > km) km = k4[k];
-      kap[i] = km;
-      const b = sag[i] > beta, e = km > kLim; ok[i] = !b && !e; why[i] = b ? 1 : e ? 2 : 0;
-    }
+    // Zellanfänge im Raster ds, dazu als letzter Anfang sB − λ: das Band reicht bis an die Eingabegrenze
+    const n0 = Math.floor((sB - sA - lam) / ds + 1e-9) + 1, n = n0 + (sA + (n0 - 1) * ds < sB - lam - 1e-9 ? 1 : 0), sAt = i => Math.min(sA + i * ds, sB - lam);
+    const T = []; for (let i = 0; i < n; i++) T.push(test(sAt(i)));
     let best = null;
-    for (let i = 0; i < n;) { if (!ok[i]) { i++; continue; } let j = i; while (j + 1 < n && ok[j + 1]) j++; if (!best || j - i > best[1] - best[0]) best = [i, j]; i = j + 1; }
+    for (let i = 0; i < n;) { if (T[i].why) { i++; continue; } let j = i; while (j + 1 < n && !T[j + 1].why) j++; if (!best || j - i > best[1] - best[0]) best = [i, j]; i = j + 1; }
     if (best) {
-      const [i0, i1] = best, rs = k => (k < 0 || k >= n ? 'limit' : why[k] === 1 ? 'bend' : why[k] === 2 ? 'strain' : 'limit');
-      let fMax = 0, kMax = 0; for (let i = i0; i <= i1; i++) { fMax = Math.max(fMax, sag[i]); kMax = Math.max(kMax, kap[i]); }
-      const s0 = sA + i0 * ds, s1 = sA + i1 * ds + lam;
-      r = { s0, s1, x0: upX(U, s0), x1: upX(U, s1), why0: rs(i0 - 1), why1: rs(i1 + 1), fMax, kMax };
+      const [i0, i1] = best, rs = k => (k < 0 || k >= n ? 'limit' : T[k].why === 1 ? 'bend' : T[k].why === 2 ? 'strain' : 'limit');
+      // Grenzen an Stich und Dehnung zwischen zwei Rasterpunkten durch Halbieren genau bestimmen
+      let s0 = sAt(i0), s1 = sAt(i1);
+      if (i0 > 0) { let a = sAt(i0 - 1), b = s0; for (let it = 0; it < 30; it++) { const m = (a + b) / 2; if (test(m).why) a = m; else b = m; } s0 = b; }
+      if (i1 < n - 1) { let a = s1, b = sAt(i1 + 1); for (let it = 0; it < 30; it++) { const m = (a + b) / 2; if (test(m).why) b = m; else a = m; } s1 = a; }
+      let fMax = 0, kMax = 0; for (let i = i0; i <= i1; i++) { fMax = Math.max(fMax, T[i].f); kMax = Math.max(kMax, T[i].k); }
+      const e0 = test(s0), e1 = test(s1); fMax = Math.max(fMax, e0.f, e1.f); kMax = Math.max(kMax, e0.k, e1.k);
+      r = { s0, s1: s1 + lam, x0: upX(U, s0), x1: upX(U, s1 + lam), why0: rs(i0 - 1), why1: rs(i1 + 1), fMax, kMax };
     }
   }
   if (bendCache.size > 6000) bendCache.clear();
@@ -157,17 +167,22 @@ const flatCache = new Map();
 function flatScan(U, lamD, dRel, xa, xb) {
   const key = `${U.key}|${lamD.toFixed(3)}|${dRel.toFixed(5)}|${xa.toFixed(3)}|${xb.toFixed(3)}`;
   if (flatCache.has(key)) return flatCache.get(key);
-  const sA = upS(U, xa), sB = upS(U, xb), ds = lamD / 25;
+  const sA = upS(U, xa), sB = upS(U, xb), ds = lamD / 25, bad = s => !(upSag(U, s, s + lamD) <= dRel);
   let r = null;
   if (sB - sA >= lamD) {
-    const n = Math.floor((sB - sA - lamD) / ds + 1e-9) + 1, sag = new Float64Array(n);
-    for (let i = 0; i < n; i++) { const s = sA + i * ds; sag[i] = upSag(U, s, s + lamD); }
+    // Modulanfänge im Raster ds, dazu als letzter Anfang sB − λ_D (Band bis an die Eingabegrenze)
+    const n0 = Math.floor((sB - sA - lamD) / ds + 1e-9) + 1, n = n0 + (sA + (n0 - 1) * ds < sB - lamD - 1e-9 ? 1 : 0), sAt = i => Math.min(sA + i * ds, sB - lamD), sag = new Float64Array(n);
+    for (let i = 0; i < n; i++) { const s = sAt(i); sag[i] = upSag(U, s, s + lamD); }
     let best = null;
     for (let i = 0; i < n;) { if (!(sag[i] <= dRel)) { i++; continue; } let j = i; while (j + 1 < n && sag[j + 1] <= dRel) j++; if (!best || j - i > best[1] - best[0]) best = [i, j]; i = j + 1; }
     if (best) {
       const [i0, i1] = best; let fMax = 0; for (let i = i0; i <= i1; i++) fMax = Math.max(fMax, sag[i]);
-      const s0 = sA + i0 * ds, s1 = sA + i1 * ds + lamD;
-      r = { s0, s1, x0: upX(U, s0), x1: upX(U, s1), why0: i0 > 0 ? 'dev' : 'limit', why1: i1 < n - 1 ? 'dev' : 'limit', fMax };
+      // Grenzen an der Abweichung zwischen zwei Rasterpunkten durch Halbieren genau bestimmen
+      let s0 = sAt(i0), s1 = sAt(i1);
+      if (i0 > 0) { let a = sAt(i0 - 1), b = s0; for (let it = 0; it < 30; it++) { const m = (a + b) / 2; if (bad(m)) a = m; else b = m; } s0 = b; }
+      if (i1 < n - 1) { let a = s1, b = sAt(i1 + 1); for (let it = 0; it < 30; it++) { const m = (a + b) / 2; if (bad(m)) b = m; else a = m; } s1 = a; }
+      fMax = Math.max(fMax, upSag(U, s0, s0 + lamD), upSag(U, s1, s1 + lamD));
+      r = { s0, s1: s1 + lamD, x0: upX(U, s0), x1: upX(U, s1 + lamD), why0: i0 > 0 ? 'dev' : 'limit', why1: i1 < n - 1 ? 'dev' : 'limit', fMax };
     }
   }
   if (flatCache.size > 6000) flatCache.clear();
@@ -224,11 +239,13 @@ function facetGeom(U, c, sFront, m, lamD, lamG) {
 /* Module auf einer Flügelhälfte. geo: { h, yR, yT, bans [[y0, y1]], breaks (Stellen, an denen sich das Band
    sprunghaft ändert), band(y) → { xs, xe } (Beginn und Ende der belegbaren Zone in Flugrichtung, absolut; null wenn
    keine), arcLen(y, xa, xb) → Bogenlänge der Oberseite }. ms: Modulformat (modSpec).
-   Ergebnis: Module { y0, y1, n (Zellen lang), m (Reihen), t (Drehung dx/dy), x0 (Vorderkante bei y0), k (Bogen/Tiefe) }
+   Ergebnis: Module { y0, y1, n (Zellen lang), m (Reihen), t (Drehung dx/dy), x0 (Vorderkante bei y0), k (Bogen/Tiefe) };
+   ein gedrehtes Modul ist ein starres Rechteck, y1 − y0 = L·cos φ + (m·D + (m − 1)·g_M)·|sin φ| (Grundfläche aller Reihen),
    und daraus Zellspalten { y0, y1, w, l, n, x0, k, xs: Zellanfänge in Flugrichtung } für Zeichnung, Schatten, Massen. */
 function packModules(geo, spec, ms, g) {
   const { yR, yT, bans, breaks } = geo, s = spec.s;
-  const slot = (ya, yb) => {
+  // tFix: nur diese Drehung prüfen (Grundfläche eines gedrehten Moduls)
+  const slot = (ya, yb, tFix) => {
     // Stützstellen: beide Enden und innen mindestens alle s/3 (bei einer Zelle wie bisher sechs Abschnitte)
     const pts = [ya, yb], nIn = Math.max(6, Math.ceil((yb - ya) / (s / 3))); for (let k = 1; k < nIn; k++) pts.push(ya + (yb - ya) * k / nIn);
     for (const y of breaks) if (y > ya && y < yb) pts.push(y - 1e-7, y + 1e-7);
@@ -236,7 +253,8 @@ function packModules(geo, spec, ms, g) {
     for (const y of pts) { const b = geo.band(y); if (!b || !(b.xe > b.xs)) return null; B.push([y - ya, b.xs, b.xe]); }
     // Drehung: keine (Einzelzellen, Kanten in Flugrichtung) oder entlang Vorder-, Hinterkante bzw. Mitte des Bands
     const ts = [0];
-    if (ms.rot > 0 && yb - ya > 1e-6) {
+    if (tFix !== undefined) ts[0] = tFix;
+    else if (ms.rot > 0 && yb - ya > 1e-6) {
       const tm = Math.tan(ms.rot * DEG), first = B[0], last = B[1], dy = yb - ya;
       for (const t of [(last[1] - first[1]) / dy, (last[2] - first[2]) / dy, (last[1] + last[2] - first[1] - first[2]) / (2 * dy)]) ts.push(clamp(t, -tm, tm));
     }
@@ -248,7 +266,9 @@ function packModules(geo, spec, ms, g) {
       let L = Infinity; for (const [u] of B) L = Math.min(L, geo.arcLen(ya + u, lo + t * u, hi + t * u));
       // Bogenlänge senkrecht zur Modulachse: bei Drehung um φ ist das Modul in Flugrichtung um 1/cos φ tiefer
       const cphi = 1 / Math.hypot(1, t), m = Math.max(0, Math.floor((L * cphi + ms.gm + 1e-9) / (ms.D + ms.gm)));
-      if (m > 0 && (!best || m > best.m || (m === best.m && hi - lo > best.W))) best = { m, t, x0: lo, W: hi - lo, k: L / (hi - lo), cphi };
+      // gedreht nur, wenn mehr Modulreihen passen; bei gleicher Zahl die kleinste Drehung (t = 0 wird zuerst geprüft). Die
+      // Breite W entscheidet nicht: das Modul liegt immer vorn (lo), mehr Breite ist nur Luft dahinter
+      if (m > 0 && (!best || m > best.m || (m === best.m && Math.abs(t) < Math.abs(best.t) - 1e-12))) best = { m, t, x0: lo, W: hi - lo, k: L / (hi - lo), cphi };
     }
     return best;
   };
@@ -262,31 +282,60 @@ function packModules(geo, spec, ms, g) {
     let pick = null;
     for (let n = ms.nMax; n >= ms.nMin; n--) {
       const L = ms.L(n); if (y + L > lim + 1e-9) continue;
-      const r = slot(y, y + L); if (!r) continue;
-      const dens = n * r.m * ms.rows / (L + ms.gm);
-      if (!pick || dens > pick.dens + 1e-9) pick = { n, L, dens, ...r };
+      let r = slot(y, y + L), Lf = L; if (!r) continue;
+      if (r.t !== 0) {
+        // gedreht: starres Rechteck, in Spannweitenrichtung L·cos φ + (m·D + (m − 1)·g_M)·|sin φ| breit; das Band über die ganze
+        // Breite mit derselben Drehung erneut prüfen, sonst weniger Reihen; ungedreht, wenn das gleich viele Reihen gibt
+        const sp = Math.abs(r.t) * r.cphi, fp = mm => L * r.cphi + (mm * ms.D + (mm - 1) * ms.gm) * sp;
+        let q = null;
+        for (let mm = r.m; mm >= 1 && !q; mm--) { const lf = fp(mm); if (y + lf > lim + 1e-9) continue; const r2 = slot(y, y + lf, r.t); if (r2 && r2.m >= mm) q = { ...r2, m: mm, Lf: lf }; }
+        const r0 = slot(y, y + L, 0);
+        if (!q || (r0 && r0.m >= q.m)) { if (!r0) continue; r = r0; } else { r = q; Lf = q.Lf; }
+      }
+      const dens = n * r.m * ms.rows / (Lf + ms.gm);
+      if (!pick || dens > pick.dens + 1e-9) pick = { n, L, Lf, dens, ...r };
     }
     if (!pick) {
       // hier passt nichts: bis zur nächsten Sperrzone springen, sonst in kleinen Schritten weiter (Querruderende, Biegung)
       if (lim < yT && y + ms.L(ms.nMin) > lim + 1e-9) { y = lim; continue; }
       y += 0.005; continue;
     }
-    mods.push({ y0: y, y1: y + pick.L, n: pick.n, m: pick.m, rows: ms.rows, t: pick.t, x0: pick.x0, k: pick.k, L: pick.L, D: ms.D, e: ms.e, cphi: pick.cphi });
-    y += pick.L + ms.gm;
+    mods.push({ y0: y, y1: y + pick.Lf, n: pick.n, m: pick.m, rows: ms.rows, t: pick.t, x0: pick.x0, k: pick.k, L: pick.L, D: ms.D, e: ms.e, cphi: pick.cphi });
+    y += pick.Lf + ms.gm;
   }
-  // Zellspalten: je Zelle in Spannweitenrichtung eine Spalte, darin alle Zellen der Modulreihen hintereinander
+  // Zellspalten: je Zelle in Spannweitenrichtung eine Spalte, darin alle Zellen der Modulreihen hintereinander (gedrehte Module:
+  // Zellen achsparallel und gestuft an der Vorderkante, Spalten ab y0; die Ecken der Module gibt modRowsOf als Rechteck)
   const cols = [];
   mods.forEach((md, im) => {
     for (let i = 0; i < md.n; i++) {
       const c0 = md.y0 + md.e + i * (s + g), u = c0 + s / 2 - md.y0, xf = md.x0 + md.t * u, xs = [];
       for (let r = 0; r < md.m; r++) for (let j = 0; j < md.rows; j++) xs.push(xf + (r * (md.D + ms.gm) + md.e + j * (s + g)) / (md.k * md.cphi));
-      cols.push({ y0: c0, y1: c0 + s, w: s, l: s / md.cphi, n: xs.length, x0: xs[0], k: md.k, xs, mod: im });
+      // a: Anteil jeder Zelle am Modullaminat (Einzelzellen (s + g)·(l + g), sonst L_M·D_M gleichmäßig auf die Zellen)
+      cols.push({ y0: c0, y1: c0 + s, w: s, l: s / md.cphi, n: xs.length, x0: xs[0], k: md.k, xs, mod: im, a: ms.type === 'cell' ? (s + g) * (s / md.cphi + g) : md.L * ms.D / (md.n * ms.rows) });
     }
   });
   return { mods, cols };
 }
 // Anfang der i-ten Zelle einer Spalte in Flugrichtung (Spalten ohne Liste: gleichmäßig mit Zellabstand g)
 const colCellX = (c, i, g) => (c.xs ? c.xs[i] : c.x0 + i * (c.l + g) / c.k);
+/* Belegte Modulreihen eines Moduls (für CAD-Export und Zeichnung): je Reihe r die Zellen in Spannweitenrichtung (n), die
+   belegten Zellen (cells), y-Bereich und vier Ecken [y, x] in der Draufsicht (x in Flugrichtung ab Wurzel-Vorderkante;
+   vorn innen, vorn außen, hinten außen, hinten innen). Jede Reihe ist ein starres Rechteck: Achse a = (cos φ, sin φ),
+   Tiefe d = (−sin φ, cos φ), tan φ = t; Ecke F_0 + α·a + (β/k)·d mit F_0 vorn innen auf der Vorderlinie x0 + t·(y − y0)
+   (y0 + D_ges·sin φ/k bei t > 0, sonst y0), α = 0 … L, β = r·(D + g_M) … + D in Bogenlänge, in der Draufsicht durch den
+   Bogenfaktor k verkürzt (wie in packModules: in Flugrichtung β/(k·cos φ)); so liegt das Rechteck in der Grundfläche des
+   Moduls und im Zellband. Gedreht folgt es damit einem gepfeilten Band wie eine Bahn entlang der Erzeugenden der Fläche. Bei
+   fester Zellzahl endet eine teilweise belegte Reihe hinter ihrer letzten belegten Zelle (Länge L(n) der belegten Zellen). */
+function modRowsOf(md, so) {
+  const s = so.spec.s, g = so.g, gm = so.ms.gm, cp = md.cphi || 1, sp = md.t * cp, k = md.k || 1, out = [];
+  const F0 = md.y0 + (md.t > 0 ? (md.m * md.D + (md.m - 1) * gm) * sp / k : 0), at = (al, be) => { const ya = F0 + al * cp; return [ya - be * sp / k, md.x0 + md.t * (ya - md.y0) + be * cp / k]; };
+  for (let r = 0; r < md.m; r++) {
+    const n = md.rowSpan ? md.rowSpan[r] : md.n, cells = md.rowCells ? md.rowCells[r] : md.n * md.rows; if (!(n > 0)) continue;
+    const L = n * s + (n - 1) * g + 2 * md.e, b0 = r * (md.D + gm), b1 = b0 + md.D, corners = [at(0, b0), at(L, b0), at(L, b1), at(0, b1)], ys = corners.map(p => p[0]);
+    out.push({ r, n, cells, y0: Math.min(...ys), y1: Math.max(...ys), corners });
+  }
+  return out;
+}
 // Zellen zählen (höchstens limitHalf je Hälfte, von der Wurzel nach außen); aMod: belegte Modulfläche (Laminat, für die Masse)
 function colsSummary(cols, spec, g, h, limitHalf, ms) {
   let left = limitHalf == null ? Infinity : Math.max(0, Math.floor(limitHalf));
@@ -295,8 +344,43 @@ function colsSummary(cols, spec, g, h, limitHalf, ms) {
   const n = used.reduce((q, c) => q + c.n, 0);
   // je Zelle ihr Anteil am Modul: Einzelzellen (l+g)², sonst Modulfläche L·D gleichmäßig auf seine Zellen verteilt
   const per = ms && ms.type !== 'cell' ? (L, nn) => L * ms.D / (nn * ms.rows) : () => (spec.s + g) * (spec.s + g);
-  const aMod = ms && ms.type !== 'cell' && ms.mods ? used.reduce((q, c) => { const md = ms.mods[c.mod]; return q + c.n * per(md.L, md.n); }, 0) : used.reduce((q, c) => q + c.n * (c.w + g) * (c.l + g), 0);
+  const aMod = used.reduce((q, c) => q + c.n * (c.a ?? (ms && ms.type !== 'cell' && ms.mods ? per(ms.mods[c.mod].L, ms.mods[c.mod].n) : (c.w + g) * (c.l + g))), 0);
   return { cols: used, n, a: n * spec.A, aMod, eta: used.length ? used[used.length - 1].y1 / h : 0 };
+}
+/* Solarmodule als Masse einer Flügelhälfte: je belegte Zelle ihr Anteil am Modullaminat (Fläche a wie in colsSummary) im
+   Zellmittelpunkt, in Spannweitenrichtung gleichmäßig über die Zellbreite. Fläche frei eingegeben: nach der Tiefe von der
+   Wurzel bis η = eta im mittleren Zellband (wie die Flächenverteilung in solarLayout), 20 Streifen. Je Stück: a (m², eine
+   Hälfte), y0, y1, x (Mitte in Flugrichtung ab Wurzel-Vorderkante), xr (Tiefenanteil), d (Tiefe in Flugrichtung, m).
+   Gemeinsam für Schwerpunkt und Trägheit (layout.js), Biegeentlastung (core.js), Aeroelastik (aeroel.js) und Transportstücke. */
+const solPieceCache = new WeakMap();
+function solarPieces(C) {
+  const so = C.solar; if (!so) return [];
+  const hit = solPieceCache.get(so); if (hit && hit.pf === C.pf) return hit.p;
+  const pf = C.pf, h = pf.b / 2, out = [];
+  if (so.mode !== 'area' && so.colsHalf.length) {
+    for (const c of so.colsHalf) {
+      const e = clamp((c.y0 + c.y1) / 2 / h, 0, 1), ch = pf.chordAt(e), xl = pf.xLE(e), dx = c.l / c.k;
+      for (let i = 0; i < c.n; i++) { const x = colCellX(c, i, so.g) + dx / 2; out.push({ a: c.a, y0: c.y0, y1: c.y1, x, xr: (x - xl) / ch, d: dx }); }
+    }
+  } else if (so.aMod > 0) {
+    const N = 20, e1 = clamp(so.eta, 0.01, 1), xm = (so.x0 + so.x1) / 2, tmp = []; let w = 0;
+    for (let i = 0; i < N; i++) { const ea = i / N * e1, eb = (i + 1) / N * e1, em = (ea + eb) / 2, ch = pf.chordAt(em); tmp.push([ch * (eb - ea), ea * h, eb * h, em, ch]); w += ch * (eb - ea); }
+    for (const [ww, y0, y1, em, ch] of tmp) out.push({ a: so.aMod / 2 * ww / w, y0, y1, x: pf.xLE(em) + xm * ch, xr: xm, d: (so.x1 - so.x0) * ch });
+  }
+  solPieceCache.set(so, { pf, p: out });
+  return out;
+}
+// Solarmasse einer Hälfte zwischen ya und yb (kg; jede Zelle gleichmäßig über ihre Breite), dazu Schwerpunkt xr und
+// gleichwertige Breite d = √(12·Varianz) in Tiefenrichtung, beide als Anteil der Tiefe c (ohne c: d = 0)
+function solarStrip(C, ya, yb, c) {
+  const sp = solarPieces(C), A = sp.reduce((q, p) => q + p.a, 0), k = A > 0 ? C.mass.solar / (2 * A) : 0;
+  let m = 0, mx = 0, mxx = 0;
+  for (const p of sp) {
+    const f = Math.max(0, Math.min(yb, p.y1) - Math.max(ya, p.y0)) / Math.max(1e-12, p.y1 - p.y0); if (!(f > 0)) continue;
+    const mm = k * p.a * f, dr = c ? p.d / c : 0; m += mm; mx += mm * p.xr; mxx += mm * (p.xr * p.xr + dr * dr / 12);
+  }
+  const xr = m > 0 ? mx / m : 0.5, v = m > 0 ? Math.max(0, mxx / m - xr * xr) : 0;
+  return { m, xr, d: Math.sqrt(12 * v) };
 }
 function solarLayout(P, C) {
   const pf = C.pf, tg = C.tail, h = pf.b / 2, spec = cellSpec(P), g = clamp((P.cellGap ?? 2) / 1000, 0, 0.03), lim = bendLimits(P, spec), ms = modSpec(P, spec, g);
@@ -304,19 +388,26 @@ function solarLayout(P, C) {
   const U = foilUpper(C.foil);
   // Flügel: Zellband je Station aus der Biegung; auf der Querruderspannweite endet es vor der Drehachse (kein Modul
   // überquert sie). Mit Freigabe tragen die Querruder eigene Module hinter der Achse.
-  const onCtrl = !!P.cellsOnCtrl, aE0 = clamp(P.ailEta0, 0, 1), aE1 = clamp(P.ailEta1, aE0, 1), hinge = 1 - clamp(P.ailCf, 0.05, 0.6);
+  const onCtrl = !!P.cellsOnCtrl, rg = ctrlGeom(P), aE0 = rg.e0, aE1 = rg.e1, hinge = 1 - rg.E;
   const onAil = y => aE1 > aE0 && y >= aE0 * h - 1e-9 && y <= aE1 * h + 1e-9;
   const bandAt = y => { const e = clamp(y / h, 0, 1), c = pf.chordAt(e); return cellBand(C.foil, c, spec, lim, g, onAil(y) ? hinge - g / c : null); };
   const bandAil = y => { if (!onAil(y)) return null; const e = clamp(y / h, 0, 1), c = pf.chordAt(e); return cellBand(C.foil, c, spec, lim, g, null, hinge + g / c); };
   const bans = [];
   if (P.splits === 'outer' || P.splits === 'both') { const ys = clamp(P.splitEta, 0.05, 0.95) * h, w = Math.max(0, P.cellJointGap ?? 0.04) / 2; bans.push([ys - w, ys + w]); }
-  const absBand = f => y => { const b = f(y); if (!b) return null; const e = clamp(y / h, 0, 1), c = pf.chordAt(e), xl = pf.xLE(e); return { xs: xl + b.x0 * c, xe: xl + b.x1 * c }; };
+  // Knick der rect_taper-Grundform (Zuspitzung, V-Form, Verwindung beginnen bei η = e): kein Modul läuft darüber (Sperre so
+  // breit wie die Modulfuge)
+  if (pf.type === 'rect_taper' && pf.e > 0.005 && pf.e < 0.995 && (pf.lam < 1 - 1e-6 || Math.abs(P.dihedral || 0) > 1e-6 || Math.abs(pf.washout || 0) > 1e-6)) { const yk = pf.e * h, w = Math.max(ms.gm, 1e-3) / 2; bans.push([yk - w, yk + w]); }
+  // Belegbare Zone je Station für die Module. Gebogen darf der Modulrand (Laminat ohne Zelle, Breite e) über das Zellband
+  // ragen, wo Biegung oder Dehnung die Zellen begrenzen (vorn, hinten) oder die Eingabe „spätestes Zellende“ (hinten); nie über
+  // eine Ruderachse und nicht bei Modulen auf den Rudern (ov false)
+  const ovE = ms.type === 'cell' || lim.mount === 'flat' ? 0 : ms.e;
+  const absBand = (f, ov) => y => { const b = f(y); if (!b) return null; const e = clamp(y / h, 0, 1), c = pf.chordAt(e), xl = pf.xLE(e), o = ov ? ovE : 0; return { xs: xl + b.x0 * c - (b.why0 === 'strain' || b.why0 === 'bend' ? o : 0), xe: xl + b.x1 * c + (b.why1 === 'strain' || b.why1 === 'bend' || b.why1 === 'limit' ? o : 0) }; };
   const arcW = (y, xa, xb) => { const e = clamp(y / h, 0, 1), c = pf.chordAt(e), xl = pf.xLE(e); return c * (upS(U, (xb - xl) / c) - upS(U, (xa - xl) / c)); };
   const yR = clamp(P.cellRootGap ?? 0.1, 0, h), yT = h - clamp(P.cellTipGap ?? 0.03, 0, h);
   const breaks = [aE0 * h, aE1 * h, (pf.type === 'rect_taper' ? pf.e : 0) * h].filter(y => y > 0 && y < h);
   const merge = (A, B) => ({ mods: A.mods.concat(B.mods.map(md => ({ ...md, ctrl: true }))), cols: A.cols.concat(B.cols.map(c => ({ ...c, mod: c.mod + A.mods.length }))).sort((x, y) => x.y0 - y.y0 || x.x0 - y.x0) });
-  let packW = packModules({ h, yR, yT, bans, breaks, band: absBand(bandAt), arcLen: arcW }, spec, ms, g);
-  if (onCtrl && aE1 > aE0) packW = merge(packW, packModules({ h, yR: Math.max(yR, aE0 * h), yT: Math.min(yT, aE1 * h), bans, breaks: [], band: absBand(bandAil), arcLen: arcW }, spec, ms, g));
+  let packW = packModules({ h, yR, yT, bans, breaks, band: absBand(bandAt, true), arcLen: arcW }, spec, ms, g);
+  if (onCtrl && aE1 > aE0) packW = merge(packW, packModules({ h, yR: Math.max(yR, aE0 * h), yT: Math.min(yT, aE1 * h), bans, breaks: [], band: absBand(bandAil, false), arcLen: arcW }, spec, ms, g));
   const msW = { ...ms, mods: packW.mods };
   const maxW = colsSummary(packW.cols, spec, g, h, null, msW);
   // Kennwerte des Zellbands an Wurzel, Knick und Spitze (für Anzeige und Profilvergleich)
@@ -328,7 +419,7 @@ function solarLayout(P, C) {
   // Mitte für Träger und Seitenleitwerk frei
   let maxH = { cols: [], n: 0, a: 0, aMod: 0, eta: 0 }, bandH = null, packH = { mods: [], cols: [] };
   if (tg && tg.bh > 0 && tg.ch > 0) {
-    const hh = tg.bh / 2, eF = clamp(P.elevCf, 0.1, 1), hingeH = eF >= 0.999 ? 1 : 1 - eF, UH = foilUpper(C.tfoil);
+    const hh = tg.bh / 2, hingeH = rg.allE ? 1 : 1 - rg.Ee, UH = foilUpper(C.tfoil);
     bandH = cellBand(C.tfoil, tg.ch, spec, lim, g, hingeH < lim.x1 ? hingeH - g / tg.ch : null);
     const bandE = onCtrl && hingeH < lim.x1 ? cellBand(C.tfoil, tg.ch, spec, lim, g, null, hingeH + g / tg.ch) : null;
     const twin = C.cfg && C.cfg.nBoom > 1;
@@ -366,7 +457,18 @@ function solarLayout(P, C) {
   } else wing = { ...maxW, n: 2 * maxW.n, a: 2 * maxW.a, aMod: 2 * maxW.aMod };
   const mb = wing.band || meanBand(wing.cols) || meanBand(maxW.cols) || (bands[0].b ? [bands[0].b.x0, bands[0].b.x1] : [lim.x0, lim.x1]);
   // Module, die belegt sind (für Zeichnung und Zählung), mit der Zahl ihrer belegten Zellen
-  const usedMods = (pack, cols) => { const cnt = new Map(); for (const c of cols) cnt.set(c.mod, (cnt.get(c.mod) || 0) + c.n); return pack.mods.map((md, i) => ({ ...md, used: cnt.get(i) || 0 })).filter(md => md.used > 0); };
+  // je Modulreihe r die belegten Zellen (rowCells) und Zellen in Spannweitenrichtung (rowSpan): bei fester Zellzahl ist das
+  // letzte Modul nur teilweise belegt (die Zellen einer Spalte zählen Reihe für Reihe von vorn)
+  const usedMods = (pack, cols) => {
+    const u = new Map();
+    for (const c of cols) {
+      const md = pack.mods[c.mod], q = u.get(c.mod) || { n: 0, rc: new Array(md.m).fill(0), rs: new Array(md.m).fill(0) };
+      q.n += c.n;
+      for (let r = 0; r < md.m; r++) { const k = Math.min(md.rows, Math.max(0, c.n - r * md.rows)); q.rc[r] += k; if (k > 0) q.rs[r]++; }
+      u.set(c.mod, q);
+    }
+    return pack.mods.map((md, i) => { const q = u.get(i); return { ...md, used: q ? q.n : 0, rowCells: q ? q.rc : [], rowSpan: q ? q.rs : [] }; }).filter(md => md.used > 0);
+  };
   const modsHalf = mode === 'area' ? [] : usedMods(packW, wing.cols);
   // Höhenleitwerk: Anteil der Fläche wie eingegeben, höchstens so viel, wie ganze Module belegen können
   const htWant = clamp(P.htSolar / 100, 0, 0.95) * (tg ? tg.Sh : 0), htMax = 2 * maxH.a;

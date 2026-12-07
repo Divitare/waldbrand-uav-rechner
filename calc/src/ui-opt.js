@@ -90,7 +90,7 @@ function optRenderSide() {
   optRenderNow(b);
   const nR = optRuns(), ms = cfg.msEval || OPT_MS_EVAL, sec = n => { const s = n * ms / 1000 * 1.1; return s < 90 ? `${nf(Math.max(5, Math.round(s / 5) * 5), 0)} s` : `${nf(s / 60, 1)} min`; };
   $('#op-effort').innerHTML = Object.entries(OPT_EFFORT).map(([k, [l, n]]) => `<label><input type="radio" name="op-effort" value="${k}"${cfg.effort === k ? ' checked' : ''}> <span><b>${esc(l)}</b> <span class="muted">etwa ${sec(n)}</span></span></label>`).join('');
-  $('#op-run-note').textContent = `${nR} Läufe parallel mit je ${nf(OPT_EFFORT[cfg.effort][1], 0)} Rechnungen; sie tauschen ihre besten Entwürfe aus. ${cfg.msEval ? 'Zeiten aus der letzten Suche auf diesem Rechner.' : 'Die Zeiten gelten für einen schnellen Rechner.'} Die Seite bleibt bedienbar. Reicht es nicht, setzt „Weiterrechnen“ bei den besten Entwürfen an.`;
+  $('#op-run-note').textContent = `${nR} Läufe parallel mit je ${nf(OPT_EFFORT[cfg.effort][1], 0)} Rechnungen; sie tauschen ihre besten Entwürfe aus. ${cfg.msEval ? 'Zeiten aus der letzten Suche auf diesem Rechner.' : 'Die Zeiten gelten für einen schnellen Rechner.'} Die Seite bleibt bedienbar. Reicht es nicht, setzt „Weiterrechnen“ bei den besten Entwürfen an.${R && R.C && R.C.ov ? ' Ohne DATCOM-Vorrang: Die Suche ändert Eingaben, die in die DATCOM-Rechnung eingehen, und rechnet deshalb alle Entwürfe mit den Formeln des Rechners; die Hauptrechnung nutzt Digital DATCOM.' : ''}`;
   $('#op-more').hidden = !OPT.last || !!OPT.run;
   optRenderVars(b);
 }
@@ -432,9 +432,10 @@ function optRenderRes() {
   optRenderDiag();
   if (!res.sugs.length) { box.innerHTML = '<p class="note">Kein Vorschlag gefunden.</p>'; return; }
   const feas = res.sugs.filter(s => s.feasible).length;
-  $('#op-res-sub').textContent = feas
+  // Die Suche rechnet ohne DATCOM-Vorrang (sie ändert Eingaben der DATCOM-Rechnung); „jetzt“ ist derselbe Rechenweg
+  $('#op-res-sub').textContent = (feas
     ? `${res.sugs.length} ${res.sugs.length > 1 ? 'verschiedene Entwürfe' : 'Entwurf'}, ${feas === res.sugs.length ? 'alle zulässig' : feas + ' zulässig'}. Gezeigt sind nur Änderungen, die zählen: jede andere Größe bleibt beim jetzigen Wert, wenn das kaum Ziel kostet. ${stale ? 'Seit der Rechnung wurde das Modell geändert – die Vorschläge beziehen sich auf den Stand davor.' : ''}`
-    : 'Kein zulässiger Entwurf gefunden. Gezeigt ist der Entwurf, der den Anforderungen am nächsten kommt; die Tabelle darüber zeigt, woran es liegt.';
+    : 'Kein zulässiger Entwurf gefunden. Gezeigt ist der Entwurf, der den Anforderungen am nächsten kommt; die Tabelle darüber zeigt, woran es liegt.') + dcOhne(R && R.C);
   const W = Math.min(300, Math.max(220, (box.clientWidth || 640) - 40));
   box.innerHTML = res.sugs.map((s, i) => {
     const C = s.C || (s.C = buildCase({ ...spec.base, ...s.vals }, spec.comps));

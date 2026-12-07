@@ -23,12 +23,19 @@ RENDER.konfiguration = (R) => {
   // Bauraum: verletzte Prüfungen einzeln, sonst eine Zusammenfassung; Hinweise (Klapppropeller, Pylon, Gondel) immer
   const bz = C.bau;
   if (bz) {
-    for (const it of bz.items) if (it.sev === 'crit' || it.sev === 'warn') msg.push(pillF(it.sev, it.txt, it.k.startsWith('prop') || it.k === 'ground' ? 'bau-zone' : 'bau-tail'));
+    // Formel zu jeder Prüfung: Ruderaussparung, Leitwerksbock, Rückenhutze, Lage des Antriebs, Rechnung und Flügelkomponenten eigens,
+    // Einbauten, Propeller und Boden nach dem Schlüssel, sonst Heck, Leitwerk und Flügellage
+    const fidBau = it => ({ ctrlcut: 'ctrl-elev', tmount: 'drag-tail', fair: 'drag-fus', rail: 'bau-zone', pyl: 'bau-place', nac: 'bau-place', twin: 'bau-place', calc: 'mass-loop' })[it.k] || (it.k.startsWith('fit') ? 'bau-space' : it.k.startsWith('prop') || it.k.startsWith('ground') ? 'bau-zone' : it.k.startsWith('wingcomp') ? 'mass-cg' : 'bau-tail');
+    for (const it of bz.items) if (it.sev === 'crit' || it.sev === 'warn') msg.push(pillF(it.sev, it.txt, fidBau(it)));
     if (bz.ok) { const pz = bz.zone.filter(z => z.ok), near = pz.length ? Math.min(...pz.map(z => (z.rad < Infinity ? z.rad - bz.cl.r : z.ax - bz.cl.a))) : Infinity; msg.push(pillF('good', `Baubar: Propeller frei${fin(near) ? ` (knappster Abstand ${nf(near * 100, 1)} cm über dem Mindestmaß)` : ''}, Leitwerk und Rumpf stimmig`, 'bau-zone')); }
-    for (const it of bz.items) if (it.sev === 'info') msg.push(pillF('info', it.txt, it.k === 'ground' ? 'bau-zone' : 'bau-place'));
+    for (const it of bz.items) if (it.sev === 'info') msg.push(pillF('info', it.txt, fidBau(it)));
   }
-  if (ts && ts.boom && ts.boom.util > 1.001) msg.push(pill('info', `Leitwerksträger verstärkt: ${nf(ts.boom.linReq * 1000, 0)} g/m statt ${nf(P.boomLin * 1000, 0)} g/m (${esc(ts.boom.worst.name)})`));
-  if (ts && ts.cone && ts.cone.util > 1.001) msg.push(pill('info', `Rumpfröhre örtlich verstärkt (bis ${nf(ts.cone.util * 100, 0)} % des Mindest-Flächengewichts)`));
+  const bo = ts && ts.boom, cn = ts && ts.cone;
+  if (bo && bo.util > 1.001) msg.push(pillF('info', `Leitwerksträger verstärkt: ${nf(bo.linReq * 1000, 0)} g/m statt ${nf(P.boomLin * 1000, 0)} g/m ` +
+    (bo.by === 'Steifigkeit' ? `wegen der Steifigkeit (Leitwerk wirkt bei V_max sonst nur zu ${nf(bo.eta0 * 100, 0)} %, gefordert ${nf(ts.etaMin * 100, 0)} %)` : `wegen der Festigkeit (${bo.worst.name})`), 'tail-flex'));
+  if (bo && !bo.stiffOk) msg.push(pillF('crit', `Leitwerksträger zu dünn: auch als Vollstab wirkt das Leitwerk bei V_max nur zu ${nf(Math.min(bo.etaH, bo.etaV) * 100, 0)} % (gefordert ${nf(ts.etaMin * 100, 0)} %). Größeren Rohrdurchmesser wählen.`, 'tail-flex'));
+  if (cn && cn.util > 1.001) msg.push(pill('info', `Rumpfröhre örtlich verstärkt (bis ${nf(cn.util * 100, 0)} % des Mindest-Flächengewichts)`));
+  if (cn && cn.kS > 1.001) msg.push(pillF('info', `Rumpfröhre wegen der Steifigkeit ${nf((cn.kS - 1) * 100, 0)} % dicker (Leitwerk wirkt bei V_max sonst nur zu ${nf(cn.eta0 * 100, 0)} %, gefordert ${nf(ts.etaMin * 100, 0)} %)`, 'tail-flex'));
   if (C.np.kFlex < 0.9) msg.push(pillF('warn', `Weicher Träger: Höhenleitwerk wirkt bei Reisefahrt nur zu ${nf(C.np.kFlex * 100, 0)} %, Neutralpunkt wandert nach vorn`, 'tail-flex', 'sm'));
   $('#cf-msg').innerHTML = `<div class="flags">${msg.join('')}</div>`;
   $('#kpis-cf').innerHTML = [
@@ -52,15 +59,19 @@ function renderBau(R) {
 }
 function renderConfigMatrix(RR) {
   if (RR !== currentR()) return;
+  // Rumpfform und Motoranordnung gehen in die DATCOM-Rechnung ein: alle Felder mit den Formeln, Unterschiede gegen das Feld der
+  // aktuellen Wahl aus derselben Liste (gleicher Rechenweg; mit DATCOM-Vorrang läge sonst ein fester Versatz in jedem Feld)
   const P = S.params, list = cached('cfmat', () => configMatrix(P, S.comps)), cur = RR.C;
-  $('#cfm-sub').textContent = `Gleiche Auslegung, nur Rumpfform und Motor getauscht (${TAIL_TYPES[cur.cfg.tail].short}, Trimmung: ${(SEL.trimMode.find(t => t[0] === P.trimMode) || ['', ''])[1]}). Unterschied zur aktuellen Wahl in Klammern. Feld anklicken zum Übernehmen.`;
+  const ref = (list.find(x => x.fus === P.fusType && x.mot === P.motorPos) || list.find(x => x.fus === P.fusType && x.mot === cur.cfg.mot) || { C: cur }).C;
+  $('#cfm-sub').textContent = `Gleiche Auslegung, nur Rumpfform und Motor getauscht (${TAIL_TYPES[cur.cfg.tail].short}, Trimmung: ${(SEL.trimMode.find(t => t[0] === P.trimMode) || ['', ''])[1]}). Unterschied zur aktuellen Wahl in Klammern. Feld anklicken zum Übernehmen.` +
+    (cur.ov ? `${dcOhne(cur)} Aktuelle Wahl mit DATCOM: ${nf(cur.m, 2)} kg, ${nf(cur.pProp, 1)} W.` : '');
   const W = Math.max(150, Math.floor(($('#cf-matrix').clientWidth - 110) / 3) - 20);
   let h = `<div class="hd"></div>` + Object.keys(MOTOR_POS).map(k => `<div class="hd c">${esc(MOTOR_POS[k].name)}</div>`).join('');
   for (const fus of Object.keys(FUS_TYPES)) {
     h += `<div class="rh">${esc(FUS_TYPES[fus].name)}</div>`;
     for (const mot of Object.keys(MOTOR_POS)) {
       const r = list.find(x => x.fus === fus && x.mot === mot), C = r.C, sel = fus === P.fusType && mot === cur.cfg.mot && cur.cfg.fus === fus;
-      const dm = C.m - cur.m, dp = C.pProp - cur.pProp, soc = r.mis ? r.mis.minE / r.mis.cap * 100 : NaN;
+      const dm = C.m - ref.m, dp = C.pProp - ref.pProp, soc = r.mis ? r.mis.minE / r.mis.cap * 100 : NaN;
       const why = C.cfg.mot !== mot ? 'nicht möglich' : C.bau && !C.bau.ok ? 'nicht baubar' : '';
       const tip = C.cfg.mot !== mot ? (C.cfg.notes[0] || { t: '' }).t : C.bau && !C.bau.ok ? C.bau.crit.map(i => i.txt).join(' · ') : '';
       h += `<button type="button" class="cell${sel ? ' sel' : ''}${r.ok ? '' : ' na'}" data-fus="${fus}" data-mot="${mot}"${r.ok ? '' : ' aria-disabled="true"'} aria-label="${esc(FUS_TYPES[fus].name)}, ${esc(MOTOR_POS[mot].name)}${tip ? ': ' + esc(tip) : ''}"${tip ? ` title="${esc(tip)}"` : ''}>` +
@@ -87,7 +98,7 @@ function renderWire(R) {
     return;
   }
   const U = hn.U, Icr = C.lvl.pel / U;
-  $('#wire-sub').textContent = `Jede Leitung auf ihrem Weg durch Rumpf, Flügel und Leitwerk. Querschnitt nach Spannungsfall (Antrieb 7 % bei ${nf(P.motImax, 0)} A, Solar ${nf(P.wireDropSol, 1)} % bei Spitzenleistung) und Erwärmung (10 A/mm²), Kupfer nach IEC 60028, Leitungsmasse nach SAE AS22759/32. Zuschlag Kabelbaum ${nf(P.wireExtra, 0)} %.`;
+  $('#wire-sub').textContent = `Jede Leitung auf ihrem Weg durch Rumpf, Flügel und Leitwerk. Querschnitt nach Spannungsfall (Antrieb 7 % bei ${nf(P.motImax, 0)} A, Solar ${nf(P.wireDropSol, 1)} % der Strangspannung bei 1000 W/m², je Flügelhälfte ein Strang mit Zellstrom) und Erwärmung (10 A/mm²), Kupfer nach IEC 60028, Leitungsmasse nach SAE AS22759/32. Zuschlag Kabelbaum ${nf(P.wireExtra, 0)} %.`;
   const names = { wmot: 'Antriebsleitung Akku → Regler', wsol: 'Solarleitungen Flügel', wsolht: 'Solarleitung Höhenleitwerk', wservo: 'Servoleitungen', wlight: 'Positionslichter, Flügel-Verbraucher', wfus: 'Bordnetz im Rumpf' };
   const agg = {}; for (const r of hn.runs) { const a = agg[r.key] || (agg[r.key] = { L: 0, m: 0, n: 0, size: null, I: null }); a.L += r.L; a.m += r.m * hn.kx; a.n++; if (r.size) a.size = r.size; if (r.I) a.I = r.I; }
   const rows = Object.entries(agg).map(([k, a]) => `<tr><td>${esc(names[k] || k)}${a.n > 1 ? ` <span class="muted small">${a.n} Abschnitte</span>` : ''}</td><td class="n">${nf(a.L, 1)} m</td><td class="n">${a.size ? esc(a.size.awg) : k === 'wservo' ? '3 × 26 AWG' : k === 'wfus' ? '4 × 26 AWG' : '2 × 24 AWG'}${a.I ? `<div class="small muted">${nf(a.I, 1)} A${a.size && a.size.by ? ' · ' + esc(a.size.by) : ''}</div>` : ''}</td><td class="n">${nf(a.m * 1000, 0)} g</td></tr>`);
@@ -100,28 +111,30 @@ function renderWire(R) {
 function renderTailStruct(R) {
   const { C, P } = R, ts = C.struct ? C.struct.tail : null, cf = C.cfg, tg = C.tail;
   if (!ts) { $('#tbl-tail').innerHTML = ''; $('#kpis-tail').innerHTML = ''; $('#tl-sub').textContent = 'Feste Strukturmasse eingestellt: keine Bemessung.'; return; }
-  const part = ts.boom || ts.cone, wc = ts.boom ? ts.boom.cases : (ts.cone.worst ? [ts.cone.worst] : []);
-  $('#tl-sub').textContent = `Bruchlasten (× ${nf(P.safety, 2)}) an der Einspannung des ${ts.boom ? 'Trägers' : 'Röhrenquerschnitts mit der größten Auslastung'}: Manöver bei V_A = ${nf(ts.VA, 1)} m/s, Böe ${nf(P.gustU, 1)} m/s, Landestoß ${nf(ts.nLand, 1)} g (seitlich ${nf(ts.nY, 1)} g). Dünnwandiges Rohr mit Festigkeit, Schub und Beulen (NASA SP-8007).`;
+  const part = ts.boom || ts.cone, wc = ts.boom ? ts.boom.cases : (ts.cone.worst ? [ts.cone.worst] : []), bo = ts.boom, eThr = ts.etaMin > 0 ? ts.etaMin : 0.8;
+  $('#tl-sub').textContent = `Bruchlasten (× ${nf(P.safety, 2)}) an der Einspannung des ${ts.boom ? 'Trägers' : 'Röhrenquerschnitts mit der größten Auslastung'}: Manöver bei V_A = ${nf(ts.VA, 1)} m/s, Böe ${ts.gust.atVmax ? `${nf(ts.gust.D.U, 2)} m/s bei V_max` : `${nf(ts.gust.B.U, 2)} m/s bei V_B`} (größeres V·U), Landestoß ${nf(ts.nLand, 1)} g (seitlich ${nf(ts.nY, 1)} g). Rohr mit Festigkeit, Schub und Beulen (NASA SP-8007)${ts.etaMin > 0 ? `, dazu so steif, dass das Leitwerk bei V_max mindestens zu ${nf(ts.etaMin * 100, 0)} % wirkt` : ''}.`;
   const rows = wc.map(c => `<tr><td>${esc(c.name)}</td><td class="n">${nf(c.M, 1)} N·m</td><td class="n">${nf(c.T, 1)} N·m</td><td class="n">${nf((c.w ? c.w.t : 0) * 1000, 2)} mm<div class="small muted">${c.w ? esc(c.w.by) : ''}</div></td></tr>`);
   $('#tbl-tail').innerHTML = `<thead><tr><th>Lastfall</th><th class="n">Biegung</th><th class="n">Torsion</th><th class="n">Wand nötig</th></tr></thead><tbody>${rows.join('')}</tbody>` +
-    `<caption>${ts.boom ? `Rohr ${nf(P.boomD * 1000, 0)} mm, ${esc(ts.boom.mat.name)}: eingestellt ${nf(P.boomLin * 1000, 0)} g/m (Wand ${nf(P.boomLin / (ts.boom.mat.rho * 2 * Math.PI * ts.boom.r) * 1000, 2)} mm), nötig ${nf(ts.boom.linReq * 1000, 0)} g/m.` : `Röhre aus ${esc(SHELL_QI.name)}, Mindest-Flächengewicht ${nf(P.wCone * 1000, 0)} g/m², im Mittel ${nf(ts.cone.wEff * 1000, 0)} g/m².`} Seitenleitwerk mit ${ts.fin.info ? `Zusatzholm ${fmtKg(ts.fin.extra)} (${esc(ts.fin.info.by)}${ts.fin.info.fT ? `, 1. Biegung ≥ ${nf(ts.fin.info.fT, 0)} Hz` : ''})` : 'Grundbauweise'}.</caption>`;
+    `<caption>${bo ? `Rohr ${nf(P.boomD * 1000, 0)} mm, ${esc(bo.mat.name)}: eingestellt ${nf(P.boomLin * 1000, 0)} g/m (${nf(P.boomD * 1000, 0)} × ${nf(2 * tubeOf(bo.r, P.boomLin, bo.mat.rho).ri * 1000, 2)} mm), nötig ${nf(bo.linReq * 1000, 0)} g/m (Festigkeit ${nf(bo.linStr * 1000, 0)} g/m${ts.etaMin > 0 ? `, Steifigkeit ${nf(bo.linStf * 1000, 0)} g/m für EI ≥ ${nf(bo.EIreq, 0)} N·m²` : ''}); gerechnet mit ${nf(bo.lin * 1000, 0)} g/m: ${nf(P.boomD * 1000, 0)} × ${nf(2 * bo.ri * 1000, 2)} mm, EI ${nf(bo.EI, 0)} N·m².` : `Röhre aus ${esc(SHELL_QI.name)}, Mindest-Flächengewicht ${nf(P.wCone * 1000, 0)} g/m², im Mittel ${nf(ts.cone.wEff * 1000, 0)} g/m²${ts.cone.kS > 1.001 ? ` (wegen der Steifigkeit × ${nf(ts.cone.kS, 2)})` : ''}.`} Seitenleitwerk mit ${ts.fin.info ? `Zusatzholm ${fmtKg(ts.fin.extra)} (${esc(ts.fin.info.by)}${ts.fin.info.fT ? `, 1. Biegung ≥ ${nf(ts.fin.info.fT, 0)} Hz` : ''})` : 'Grundbauweise'}.</caption>`;
   $('#kpis-tail').innerHTML = [
-    kpi(ts.boom ? 'Träger ausgelastet' : 'Röhre ausgelastet', nf((ts.boom ? ts.boom.util : ts.cone.util) * 100, 0), '%', ts.boom ? `nötige Wand / eingestellte Wand` : 'nötig / Mindest-Flächengewicht', (ts.boom ? ts.boom.util : ts.cone.util) > 1 ? 'bad' : ''),
-    kpi('HLW-Wirkung V_max', nf(part.etaH * 100, 0), '%', `elastisch · bei Reisefahrt ${nf(C.np.kFlex * 100, 0)} %`, part.etaH < 0.8 ? 'bad' : ''),
-    kpi('SLW-Wirkung V_max', nf(part.etaV * 100, 0), '%', 'elastisch (Querbiegung)', part.etaV < 0.8 ? 'bad' : ''),
+    kpi(ts.boom ? 'Träger ausgelastet' : 'Röhre ausgelastet', nf((ts.boom ? ts.boom.util : ts.cone.util) * 100, 0), '%', ts.boom ? `nötige / eingestellte Längenmasse · ${bo.util > 1.001 ? esc(bo.by) + ' bestimmt' : 'reicht'}` : 'nötig / Mindest-Flächengewicht', (ts.boom ? ts.boom.util : ts.cone.util) > 1.001 ? 'bad' : ''),
+    kpi('HLW-Wirkung V_max', nf(part.etaH * 100, 0), '%', `elastisch · bei Reisefahrt ${nf(C.np.kFlex * 100, 0)} %${ts.etaMin > 0 ? ` · gefordert ${nf(ts.etaMin * 100, 0)} %` : ''}`, part.etaH < eThr - 1e-6 ? 'bad' : ''),
+    kpi('SLW-Wirkung V_max', nf(part.etaV * 100, 0), '%', 'elastisch (Querbiegung)', part.etaV < eThr - 1e-6 ? 'bad' : ''),
     kpi('Leitwerkslasten', nf(ts.LH, 0), 'N', `Höhenleitwerk · Seitenleitwerk ${nf(ts.LV, 0)} N je Fläche · einseitig ${nf(ts.asym, 1)} N·m`)
   ].join('');
 }
 function renderGround(RR) {
   if (RR !== currentR()) return;
-  const { C, P } = RR, ld = C.land, lc = cached('launch', () => launchCheck(C)), pc = propClearance(C);
-  $('#gr-sub').textContent = `Landestoß nach Currey: Flügel trägt beim Aufsetzen 2/3 des Gewichts (CS-23.473), ${ld.skid ? 'GFK-Blattfeder gleicher Festigkeit (Wirkungsgrad 0,5)' : 'Schaumstoffboden (Wirkungsgrad 0,7)'}. Start am Startplatz bei ${nf(P.tMax, 0)} °C und ${nf(P.alt, 0)} m (Luftdichte ${nf(lc.rho, 3)} kg/m³), Flugbahn als Punktmasse mit Höchstschub.`;
+  const { C, P } = RR, ld = C.land, lc = cached('launch', () => launchCheck(C)), pc = propClearance(C), un = C.bau && C.bau.under;
+  $('#gr-sub').textContent = `Landestoß nach Currey: Flügel trägt beim Aufsetzen 2/3 des Gewichts (CS-23.473), ${ld.skid ? 'GFK-Blattfeder gleicher Festigkeit (Wirkungsgrad 0,5)' : 'Schaumstoffboden (Wirkungsgrad 0,7)'}. Start am Startplatz bei ${nf(P.tMax, 0)} °C und ${nf(P.alt, 0)} m (Luftdichte ${nf(lc.rho, 3)} kg/m³), ${lc.kind === 'catapult' ? `Schienenanfang ${nf(LAUNCH_H0, 1)} m über Grund` : `Abwurf in ${nf(HAND_H0, 1)} m Höhe`}, Flugbahn als Punktmasse mit Höchstschub.`;
   const k = [
     kpi('Landestoß', nf(ld.nCG, 1), 'g', `am Schwerpunkt · ${nf(ld.v, 1)} m/s Sinken, ${nf(ld.d * 100, 1)} cm Federweg · Arbeit ${nf(ld.E, 1)} J`, ld.nCG > 10 ? 'bad' : ''),
-    kpi(ld.skid ? 'Kufe' : 'Rumpfboden', nf(ld.mass * 1000, 0), 'g', ld.skid ? `Feder ${nf(ld.mSpring * 1000, 0)} g + Beschläge${ld.hook ? ' + Katapulthaken' : ''} · Widerstand ${nf(P.skidCdA, 1)} cm²` : `Verstärkung ${nf(P.wBelly * 1000, 0)} g/m²${ld.hook ? ' + Katapulthaken' : ''}`),
+    kpi(ld.skid ? 'Kufe' : 'Rumpfboden', nf(ld.mass * 1000, 0), 'g', ld.skid ? `Feder ${nf(ld.mSpring * 1000, 0)} g + Beschläge${ld.hook ? ' + Katapulthaken' : ''} · ${nf((-P.fusD / 2 - C.bal.g.zLow) * 100, 1)} cm hoch · Widerstand ${nf(P.skidCdA, 1)} cm²` : `Verstärkung ${nf(P.wBelly * 1000, 0)} g/m²${ld.hook ? ' + Katapulthaken' : ''}`),
     kpi('Mindestfahrt Startplatz', nf(lc.Vs, 1), 'm/s', `Startgeschwindigkeit ${nf(lc.Vreq, 1)} m/s · Schub/Gewicht ${nf(lc.TW, 2)}`)
   ];
-  if (lc.kind === 'catapult') k.push(kpi('Katapult', nf(lc.nx, 1), 'g', `${nf(P.launchRail, 1)} m Schiene · ${nf(lc.E, 0)} J Startenergie`, lc.nx > P.nLaunchMax ? 'bad' : ''));
+  // Bodenfreiheit in der Landelage: tiefster Punkt von Unterseite (mit Kufe), Trägeranfang und Heck (bau.js)
+  if (un) k.push(kpi('Bodenfreiheit Landung', nf(un.h0 * 100, 1), 'cm', `${un.n === 'Heck' ? 'Heck' : `${esc(un.n)} bei x = ${nf(un.x0, 2)} m`} bei ${nf(P.landPitch, 0)}° · voll ${ld.skid ? 'eingefedert' : 'eingedrückt'} ${nf(un.h1 * 100, 1)} cm${un.need ? ` · Kufe mindestens ${nf(un.need * 100, 1)} cm` : ''}`, un.h0 < 0.02 || un.h1 < 0 ? 'bad' : ''));
+  if (lc.kind === 'catapult') k.push(kpi('Katapult', nf(lc.nx, 1), 'g', `${nf(P.launchRail, 1)} m Schiene · ${nf(lc.E, 0)} J Bewegungsenergie beim Lösen, mit Hub ${nf(lc.Ecat, 0)} J`, lc.nx > P.nLaunchMax ? 'bad' : ''));
   else k.push(kpi('Handstart', nf(lc.V0, 1), 'm/s', `Abwurf · nötig ${nf(lc.Vreq, 1)} m/s`, lc.short ? 'bad' : ''));
   $('#kpis-ground').innerHTML = k.join('');
   const msg = [];
@@ -132,7 +145,9 @@ function renderGround(RR) {
   if (lc.kind === 'hand' && C.m > 8) msg.push(pill('warn', `${nf(C.m, 1)} kg lassen sich kaum sicher werfen: Katapult vorsehen`));
   if (lc.kind === 'hand' && C.cfg.mot === 'pusher') msg.push(pill('warn', 'Handstart mit Druckpropeller: Wurfhand nahe am Propellerkreis'));
   if (ld.nCG > 10) msg.push(pillF('warn', `Landestoß ${nf(ld.nCG, 1)} g: Akkuhalter und Kameras auf diese Last auslegen oder mehr Federweg`, 'land', 'land'));
-  msg.push(pill(pc.need === 'free' ? 'good' : 'info', pc.need === 'free' ? 'Propeller ohne Bodenberührung' : 'Klapppropeller nötig'));
+  msg.push(pc.need === 'free' ? pill('good', 'Propeller ohne Bodenberührung') : pc.need === 'strike' ? pillF('crit', `Auch der gefaltete Propeller berührt bei ${nf(pc.th, 0)}° Landewinkel den Boden (${nf(pc.folded * 100, 1)} cm)`, 'bau-zone')
+    : pillF(pc.foldedC < 0 ? 'warn' : 'info', `Klapppropeller nötig: angelegtes Blatt ${nf(pc.folded * 100, 1)} cm über Grund, voll ${ld.skid ? 'eingefedert' : 'eingedrückt'} ${nf(pc.foldedC * 100, 1)} cm`, 'bau-zone'));
+  if (C.bau && C.bau.rail > 0) msg.push(pillF('info', `Katapult: Flugzeug mindestens ${nf(C.bau.rail * 100, 1)} cm über der Schienenoberkante lagern, sonst Motor erst nach der Schiene starten (Propellerkreis)`, 'bau-zone'));
   $('#gr-msg').innerHTML = `<div class="flags">${msg.join('')}</div>`;
   const pts = sim.pts;
   if (pts.length > 2) lineChart($('#ch-launch'), { h: 200, title: 'Flugbahn nach dem Start', x: { min: 0, max: pts[pts.length - 1][0], fmt: v => nf(v, 1) + ' s', title: 'Zeit (s)' }, y: { min: 0, max: niceRange([...pts.map(p => p[1]), ...pts.map(p => p[2])], 0.08, true)[1], fmt: v => nf(v, 0) },
@@ -146,17 +161,22 @@ RENDER.ruder = (R) => { $('#ru-sub').textContent = 'Wird gerechnet …'; later((
 function renderRuder(RR) {
   if (RR !== currentR()) return;
   const { C, P } = RR, cs = ctrlData(C), a = cs.ail, e = cs.elev, r = cs.rud, lv = l => LVL_TXT[l];
-  $('#ru-sub').textContent = `Querruder ${nf(a.e0 * 100, 0)}–${nf(a.e1 * 100, 0)} % der Halbspannweite, ${nf(P.ailCf * 100, 0)} % tief (Wirksamkeit ${nf(a.tau0, 2)}); Höhenruder ${e.all ? 'als Pendelruder' : nf(P.elevCf * 100, 0) + ' % tief (' + nf(e.tau0, 2) + ')'}; Seitenruder ${nf(P.rudCf * 100, 0)} % tief (${nf(r.tau0, 2)}). Profiltheorie mit Abminderung für große Ausschläge (DATCOM).`;
+  // mit DATCOM-Vorrang: was aus Digital DATCOM kommt (Ruderwirkung SYMFLP/ASYFLP, Gelenkmomente des Höhenruders), sonst Profiltheorie
+  const ausDc = [e.src.CmDe === 'd' ? 'Höhenruderwirkung (SYMFLP)' : '', a.src.ClDa === 'd' ? 'Querruderwirkung (ASYFLP)' : '', e.src.h === 'd' ? 'Gelenkmomente des Höhenruders (SYMFLP)' : ''].filter(Boolean);
+  $('#ru-sub').textContent = `Querruder ${nf(a.e0 * 100, 0)}–${nf(a.e1 * 100, 0)} % der Halbspannweite, ${nf(a.E * 100, 0)} % tief (Wirksamkeit ${nf(a.tau0, 2)}); Höhenruder ${e.all ? 'als Pendelruder' : nf(e.E * 100, 0) + ' % tief'}${e.cut && e.cut.cutE > 0 ? `, ±${nf(e.cut.yC * 1000, 0)} mm ausgespart` : ''} (${nf(e.tau0, 2)}); Seitenruder ${nf(r.E * 100, 0)} % tief${r.cut ? `, ${r.cut.top ? 'oben' : 'unten'} ${nf(r.cut.hC * 1000, 0)} mm frei` : ''} (${nf(r.tau0, 2)}). Wirksamkeit nach der Profiltheorie, anteilig ohne die Aussparungen, mit Abminderung für große Ausschläge (DATCOM).${ausDc.length ? ` Aus Digital DATCOM (Wahl in der Ansicht DATCOM): ${ausDc.join(', ')}.` : ''}`;
   const elW = e.cases.reduce((x, c) => (Math.abs(c.deg) > Math.abs(x.deg) ? c : x), e.cases[0]);
+  // Servo: Quelle der Gelenkmomentbeiwerte (nur mit aktivem DATCOM-Ergebnis), im Tooltip das Moment mit der Formel
+  const svSrc = s => (!C.ov ? '' : s.src === 'd' ? srcTag('d', fin(s.kgcmAlt) ? `Formel des Rechners (Profiltheorie): ${nf(s.kgcmAlt, 2)} kg·cm` : '') : srcTag('f'));
+  const svMax = cs.servo.reduce((x, s) => (s.kgcm > x.kgcm ? s : x), cs.servo[0]);
   $('#kpis-ru').innerHTML = [
-    kpi('Rollen 60° Reiseflug', fin(a.rB.t) ? nf(a.rB.t, 2) : '–', 's', `${lv(a.lvlB)} · gefordert 1,7 s (MIL-F-8785C, Kl. I, Kat. B) · pb/2V ${nf(a.rB.pb2V, 3)}`, a.lvlB > 1 ? 'bad' : ''),
+    kpi('Rollen 60° Reiseflug', fin(a.rB.t) ? nf(a.rB.t, 2) : '–', 's', `${lv(a.lvlB)} · gefordert 1,7 s (MIL-F-8785C, Kl. I, Kat. B) · pb/2V ${nf(a.rB.pb2V, 3)}${srcOf(C, a, 'ClDa', 3)}`, a.lvlB > 1 ? 'bad' : ''),
     kpi('Rollen 30° im Anflug', fin(a.rC.t) ? nf(a.rC.t, 2) : '–', 's', `${lv(a.lvlC)} · gefordert 1,3 s (Kat. C) bei ${nf(a.Va, 1)} m/s`, a.lvlC > 1 ? 'bad' : ''),
     kpi('Querruder bei V_max', nf(a.etaVmax * 100, 0), '%', `elastischer Flügel · Umkehr bei ${fin(a.VR) ? nf(a.VR, 1) + ' m/s' : 'keiner'}`, a.etaVmax < 0.5 || a.VR < 1.2 * P.vmax ? 'bad' : ''),
-    kpi('Höhenruder größter Ausschlag', nfs(elW.deg, 1), '°', `${esc(elW.name)} · Vollausschlag ±${nf(P.elevMax, 0)}°`, Math.abs(elW.deg) > P.elevMax ? 'bad' : ''),
-    kpi('Höhenruder je g', nf(e.dPerG, 1), '°/g', `bei ${nf(P.v, 1)} m/s · Nickdämpfung überwiegt bei kleiner Flächenbelastung`),
+    kpi('Höhenruder größter Ausschlag', nfs(elW.deg, 1), '°', `${esc(elW.name)} · Vollausschlag ±${nf(P.elevMax, 0)}°${srcOf(C, e, 'CmDe', 3)}`, Math.abs(elW.deg) > P.elevMax ? 'bad' : ''),
+    kpi('Höhenruder je g', nf(e.dPerG, 1), '°/g', `bei ${nf(P.v, 1)} m/s · Nickdämpfung überwiegt bei kleiner Flächenbelastung${srcOf(C, e, 'CmDe', 3)}`),
     kpi('Seitenruder größter Ausschlag', nf(r.maxDeg, 1), '°', `von ±${nf(P.rudMax, 0)}° · Schiebeflug ${nf(r.beta * RAD, 1)}°`, r.maxDeg > P.rudMax ? 'bad' : ''),
-    kpi('Negatives Wendemoment', nf(a.adverse * 100, 1), '%', `Cn_δa/Cl_δa · Seitenruder ${nf(Math.abs(r.drAdverse) * RAD, 1)}° zum Ausgleich`),
-    kpi('Servo größtes Moment', nf(Math.max(...cs.servo.map(s => s.kgcm)), 1), 'kg·cm', 'mit Faktor 1,5 auf das Gelenkmoment (Profiltheorie, eher zu hoch)')
+    kpi('Negatives Wendemoment', nf(a.adverse * 100, 1), '%', `Cn_δa/Cl_δa · Seitenruder ${nf(Math.abs(r.drAdverse) * RAD, 1)}° zum Ausgleich${srcOf(C, a, 'CnDa')}`),
+    kpi('Servo größtes Moment', nf(svMax.kgcm, 1), 'kg·cm', `${esc(svMax.name)} · Faktor 1,5 auf das Gelenkmoment (${svMax.src === 'd' ? 'Digital DATCOM' : 'Profiltheorie, eher zu hoch'})${svSrc(svMax)}`)
   ].join('');
   const msg = [];
   for (const c of e.cases) if (Math.abs(c.deg) > P.elevMax) msg.push(pillF('crit', `Höhenruder reicht nicht: ${c.name} braucht ${nfs(c.deg, 0)}°`, 'ctrl-elev'));
@@ -166,7 +186,15 @@ function renderRuder(RR) {
   if (a.VR < 1.2 * P.vmax) msg.push(pillF('crit', `Querruderumkehr bei ${nf(a.VR, 0)} m/s unter 1,2 × V_max: torsionssteifere Nase oder Ruder weiter innen`, 'ctrl-rev'));
   if (r.maxDeg > P.rudMax) msg.push(pillF('crit', `Seitenruder reicht nicht (${nf(r.maxDeg, 0)}° nötig)`, 'ctrl-rud'));
   if (Math.abs(r.pwTrim.dr) * RAD > 5) msg.push(pill('info', `Drall bei Vollgas braucht ${nf(Math.abs(r.pwTrim.dr) * RAD, 1)}° Seitenruder`));
-  if (a.cellOverAil) msg.push(pill('warn', `Solarzellen reichen bis ${nf(C.solar.mode === 'area' ? C.solar.x1 * 100 : P.cellX1, 0)} % der Tiefe, das Querruder beginnt bei ${nf((1 - P.ailCf) * 100, 0)} %: Zellen auf dem Ruder oder Ruder schmaler`));
+  // Servo nach DATCOM-Gelenkmomenten (eigene Wahl, bei älteren DATCOM-Ergebnissen wie die Höhenruderwirkung) kleiner als nach der
+  // Profiltheorie: nicht mehr konservativ ausgelegt (Gegenprüfung D8)
+  const svD = cs.servo.find(s => s.src === 'd' && fin(s.kgcmAlt) && s.kgcm < s.kgcmAlt);
+  if (svD) msg.push(pillF('warn', `${svD.name}-Servo nach den Gelenkmomenten aus Digital DATCOM: ${nf(svD.kgcm, 1)} kg·cm, nach der Profiltheorie ${nf(svD.kgcmAlt, 1)} kg·cm (${nf(svD.kgcm / svD.kgcmAlt * 100, 0)} %, gemessen meist 50–70 %) – nicht konservativ ausgelegt; „Gelenkmoment Höhenruder“ in der Ansicht DATCOM auf Rechner stellen`, 'ctrl-hinge'));
+  if (a.cellOverAil) msg.push(pill('warn', `Solarzellen reichen bis ${nf(C.solar.mode === 'area' ? C.solar.x1 * 100 : P.cellX1, 0)} % der Tiefe, das Querruder beginnt bei ${nf((1 - a.E) * 100, 0)} %: Zellen auf dem Ruder oder Ruder schmaler`));
+  // Eingaben außerhalb der Grenzen: gerechnet (und gezeichnet, exportiert) wird überall mit den begrenzten Werten (ctrlGeom)
+  const rg = ctrlGeom(P), cut = [['ailEta0', rg.e0, 2], ['ailEta1', rg.e1, 2], ['ailCf', rg.E, 2], ['nAilSeg', rg.nSeg, 0], ['elevCf', rg.Ee, 2], ['elevPivot', rg.pivot * 100, 0], ['rudCf', rg.Er, 2]]
+    .filter(([k, v]) => fin(P[k]) && Math.abs(P[k] - v) > 1e-9 && !(k === 'elevPivot' && !rg.allE)).map(([k, v, d]) => `${PM[k] ? PM[k].l : k} ${nf(P[k], d)}, gerechnet mit ${nf(v, d)}`);
+  if (cut.length) msg.push(pill('warn', `Eingabe außerhalb der Grenzen: ${cut.join('; ')}`));
   // Richtwerte (Raymer 2018, Kap. 6.5): Querruder etwa 50–90 % der Halbspannweite und 15–30 % der Tiefe,
   // Höhen- und Seitenruder 25–50 % der Leitwerkstiefe
   const rw = [];
@@ -198,7 +226,7 @@ function renderRuder(RR) {
   later(() => {
     if (RR !== currentR()) return;
     const A = aeData(C), Vt = Math.max(1.5 * P.vmax, fin(a.VR) ? Math.min(a.VR * 1.2, 4 * P.vmax) : 2 * P.vmax), pts = [];
-    const hA = hingeCoef(clamp(P.ailCf, 0.05, 0.6)), t0 = flapTau(clamp(P.ailCf, 0.05, 0.6));
+    const hA = hingeCoef(a.E), t0 = flapTau(a.E);
     for (let i = 0; i <= 30; i++) { const V = Math.max(1, Vt * i / 30); let ef = NaN; try { ef = aileronElastic(A.A.bm, V, 0.5 * C.rho * V * V, a.e0, a.e1, t0 * 0.85, hA.Cmd * 0.85); } catch (er) { /* ohne Modell */ } pts.push([V, ef]); }
     $('#ae-ail-sub').textContent = `Rollgeschwindigkeit je Ausschlag, elastisch gegen starr. Das Ruder verdreht den Flügel nach unten (Moment c_m,δ ${nf(hA.Cmd, 2)} je rad) und nimmt sich so Wirkung; bei der Umkehrgeschwindigkeit rollt das Flugzeug falsch herum.`;
     lineChart($('#ch-ailel'), { h: 210, x: { min: 0, max: Vt, fmt: v => nf(v, 0), tipFmt: v => nf(v, 1) + ' m/s', title: 'Fluggeschwindigkeit (m/s)' }, y: { min: Math.min(-0.2, ...pts.map(p => p[1]).filter(fin)), max: 1.05, fmt: v => nf(v * 100, 0) + ' %' },
@@ -211,12 +239,12 @@ function renderRuder(RR) {
     `<tr><td>Seitenwind ${nf(Math.max(P.vCross, 0.2 * C.vs), 1)} m/s, Schiebewinkel ${nf(r.beta * RAD, 1)}°</td><td class="n ${Math.abs(r.cross.dr) * RAD > P.rudMax ? 'crit' : ''}">${rd(r.cross.dr)}</td><td class="n">${rd(r.cross.da)}</td><td class="n">${rd(r.cross.phi)}</td></tr>` +
     `<tr><td>Vollgas: Drall ${nf(Math.abs(r.pwTrim.swV || 0) * RAD, 1)}° am Seitenleitwerk, Motormoment</td><td class="n">${rd(Math.abs(r.pwTrim.dr))}</td><td class="n">${rd(Math.abs(r.pwTrim.da))}</td><td class="n">–</td></tr>` +
     `<tr><td>Querruder voll, negatives Wendemoment ausgleichen</td><td class="n">${rd(Math.abs(r.drAdverse))}</td><td class="n">±${nf(P.ailMax, 0)}°</td><td class="n">–</td></tr>` +
-    `</tbody><caption>Cn_δr ${nf(r.CnDr, 4)} je rad (Strahl und elastischer Träger eingerechnet), Cl_δa ${nf(a.ClDa, 3)}, Cn_δa ${nf(a.CnDa, 4)} je rad (Wirbelgitter, Trefftz-Ebene).</caption>`;
-  // Gelenkmomente
-  $('#sv-sub').textContent = 'Vollausschlag bei V_A und ein Drittel davon bei V_max, Anstellwinkel bzw. Schiebewinkel gleichsinnig; Gelenkmoment nach der Profiltheorie (gemessen meist 50–70 % davon). Servo mit Faktor 1,5.';
+    `</tbody><caption>Cn_δr ${nf(r.CnDr, 4)} je rad (Strahl und elastischer Träger eingerechnet), Cl_δa ${nf(a.ClDa, 3)} je rad (${a.src.ClDa === 'd' ? 'Digital DATCOM, ASYFLP' : 'Wirbelgitter'}), Cn_δa ${nf(a.CnDa, 4)} je rad (${a.src.CnDa === 'd' ? 'Digital DATCOM, ASYFLP' : 'Wirbelgitter, Trefftz-Ebene'}).</caption>`;
+  // Gelenkmomente (Höhenruder wahlweise aus DATCOM, sonst und für Quer- und Seitenruder nach der Profiltheorie)
+  $('#sv-sub').textContent = `Vollausschlag bei V_A und ein Drittel davon bei V_max, Anstellwinkel bzw. Schiebewinkel gleichsinnig; Gelenkmoment nach der Profiltheorie (gemessen meist 50–70 % davon)${e.src.h === 'd' ? ', am Höhenruder nach Digital DATCOM (SYMFLP; Wahl „Gelenkmoment Höhenruder“ in der Ansicht DATCOM)' : ''}. Servo mit Faktor 1,5.`;
   $('#tbl-servo').innerHTML = `<thead><tr><th>Ruder</th><th class="n">Gelenkmoment</th><th class="n">Servo</th></tr></thead><tbody>` +
-    cs.servo.map(s => `<tr><td>${esc(s.name)}<div class="small muted">${nf(s.Sf * 1e4, 0)} cm², Rudertiefe ${nf(s.cf * 100, 1)} cm</div></td><td class="n">${nf(s.H, 2)} N·m</td><td class="n">${nf(s.kgcm, 1)} kg·cm<div class="small muted">${nf(s.req, 2)} N·m</div></td></tr>`).join('') +
-    `</tbody><caption>Gelenkmomentbeiwerte (je rad): Querruder C_h,α ${nf(a.h.Ca, 2)}, C_h,δ ${nf(a.h.Cd, 2)}; ${e.all ? 'Pendelruder' : `Höhenruder ${nf(e.h.Ca, 2)} / ${nf(e.h.Cd, 2)}`}; Seitenruder ${nf(r.h.Ca, 2)} / ${nf(r.h.Cd, 2)}. Geprüft gegen Theodorsens T-Funktionen.</caption>`;
+    cs.servo.map(s => `<tr><td>${esc(s.name)}<div class="small muted">${nf(s.Sf * 1e4, 0)} cm², wirksame Rudertiefe ${nf(s.cf * 100, 1)} cm</div></td><td class="n">${nf(s.H, 2)} N·m${svSrc(s) ? `<div>${svSrc(s)}</div>` : ''}</td><td class="n">${nf(s.kgcm, 1)} kg·cm<div class="small muted">${nf(s.req, 2)} N·m</div></td></tr>`).join('') +
+    `</tbody><caption>Gelenkmomentbeiwerte (je rad): Querruder C_h,α ${nf(a.h.Ca, 2)}, C_h,δ ${nf(a.h.Cd, 2)}; ${e.all ? 'Pendelruder' : `Höhenruder ${nf(e.h.Ca, 2)} / ${nf(e.h.Cd, 2)}${e.src.h === 'd' && e.alt.h ? ` (Digital DATCOM; Profiltheorie ${nf(e.alt.h.Ca, 2)} / ${nf(e.alt.h.Cd, 2)})` : ''}`}; Seitenruder ${nf(r.h.Ca, 2)} / ${nf(r.h.Cd, 2)}. Profiltheorie geprüft gegen Theodorsens T-Funktionen.</caption>`;
 }
 
 /* ---------- Ansicht Struktur: ganzes Flugzeug, Leitwerk und Ruder ---------- */
@@ -257,7 +285,8 @@ function renderVib(RR) {
   for (const [n, c] of surf) if (c.free && c.free.vf && c.free.vf < vD) msg.push(pillF('warn', `${n} frei ${c.free.kind === 'div' ? 'divergiert' : 'flattert'} ${c.free.atMin ? `schon bei der Mindestfahrt (${nf(c.free.vf, 1)} m/s)` : `ab ${nf(c.free.vf, 1)} m/s`}: Massenausgleich ${fin(c.needFree) ? '≥ ' + nf(c.needFree * 100, 0) + ' %' : 'reicht nicht'} oder spielfreie, selbsthemmende Anlenkung`, 'vib-bal'));
   if (fin(V.bff.ratio) && V.bff.ratio < 2 && !(V.bff.vf && V.bff.vf < vR)) msg.push(pillF('info', `1. Flügelbiegung nur ${nf(V.bff.ratio, 1)} × über der Anstellwinkelschwingung: Kopplung möglich (Body-Freedom-Flattern), im Standschwingversuch und Flugversuch beobachten`, 'vib-bff'));
   if (spR && spD && fin(spR.wn) && fin(spD.wn) && Math.abs(spR.wn / spD.wn - 1) > 0.1) msg.push(pillF('info', `Anstellwinkelschwingung im Schwingungsmodell ${nf(spR.wn, 1)} rad/s, in der Flugdynamik ${nf(spD.wn, 1)} rad/s: Modelle weichen mehr als 10 % ab`, 'vib-bff'));
-  if (V.ht.all && P.elevPivot > 25) msg.push(pillF('warn', `Drehachse des Pendelruders bei ${nf(P.elevPivot, 0)} % hinter dem Neutralpunkt: Fläche will sich aufstellen, nur der Servo hält sie`, 'vib-tail'));
+  const piv = ctrlGeom(P).pivot * 100;
+  if (V.ht.all && piv > 25) msg.push(pillF('warn', `Drehachse des Pendelruders bei ${nf(piv, 0)} % hinter dem Neutralpunkt: Fläche will sich aufstellen, nur der Servo hält sie`, 'vib-tail'));
   if (V.ht.note) msg.push(pill('info', V.ht.note));
   for (const o of wingCompOff(C)) msg.push(pill('warn', wingCompMsg(o)));
   const r45 = V.r45; msg.push(pillF(r45.ratio <= 1 ? 'info' : 'warn', `Report 45 (nur Orientierung): Torsionsnachgiebigkeit F = ${nf(r45.F * 1e3, 2)}·10⁻³ rad·m²/N, ${nf(r45.ratio * 100, 0)} % der Grenze 200/V_D²`, 'vib-r45'));
@@ -265,7 +294,8 @@ function renderVib(RR) {
   if (V.whirl && !(V.whirl.vf && V.whirl.vf < vR)) msg.push(pillF('good', V.whirl.vf ? `Propeller-Wirbelflattern erst ab ${nf(V.whirl.vf, 1)} m/s` : `Kein Propeller-Wirbelflattern bis ${nf(V.vMax, 0)} m/s (kleinste Dämpfung bis 1,2·V_D ${nf(V.whirl.zMin * 100, 1)} %)`, 'vib-whirl'));
   $('#vib-msg').innerHTML = `<div class="flags">${msg.join('')}</div>`;
   const row = (name, how, vf, wf, req, ok, kind, atMin) => `<tr><td>${esc(name)}<div class="small muted">${how}</div></td><td class="n">${atMin ? '≤ ' + nf(vf, 1) : fv(vf)} m/s</td><td class="n">${vf ? (kind === 'div' ? 'statisch' : hz(wf)) : '–'}</td><td class="n">${nf(req, 0)} m/s</td><td class="${ok ? 'good' : 'crit'}">${ok ? '✓' : '× ' + what(kind)}</td></tr>`;
-  const fN = c => (c.fNom ? `${c.fNom.measured ? 'gemessen' : 'aus Steifigkeit'} ${nf(c.fNom.f, 0)} Hz` : '');
+  // Nennfrequenz am Servo; Querruder mit mehreren Segmenten: das tiefste (maßgebend), dazu alle Segmente
+  const fN = c => (c.fNom ? `${c.fNom.measured ? 'gemessen' : 'aus Steifigkeit'} ${nf(c.fNom.f, 0)} Hz${c.segs && c.segs.length > 1 ? ` (tiefstes von ${c.segs.length} Segmenten: ${c.segs.map(s => nf(s.fNom.f, 0)).join(' / ')} Hz)` : ''}` : '');
   const rows = [
     row('Flügel eingespannt', `Biegung und Torsion${V.kEI !== 1 || V.kGJ !== 1 ? ', auf Standversuch geeicht' : ''}`, V.wing.vf, V.wing.wf, vR, !(V.wing.vf && V.wing.vf < vR), V.wing.kind, V.wing.atMin),
     row('Freies Flugzeug', `Hub, Nicken, Flügelformen, Höhenleitwerk mit Abwind${V.bff.type === 'bff' ? ' · Body-Freedom' : ''}`, V.bff.vf, V.bff.wf, vR, !(V.bff.vf && V.bff.vf < vR), V.bff.kind, V.bff.atMin),
@@ -274,7 +304,7 @@ function renderVib(RR) {
   ];
   for (const [nm, c, rn] of [['Seitenleitwerk', V.fin, 'Seitenruder'], ['Höhenleitwerk', V.ht, 'Höhenruder']]) {
     const slip = c.sV > 1.005 ? `, im Propellerstrahl (${nf((c.sV * c.sV - 1) * 100, 0)} % mehr Staudruck)` : '';
-    if (c.all) rows.push(row(nm + ' (Pendelruder)', c.note ? `Fläche fest am Träger gerechnet${slip}` : `Drehachse bei ${nf(P.elevPivot, 0)} % der Tiefe, Servo als Drehfeder am Träger${slip}`, c.vf, c.wf, vR, c.okOp, c.kindF, c.atMin));
+    if (c.all) rows.push(row(nm + ' (Pendelruder)', c.note ? `Fläche fest am Träger gerechnet${slip}` : `Drehachse bei ${nf(piv, 0)} % der Tiefe, Servo als Drehfeder am Träger${slip}`, c.vf, c.wf, vR, c.okOp, c.kindF, c.atMin));
     else { rows.push(row(`${nm} mit ${rn} am Servo`, `${fN(c)}, 0,5–1,5-fach${slip}`, c.vf, c.wf, vR, c.okOp, c.kindF, c.atMin)); rows.push(row(`${rn} frei`, 'Servoausfall, Spiel', c.free.vf, c.free.wf, vD, c.okFree, c.free.kind, c.free.atMin)); }
   }
   if (V.whirl) { const w = V.whirl, r0 = w.scan[0], r1 = w.scan[w.scan.length - 1]; rows.push(row('Propeller-Wirbelflattern', `Motor am Seitenleitwerk, Vollgas ${nf(r0.rpm, 0)}–${nf(r1.rpm, 0)} U/min${w.kind ? ` · ${w.kind} umlaufend` : ''}`, w.vf, w.wf, vR, !(w.vf && w.vf < vR), 'whirl', w.atMin)); }
@@ -282,10 +312,10 @@ function renderVib(RR) {
   $('#tbl-vib').innerHTML = `<thead><tr><th>Fall</th><th class="n">Flattern ab</th><th class="n">Frequenz</th><th class="n">Ziel</th><th>Ergebnis</th></tr></thead><tbody>${rows.join('')}</tbody>` +
     `<caption>Flatter- bzw. Divergenzgeschwindigkeit (statisch, Frequenz null) als wahre Fahrt bei der Luftdichte der Flughöhe, gesucht ab der Mindestfahrt ${nf(V.vS, 1)} m/s (≤: schon dort instabil); im Propellerstrahl umgerechnet mit dem Staudruck bei Vollgas und V_max. Ziel 1,2 × V_D nach AC 23.629-1B und ASTM F3093; Fehlerfälle bis V_D sinngemäß CS-25.629(b)(2).</caption>`;
   // Massenausgleich
-  const nSeg = Math.max(1, Math.round(P.nAilSeg || 1)), d0 = [
+  const nSeg = ctrlGeom(P).nSeg, d0 = [
     ['Querruder (je Seite)', V.ail, V.ail.span, nSeg],
     [tg.nFin > 1 ? 'Seitenruder (je Leitwerk)' : 'Seitenruder', V.fin, V.fin.span, 1],
-    ['Höhenruder', V.ht, tg.bh, 1]
+    ['Höhenruder', V.ht, V.ht.span ?? tg.bh, 1]
   ];
   $('#bal-sub').textContent = `Ruder als Platte mit ${nf(P.wCtrl * 1000, 0)} g/m², Schwerpunkt ${nf(P.ctrlXcg, 0)} % der Rudertiefe hinter der Drehachse, Ausgleichsgewicht ein Viertel der Rudertiefe vor der Achse. Eingebaut: ${nf(P.ctrlBal, 0)} % Ausgleich.`;
   const brow = ([name, c, span, nPiece]) => {
@@ -308,7 +338,9 @@ function renderVib(RR) {
   if (P.gvtT1 > 0 && V.t1) gr.push(fmRow('Flügel 1. Torsion (geeicht)', V.t1.f, null, P.gvtT1));
   el(V.fin.modes).slice(0, 2).forEach((m, i) => gr.push(fmRow(`Seitenleitwerk ${m.label}`, m.f, null, i === 0 ? P.gvtFin : 0)));
   el(V.ht.modes).slice(0, 2).forEach((m, i) => gr.push(fmRow(`Höhenleitwerk ${m.label}`, m.f, null, i === 0 ? P.gvtHT : 0)));
-  for (const [n, c] of [['Querruder dreht am Servo', V.ail], ['Seitenruder dreht am Servo', V.fin], ['Höhenruder dreht am Servo', V.ht]]) if (c.fNom) gr.push(fmRow(n, c.fNom.f, c.fNom.measured ? c.fNom.fCalc : null, c.fNom.measured ? c.fNom.f : 0));
+  // Ruderdrehung am Servo; Querruder je Segment (ein Messwert gilt für das maßgebende Segment, die übrigen sind damit geeicht)
+  if (V.ail.segs && V.ail.segs.length > 1) V.ail.segs.forEach((s, k) => gr.push(fmRow(`Querruder Segment ${k + 1} dreht am Servo`, s.fNom.f, s.fNom.measured ? s.fNom.fCalc : null, s.fNom.measured && s.gov ? s.fNom.f : 0)));
+  for (const [n, c] of [['Querruder dreht am Servo', V.ail], ['Seitenruder dreht am Servo', V.fin], ['Höhenruder dreht am Servo', V.ht]]) if (c.fNom && !(c.segs && c.segs.length > 1)) gr.push(fmRow(n, c.fNom.f, c.fNom.measured ? c.fNom.fCalc : null, c.fNom.measured ? c.fNom.f : 0));
   $('#gvt-sub').textContent = 'Frei aufgehängtes Flugzeug: diese Frequenzen sind im Standschwingversuch zu erwarten. Gemessene Werte links eintragen, dann rechnet der Rechner mit geeichten Steifigkeiten weiter.';
   $('#tbl-gvt').innerHTML = `<thead><tr><th>Eigenform</th><th class="n">Rechnung</th><th class="n">ohne Eichung</th><th class="n">gemessen</th></tr></thead><tbody>${gr.join('')}</tbody>`;
   const kTxt = [['Flügel Biegung', V.kEI], ['Flügel Torsion', V.kGJ], [V.fin.M.sp.kind + ' quer', V.kL], [V.fin.M.sp.kind + ' hoch', V.kV]].filter(([, k]) => Math.abs(k - 1) > 1e-3).map(([n, k]) => `${n} × ${nf(k, 2)}`);

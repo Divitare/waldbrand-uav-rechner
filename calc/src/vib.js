@@ -48,7 +48,7 @@ function wingPointMasses(C, g) {
     for (const o of L) if (o.kind === 'ail' && o.y > 0) out.push({ key: 'servo', y: o.y, yI: o.y, m: mm, x: o.x, z: o.z, dx: o.x - xea(o.y), J: mm * 4e-4 });
   }
   for (const c of C.comps) if (c.on && c.id !== 'servo' && c.m > 0 && Math.abs(c.y || 0) > 0.3) {
-    const y = Math.min(h, Math.abs(c.y)), x = c.x ?? xea(y);
+    const y = Math.min(h, Math.abs(c.y)), x = c.x != null ? c.x + (g.s || 0) : xea(y);   // wandert mit dem Flügel (layout.js massItems)
     out.push({ key: c.id, y, yI: Math.abs(c.y), m: c.m / 2000, x, z: c.z ?? zWingAt(g, y), dx: x - xea(y), J: 0 });
   }
   const st = C.struct;
@@ -59,14 +59,15 @@ function wingPointMasses(C, g) {
   return out;
 }
 // Masse und Momente des Flügelbalkens (beide Hälften) samt Punktmassen
-// Komponenten am Flügel (|y| > 0,3 m) mit fester Längslage: liegt eine deutlich vor oder hinter der Flügeltiefe
-// (z. B. nach Ändern der Pfeilung oder Verschieben des Flügels), passt die Eingabe nicht mehr zur Geometrie.
+// Komponenten am Flügel (|y| > 0,3 m) mit fester Längslage: liegt eine vor der Vorderkante oder hinter der Endleiste der örtlichen Flügeltiefe
+// (z. B. nach Ändern der Pfeilung oder Verschieben der Flügelvorderkante x_VK), passt die Eingabe nicht mehr zur Geometrie. Bei der Trimmung
+// über den Flügel wandern sie mit (layout.js massItems): verglichen wird mit dem Flügel an der eingegebenen Vorderkante (ohne Verschiebung s)
 function wingCompOff(C, g) {
   g = g || C.bal.g;
-  const pf = C.pf, h = pf.b / 2, out = [];
+  const pf = C.pf, h = pf.b / 2, out = [], s = g.s || 0;
   for (const c of C.comps) if (c.on && c.id !== 'servo' && c.m > 0 && Math.abs(c.y || 0) > 0.3 && c.x != null) {
-    const y = Math.min(h, Math.abs(c.y)), xLE = g.xLE0 + pf.xLE(y / h), ch = pf.chordAt(y / h);
-    if (c.x < xLE - 0.5 * ch || c.x > xLE + 1.5 * ch || Math.abs(c.y) > h + 0.05) out.push({ id: c.id, name: c.name, y: c.y, x: c.x, xLE, xTE: xLE + ch, beyond: Math.abs(c.y) > h + 0.05 });
+    const y = Math.min(h, Math.abs(c.y)), xLE = g.xLE0 - s + pf.xLE(y / h), ch = pf.chordAt(y / h);
+    if (c.x < xLE - 1e-3 || c.x > xLE + ch + 1e-3 || Math.abs(c.y) > h + 0.05) out.push({ id: c.id, name: c.name, y: c.y, x: c.x, xLE, xTE: xLE + ch, beyond: Math.abs(c.y) > h + 0.05 });
   }
   return out;
 }
@@ -197,17 +198,26 @@ function ctrlCase(make, fNom, rho, vD, vMax, sV = 1, opt = {}) {
   const fMax = Math.max(...P0.modes.slice(0, 2).map(m => m.f), (free.wf || 0) / (2 * Math.PI), (op.wf || 0) / (2 * Math.PI));
   return { vf: op.vf, wf: op.wf, kindF: op.kind, atMin: op.atMin, fbCrit: op.fb, free, needOp, needFree, need: Math.max(needOp, needFree), cp: P0.cp, fMax, sV, modes: P0.modes, okOp: !(op.vf && op.vf < vReq), okFree: !(free.vf && free.vf < vD) };
 }
-// Querruder am eingespannten Flügel
+// Querruder am eingespannten Flügel. Je Segment und Seite ein Servo: Nennfrequenz je Segment aus seiner Drehträgheit mit der örtlichen
+// Tiefe, I ∝ ∫c_f³ dy (gleichwertige Tiefe c_F,k = (∫c_f³ dy/Δy)^⅓, wie das Servomoment je Segment in controls.js); maßgebend und Mitte des
+// untersuchten Bereichs ist das Segment mit der tiefsten Frequenz (meist das innere). Ein Messwert gvtAil gilt für dieses Segment und eicht
+// die übrigen im selben Verhältnis (gleiche Servos). Im Flattermodell ist das ganze Ruder ein Freiheitsgrad mit der Tiefe in seiner Mitte
 function aileronCase(C, k, vD, vMax) {
-  const P = C.P, pf = C.pf, h = pf.b / 2, E = clamp(P.ailCf, 0.05, 0.6), e0 = clamp(P.ailEta0, 0.1, 0.95), e1 = clamp(P.ailEta1, e0 + 0.02, 1), fea = P.xSpar / 100 - 0.04;
-  const cF = pf.chordAt((e0 + e1) / 2) * E, nSeg = Math.max(1, Math.round(P.nAilSeg || 1)), spanServo = (e1 - e0) * h / nSeg;
+  const P = C.P, pf = C.pf, h = pf.b / 2, rg = ctrlGeom(P), E = rg.E, e0 = rg.e0, e1 = rg.e1, fea = P.xSpar / 100 - 0.04;
+  const cF = pf.chordAt((e0 + e1) / 2) * E, nSeg = rg.nSeg, bal0 = P.ctrlBal / 100;
+  const segs = Array.from({ length: nSeg }, (_, j) => {
+    const ea = e0 + (e1 - e0) * j / nSeg, eb = e0 + (e1 - e0) * (j + 1) / nSeg, dy = (eb - ea) * h, cFk = Math.cbrt(flapStrip(pf, E, ea, eb).I3 / dy);
+    return { ea, eb, cF: cFk, fNom: ctrlFreq(P, ctrlProps(P, cFk, bal0), dy, 0) };
+  });
+  const gov = segs.reduce((a, s) => (s.fNom.f < a.fNom.f ? s : a)), q = P.gvtAil > 0 ? P.gvtAil / gov.fNom.f : 1;
+  for (const s of segs) { s.gov = s === gov; if (P.gvtAil > 0) s.fNom = { ...s.fNom, f: s.fNom.fCalc * q, measured: true }; }
   const make = bal => {
-    const cp = ctrlProps(P, cF, bal ?? P.ctrlBal / 100);
+    const cp = ctrlProps(P, cF, bal ?? bal0);
     const W = wingClamped(C, { ...k, nEl: 10 }, balancePoints(cp, e0 * h, e1 * h, y => (1 - E - fea) * pf.chordAt(y / h)));
     return { bm: W.bm, modes: W.modes.slice(0, 4), cp, cs: fb => ({ y0: e0 * h, y1: e1 * h, c: 1 - 2 * E, Sb: cp.Sb, Ib: cp.Ib, wb: 2 * Math.PI * fb, zb: VIB_ZETA }) };
   };
-  const fNom = ctrlFreq(P, ctrlProps(P, cF, P.ctrlBal / 100), spanServo, P.gvtAil);
-  return { ...ctrlCase(make, fNom.f, C.rho, vD, vMax, 1, { vMin: vMinOf(C) }), E, cF, span: (e1 - e0) * h, fNom };
+  const fNom = gov.fNom;
+  return { ...ctrlCase(make, fNom.f, C.rho, vD, vMax, 1, { vMin: vMinOf(C) }), E, cF, span: (e1 - e0) * h, fNom, segs };
 }
 // Leitwerksträger bzw. Rumpfröhre als Federn an der Leitwerkswurzel in [w, w', θ] (Hub, Rollen, Drehung um die Flächenachse),
 // verschoben auf die elastische Achse der Fläche bei x_ea: w_Träger = w + d·θ, d = x_ea − x_Trägerende
@@ -218,7 +228,7 @@ function boomSprings(C, plane, xea, kB = 1) {
     L = g.lBoom; EI = ts.boom.EI * kB; GJ = ts.boom.GJ * kB; const mB = ts.boom.lin * L; mL = 0.2357 * mB; J = mB * ts.boom.r ** 2 / 3; nb = Math.max(1, cf.nBoom); xb = g.boom1; kind = 'Träger';
   } else {
     // Seglerrumpf: gleichwertiger Kragarm aus der Nachgiebigkeit der Röhre (tail.js: θ/F = ∫ (x_L − x)/EI dx)
-    const fx = ts && ts.flex, x0 = g.fus.L1 || P.fusL, xL = plane === 'l' ? g.xvLE + 0.25 * tg.cv + g.vSw * 0.42 * tg.bv : g.xact;
+    const fx = ts && ts.flex, x0 = g.fus.L1 || P.fusL, xL = plane === 'l' ? g.finX(0.42 * tg.bv, 0.25) : g.xact;
     L = Math.max(0.2, xL - x0); const flex = fx ? (plane === 'l' ? fx.V : fx.H) : L * L / 4000;
     EI = L * L / (2 * flex) * kB; const r = Math.max(0.01, (P.coneD + P.fusD) / 4), t = (ts && ts.cone ? ts.cone.wEff : P.wCone) / SHELL_QI.rho;
     GJ = SHELL_QI.G * 1e9 * 2 * Math.PI * r ** 3 * t * kB; const mC = ts && ts.cone ? ts.cone.mass : 0.2; mL = 0.2357 * mC; J = mC * r * r / 3; xb = xL; kind = 'Rumpfröhre';
@@ -245,10 +255,10 @@ function tailServoMass(C, kind) { const sv = C.comps.find(c => c.id === 'servo' 
 function finModel(C, opt = {}) {
   const P = C.P, tg = C.tail, g = C.bal.g, cf = C.cfg, kR = 1 + P.rugged / 100, ts = C.struct && C.struct.tail, fea = 0.35;
   const fi = ts && ts.fin && ts.fin.info, capM = MAT[P.matCap] || MAT.cfk_ud;
-  const sec = tailSections(C, tg.bv, tg.cv, 0.62, fi ? 2 * capM.rho * fi.A : 0, fi ? fi.EI : 0);
-  const tanL = g.vSw - fea * 0.38 * tg.cv / tg.bv, cosL = Math.cos(Math.atan(tanL)), L = tg.bv / cosL;
+  const sec = tailSections(C, tg.bv, tg.cvR, VT_TAPER, fi ? 2 * capM.rho * fi.A : 0, fi ? fi.EI : 0);
+  const tanL = g.vSw - fea * (1 - VT_TAPER) * tg.cvR / tg.bv, cosL = Math.cos(Math.atan(tanL)), L = tg.bv / cosL;
   const kAV = cf.fus === 'twin' ? 1.4 : cf.tail === 'T' ? 1.75 : 1.55, av = helmbold(kAV * P.arV, 2 * Math.PI * 0.9);
-  const xeaR = g.xvLE + fea * tg.cv, xeaT = g.xvLE + g.vSw * tg.bv + fea * 0.62 * tg.cv, sp = boomSprings(C, 'l', xeaR, opt.kB || 1), nb = sp.nb;
+  const xeaR = g.xvLE + fea * tg.cvR, xeaT = g.xvLE + g.vSw * tg.bv + fea * tg.cvT, sp = boomSprings(C, 'l', xeaR, opt.kB || 1), nb = sp.nb;
   const mH = P.wTail * tg.Sh * kR + (C.mass.solarHT || 0), bhs = tg.bh / nb, xH = g.xhLE + 0.4 * tg.ch, pts = [];
   const ht = { key: 'ht', m: mH / nb, J: mH / nb * (bhs ** 2 + tg.ch ** 2) / 12, Jb: mH / nb * bhs ** 2 / 12 };
   pts.push(cf.tail === 'T' ? { ...ht, y: tg.bv, dx: xH - xeaT } : { ...ht, y: 0, dx: xH - xeaR });
@@ -258,7 +268,7 @@ function finModel(C, opt = {}) {
     const mN = ts ? ts.nacelle || 0 : 0, n = g.nac; if (mN > 0 && n) { const ln = n.x1 - n.x0; pts.push({ key: 'nac', y: tg.bv, m: mN, dx: (n.x0 + n.x1) / 2 - xeaT, J: mN * ln * ln / 12, Jb: mN * n.d * n.d / 8 }); }
   }
   pts.push({ key: 'boom', y: 0, m: sp.mLump, dx: sp.xb - xeaR, J: 0, Jb: sp.Jlump });
-  const ms = tailServoMass(C, 'rud') / Math.max(1, tg.nFin); if (ms > 0) pts.push({ key: 'servo', y: 0.15 * tg.bv, m: ms, dx: -0.05 * tg.cv, J: 0 });
+  const ms = tailServoMass(C, 'rud') / Math.max(1, tg.nFin); if (ms > 0) pts.push({ key: 'servo', y: 0.15 * tg.bv, m: ms, dx: -0.05 * tg.cvR, J: 0 });
   if (opt.extra) pts.push(...opt.extra);
   const bm = beamModel(sec, L, 8, cosL, tanL, av, 0.25, pts, { bc: 'free', root: { K: sp.K } });
   return { bm, modes: beamModes(bm, 6), sec, sp, av, L, cosL, xeaR, xeaT, fea, pts };
@@ -266,13 +276,13 @@ function finModel(C, opt = {}) {
 // Höhenleitwerk (symmetrische Vertikalschwingungen) auf dem Träger; Halbmodell.
 // Pendelhöhenruder: Drehung des Trägerendes als eigener Freiheitsgrad, Servo als Drehfeder zwischen Träger und Fläche.
 function htModel(C, opt = {}) {
-  const P = C.P, tg = C.tail, g = C.bal.g, cf = C.cfg, kR = 1 + P.rugged / 100, half = tg.bh / 2, twin = cf.nBoom > 1, all = P.elevCf >= 0.999 && !twin;
+  const P = C.P, tg = C.tail, g = C.bal.g, cf = C.cfg, kR = 1 + P.rugged / 100, half = tg.bh / 2, twin = cf.nBoom > 1, rg = ctrlGeom(P), all = rg.allE && !twin;
   // Pendelruder: Fläche dreht um die Drehachse bei elevPivot (% Tiefe); sonst elastische Achse der Schale bei 35 %
-  const fea = all ? clamp((P.elevPivot ?? 23) / 100, 0.1, 0.6) : 0.35;
+  const fea = all ? rg.pivot : 0.35;
   const sec = tailSections(C, half, tg.ch, 1, (C.mass.solarHT || 0) / tg.bh, 0).map(q => ({ ...q, xea: fea, Ia: q.m * q.c * q.c * (1 / 12 + (q.xcg - fea) ** 2) }));
   const at = C.np ? C.np.at : 4.5, xeaR = g.xhLE + fea * tg.ch;
   const sp = boomSprings(C, 'v', xeaR, opt.kB || 1), nb = sp.nb, zR = g.zRoot;
-  const mV = (C.struct ? C.struct.parts.fin : P.wTail * tg.Sv) * kR, xV = g.xvLE + 0.4 * tg.cv + g.vSw * 0.42 * tg.bv, zV = g.zV0 + 0.42 * tg.bv;
+  const mV = (C.struct ? C.struct.parts.fin : P.wTail * tg.Sv) * kR, xV = g.finX(0.42 * tg.bv, 0.4), zV = g.zV0 + 0.42 * tg.bv;
   // Massen am Trägerende (Halbmodell: halbe Masse); Lage dx hinter der Drehachse der Fläche, Höhe über der Trägerachse
   const tip = [['fin', mV, xV, zV], ['boom', nb * sp.mLump, sp.xb, zR]];
   if (cf.mot === 'fin') { tip.push(['mot', C.mass.prop, g.xMot, g.zP]); const ts = C.struct && C.struct.tail; if (ts && ts.nacelle > 0 && g.nac) tip.push(['nac', ts.nacelle, (g.nac.x0 + g.nac.x1) / 2, g.nac.z]); }
@@ -299,7 +309,7 @@ function htModel(C, opt = {}) {
     Mx[3][3] += Jt;
     bm = beamModel(sec, half, 6, 1, 0, at, 0.25, opt.extra || [], { bc: 'sym', ext: { n: 1, K: Kx, M: Mx } });
   }
-  return { bm, modes: beamModes(bm, 5), sec, sp, at, xeaR, fea, all, twinAll: twin && P.elevCf >= 0.999 };
+  return { bm, modes: beamModes(bm, 5), sec, sp, at, xeaR, fea, all, twinAll: twin && rg.allE };
 }
 // Staudruck im Propellerstrahl an den Leitwerken bei V_max und Vollgas (Geschwindigkeitsfaktor √(q_lokal/q))
 function tailSlipFactor(C) {
@@ -311,7 +321,7 @@ function tailSlipFactor(C) {
 // Leitwerksfall: Seitenleitwerk mit Seitenruder ('fin') oder Höhenleitwerk mit Höhenruder ('ht')
 function tailCase(C, which, kB, vD, vMax, sV) {
   // Seitenruder höchstens 90 % der Tiefe (Pendelseitenleitwerk nicht vorgesehen); Pendelhöhenruder am Doppelträger nicht modelliert
-  const P = C.P, tg = C.tail, isFin = which === 'fin', E = clamp(isFin ? Math.min(P.rudCf, 0.9) : P.elevCf, 0.05, 1);
+  const P = C.P, tg = C.tail, isFin = which === 'fin', rg = ctrlGeom(P), E = isFin ? rg.Er : rg.Ee;
   const base = isFin ? finModel(C, { kB }) : htModel(C, { kB });
   const modes0 = base.modes.filter(m => m.omega > 0).slice(0, 4);
   const o = { vMin: vMinOf(C) * sV };
@@ -323,16 +333,22 @@ function tailCase(C, which, kB, vD, vMax, sV) {
     const r = flutterSearch(base.bm, modes0, C.rho, vMax * sV, VIB_ZETA, 24, [], o), vf = r.vf ? r.vf / sV : null;
     return { vf, wf: r.wf, kindF: r.kind, atMin: r.atMin, need: 0, needOp: 0, needFree: 0, all: true, modes: base.modes, M: base, sV, fMax: Math.max(...modes0.map(m => m.f)), okOp: !(vf && vf < 1.2 * vD), okFree: true, free: { vf: null } };
   }
-  const span = isFin ? tg.bv : tg.bh / 2, cMean = isFin ? 0.81 * tg.cv : tg.ch, cF = E * cMean, fea = base.fea;
-  const chord = y => (isFin ? tg.cv * (1 - 0.38 * y / span) : tg.ch);
+  const span = isFin ? tg.bv : tg.bh / 2, fea = base.fea;
+  // Ruder ohne die Aussparungen (controls.js ctrlCuts, wie Ruderrechnung, Servo und CAD): Seitenruder von z₀ bis z₁ über dem Fuß, Höhenruder
+  // ab y_A neben der Mitte (Doppelträger: Halbmodell von der Mitte bis y_A vor dem Träger an seinem Ende)
+  const cut = ctrlCuts(C), twinH = !isFin && C.cfg.nBoom > 1, yA = cut.cutE > 0 ? cut.yC : 0;
+  const r0 = isFin ? cut.z0 : twinH ? 0 : yA, r1 = Math.max(r0 + 1e-3, isFin ? cut.z1 : twinH ? span - yA : span);
+  // Seitenruder auf dem Trapez: Drehträgheit mit ∫c_f³ dz über die Ruderhöhe (gleichwertige Tiefe, wie die Querrudersegmente); Höhenruder rechteckig
+  const cF = isFin ? Math.cbrt(finStrip(tg, E, r0, r1).I3 / (r1 - r0)) : E * tg.ch;
+  const chord = y => (isFin ? tg.cvR * (1 - (1 - VT_TAPER) * y / span) : tg.ch);
   const make = bal => {
-    const cp = ctrlProps(P, cF, bal ?? P.ctrlBal / 100), ex = balancePoints(cp, 0, span, y => (1 - E - fea) * chord(y));
+    const cp = ctrlProps(P, cF, bal ?? P.ctrlBal / 100), ex = balancePoints(cp, r0, r1, y => (1 - E - fea) * chord(y));
     const M = ex.length ? (isFin ? finModel(C, { kB, extra: ex }) : htModel(C, { kB, extra: ex })) : base;
-    return { bm: M.bm, modes: M.modes.filter(m => m.omega > 0).slice(0, 4), cp, cs: fb => ({ y0: 0, y1: 1e3, c: 1 - 2 * E, Sb: cp.Sb, Ib: cp.Ib, wb: 2 * Math.PI * fb, zb: VIB_ZETA }) };
+    return { bm: M.bm, modes: M.modes.filter(m => m.omega > 0).slice(0, 4), cp, cs: fb => ({ y0: r0, y1: r1, c: 1 - 2 * E, Sb: cp.Sb, Ib: cp.Ib, wb: 2 * Math.PI * fb, zb: VIB_ZETA }) };
   };
-  // Ein Servo je Seitenruder bzw. für das ganze Höhenruder
-  const fNom = ctrlFreq(P, ctrlProps(P, cF, P.ctrlBal / 100), isFin ? span : tg.bh, isFin ? P.gvtRud : P.gvtElev);
-  return { ...ctrlCase(make, fNom.f, C.rho, vD, vMax, sV, { vMin: vMinOf(C) }), E, cF, span, modes: base.modes, M: base, fNom };
+  // Ein Servo je Seitenruder bzw. für das ganze Höhenruder (beide Hälften); span: Ruderspannweite, die der Servo hält
+  const sR = isFin ? r1 - r0 : 2 * (r1 - r0), fNom = ctrlFreq(P, ctrlProps(P, cF, P.ctrlBal / 100), sR, isFin ? P.gvtRud : P.gvtElev);
+  return { ...ctrlCase(make, fNom.f, C.rho, vD, vMax, sV, { vMin: vMinOf(C) }), E, cF, span: sR, r0, r1, modes: base.modes, M: base, fNom };
 }
 /* ---------- Wirbelflattern (Whirl Flutter) des Propellers oben am Seitenleitwerk ----------
    Starre Propellerscheibe an der Seitenleitwerksspitze, bewegt in den Eigenformen von

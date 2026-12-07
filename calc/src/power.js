@@ -37,7 +37,7 @@ function slipGeom(C, ps, aB, CL) {
   const xH = g.xhLE + 0.25 * tg.ch;
   if (xH > g.xProp) { const r = Rs(xH), dz = g.zH - zs(xH); if (Math.abs(dz) < r) out.fH = Math.min(1, 2 * Math.sqrt(r * r - dz * dz) / tg.bh); out.kxH = kx(xH); out.zsH = zs(xH); out.RsH = r; }
   // Seitenleitwerk(e): Höhenanteil im Strahl und Drall (Querkomponente der Umfangsgeschwindigkeit)
-  const xV = g.xvLE + 0.25 * tg.cv + g.vSw * 0.42 * tg.bv, yf = tg.nFin > 1 ? g.yB : 0;
+  const xV = g.finX(0.42 * tg.bv, 0.25), yf = tg.nFin > 1 ? g.yB : 0;
   if (xV > g.xProp) {
     const r = Rs(xV), zc = zs(xV); out.kxV = kx(xV); out.zsV = zc; out.RsV = r;
     if (yf < r) {
@@ -79,8 +79,9 @@ function powerEffects(C, T, V, rho, aB, CL) {
   const behindWing = g.xProp > g.xLE0, du = behindWing ? -(C.bal.np ? C.bal.np.deda : 0.3) : 0.1;
   const CNa = ps.Na / Math.max(1e-9, q * ps.A), CNaS = ps.Na * (1 + du) / (q * S);
   const etaH = P.etaTail / 100 * (1 + sg.fH * (qrH - 1)), etaV = 1 + sg.fV * (qrV - 1);
-  // Seitenleitwerk im Drall: Seitenkraft, Gier- und Rollmoment (Vorzeichen hängt vom Drehsinn ab: Beträge)
-  const aV = helmbold(1.55 * P.arV, 2 * Math.PI * 0.9), lv = (g.xvLE + 0.25 * tg.cv) - bal.xcg, zv = g.zV0 + 0.42 * tg.bv - bal.zcg;
+  // Seitenleitwerk im Drall: Seitenkraft, Gier- und Rollmoment (Vorzeichen hängt vom Drehsinn ab: Beträge). Hebelarme zum Neutralpunkt
+  // des Seitenleitwerks (t/4 der MAC in ihrer Höhe), wie Seitenstabilität und Seitenruder (dyn.js lvv, zv)
+  const aV = helmbold(1.55 * P.arV, 2 * Math.PI * 0.9), lv = g.xacV - bal.xcg, zv = g.zV0 + tg.zMacV - bal.zcg;
   const Ysw = q * qrV * aV * tg.Svf * sg.fV * sg.swV * tg.nFin, CnSw = Ysw * lv / (q * S * b), ClSw = Ysw * zv / (q * S * b);
   const aH = C.bal.np ? C.bal.np.at : 4.5, ClSwH = q * ((V + sg.kxH * ps.vi) / V) ** 2 * aH * sg.swHroll / (q * S * b);
   const ClQ = ps.Q / (q * S * b);                                           // Gegenmoment des Motors

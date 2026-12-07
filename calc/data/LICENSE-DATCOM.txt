@@ -1,0 +1,113 @@
+calc/data/datcom.wasm – Herkunft und Lizenzen
+================================================
+
+datcom.wasm ist USAF Stability and Control Digital DATCOM, übersetzt nach WebAssembly (WASI preview 1).
+Der Rechner führt die Datei im Browser aus (calc/src/datcom_wasi.js); die Ein- und Ausgabe ist unverändert
+die von Digital DATCOM (Namelist-Deck rein, Druckausgabe datcom.out raus).
+
+Bauweg (Werkzeuge im Projektordner, werkzeuge/datcom/bauen.cjs):
+  datcom.f (PDAS, Stand 2022) -> wenige F90-Stellen auf FORTRAN 77 umgestellt (f77_vorbereiten.cjs)
+  -> f2c (netlib, als WebAssembly unter Node) -> C -> zig cc -target wasm32-wasi (Zig 0.17.1)
+  gebunden mit libf2c (netlib, für wasm32-wasi übersetzt) und wasi-libc (mit Zig geliefert).
+  Einzige Änderung an libf2c: rdfmt.c liest Inf/NaN (DATCOM schreibt sie bei PRINT EXTRAP in eine Hilfsdatei
+  und liest sie wieder; gfortran kann das, libf2c brach dort ab).
+Geprüft in calc/tests/check.cjs: Beispielfälle 2 bis 8 aus AFFDL-TR-79-3032 gegen die mitgelieferten
+Sollausgaben (calc/tests/fixtures/datcom), gleiche Zeilen, Zahlen bis auf Rundung der letzten Stelle.
+
+
+1. Digital DATCOM (Programm und Beispielfälle)
+----------------------------------------------
+USAF Stability and Control Digital DATCOM, McDonnell Douglas Astronautics Co. für das Air Force Flight
+Dynamics Laboratory, AFFDL-TR-79-3032 (Williams, J. E.; Vukelich, S. R., 1979). Fortran-Quelle datcom.f
+und Beispielfälle aus dem Paket von Public Domain Aeronautical Software (PDAS), https://www.pdas.com/datcom.html.
+Im Auftrag der US Air Force entstanden; PDAS verbreitet es als gemeinfreie Software (public domain).
+Das Programm schreibt den Haftungsausschluss der US-Regierung aus: „AS IS“, ohne jede Gewährleistung.
+
+
+2. libf2c (Laufzeitbibliothek des Fortran-Übersetzers f2c, netlib)
+------------------------------------------------------------------
+Copyright 1990 - 1997 by AT&T, Lucent Technologies and Bellcore.
+
+Permission to use, copy, modify, and distribute this software
+and its documentation for any purpose and without fee is hereby
+granted, provided that the above copyright notice appear in all
+copies and that both that the copyright notice and this
+permission notice and warranty disclaimer appear in supporting
+documentation, and that the names of AT&T, Bell Laboratories,
+Lucent or Bellcore or any of their entities not be used in
+advertising or publicity pertaining to distribution of the
+software without specific, written prior permission.
+
+AT&T, Lucent and Bellcore disclaim all warranties with regard to
+this software, including all implied warranties of
+merchantability and fitness.  In no event shall AT&T, Lucent or
+Bellcore be liable for any special, indirect or consequential
+damages or any damages whatsoever resulting from loss of use,
+data or profits, whether in an action of contract, negligence or
+other tortious action, arising out of or in connection with the
+use or performance of this software.
+
+
+3. wasi-libc (C-Bibliothek für WebAssembly, mit Zig 0.17.1 geliefert)
+---------------------------------------------------------------------
+wasi-libc as a whole is multi-licensed under the Apache License v2.0 with LLVM Exceptions,
+the Apache License v2.0, and the MIT License. Hier gewählt: MIT License (Text unten).
+Portions are derived from third-party works covered by their own licenses:
+dlmalloc (CC0), musl (MIT, Copyright © 2005-2020 Rich Felker, et al.),
+cloudlibc (BSD-2-Clause, Text unten).
+
+MIT License:
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+
+cloudlibc:
+
+Copyright (c) 2015-2017 Nuxi (https://nuxi.nl/) and contributors.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions
+are met:
+1. Redistributions of source code must retain the above copyright
+   notice, this list of conditions and the following disclaimer.
+2. Redistributions in binary form must reproduce the above copyright
+   notice, this list of conditions and the following disclaimer in the
+   documentation and/or other materials provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY THE AUTHOR AND CONTRIBUTORS ``AS IS'' AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+ARE DISCLAIMED.  IN NO EVENT SHALL THE AUTHOR OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS
+OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
+HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
+LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY
+OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
+SUCH DAMAGE.
+
+
+4. Zig-Laufzeitteile (compiler-rt, Startcode)
+---------------------------------------------
+The MIT License (Expat), Copyright (c) Zig contributors (gleicher Wortlaut wie die MIT License oben).

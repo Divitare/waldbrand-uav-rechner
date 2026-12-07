@@ -13,10 +13,50 @@
      nachgiebigem Träger), Ausschlag je g (Etkin & Reid), Schwerpunkttoleranz.
    - Seitenruder: stationärer Schiebeflug bei Seitenwind (Nelson 1998), Drall- und
      Momententrimmung des Antriebs.
-   - Gelenkmomente nach der Profiltheorie (Glauert 1927; Abschätzung nach oben).
+   - Gelenkmomente nach der Profiltheorie (Glauert 1927; Abschätzung nach oben); die Beiwerte des Höhenruders aus SYMFLP nur,
+     wenn „Gelenkmoment Höhenruder“ auf DATCOM steht (Vorgabe Formel, damit der Servo konservativ bleibt; ältere DATCOM-Ergebnisse
+     ohne eigene Wahl: wie die Höhenruderwirkung, datcom.js dcmWahl). Ruderwirkung mit DATCOM-Vorrang: Höhenruder aus SYMFLP,
+     Querruder aus ASYFLP.
    =================================================================== */
 function flapTau(E) { if (E >= 0.999) return 1; const th = Math.acos(clamp(2 * E - 1, -1, 1)); return 1 - (th - Math.sin(th)) / Math.PI; }
 function flapEta(dDeg, allMoving) { if (allMoving) return 1; const d = Math.abs(dDeg); return d <= 12 ? 0.85 : d >= 30 ? 0.55 : 0.85 - 0.3 * (d - 12) / 18; }
+// Rudergeometrie aus den Eingaben, überall gleich begrenzt (Ruderrechnung, Servos, Kabel, Zellbelegung, Schwingungen,
+// Zeichnungen, CAD): Querruder η₀ … η₁ mit Tiefe E und nSeg Segmenten je Seite, Höhenruder Ee (1 = Pendelruder mit
+// Drehachse bei pivot), Seitenruder Er
+function ctrlGeom(P) {
+  const e0 = clamp(P.ailEta0 ?? 0.5, 0.1, 0.95), e1 = clamp(P.ailEta1 ?? 0.95, e0 + 0.02, 1), Ee = clamp(P.elevCf ?? 0.35, 0.1, 1);
+  return { e0, e1, E: clamp(P.ailCf ?? 0.25, 0.05, 0.6), nSeg: clamp(Math.round(P.nAilSeg || 1), 1, 8), Ee, allE: Ee >= 0.999, pivot: clamp((P.elevPivot ?? 23) / 100, 0.1, 0.6), Er: clamp(P.rudCf ?? 0.4, 0.1, 0.9) };
+}
+// Aussparungen der Leitwerksruder (Fehlerliste L2): das Höhenruder bleibt um Träger bzw. Seitenleitwerk frei (halbe Breite y_A:
+// Trägerradius bzw. halbe Dicke der Flossenwurzel, T-Leitwerk: der Flossenspitze, + 3 mm; Doppelträger: an den Trägern; Pendelruder
+// am T-Leitwerk ohne Aussparung), das Seitenruder um die Bahn der Höhenruder-Hinterkante bei Vollausschlag + 5 mm (Normalleitwerk und
+// Doppelträger unten ab z₀, T-Leitwerk oben bis z₁). Wirksamkeit anteilig zur Ruderspannweite: k_H = 1 − 2·y_A/b_H, k_S = 1 − h_A/b_S
+function ctrlCuts(C) {
+  const P = C.P, tg = C.tail, cf = C.cfg, rg = ctrlGeom(P), T = cf.tail === 'T', tF = 0.5 * (C.tfoil ? C.tfoil.t : 0.1) * (T ? tg.cvT : tg.cvR);
+  const yC = (T ? tF : Math.max(cf.nBoom ? P.boomD / 2 : 0, tF)) + 0.003, cutE = T && rg.allE ? 0 : 2 * yC;
+  const ce = rg.allE ? (1 - rg.pivot) * tg.ch : rg.Ee * tg.ch, hC = Math.min(0.5 * tg.bv, ce * Math.sin((P.elevMax || 0) * DEG) + 0.005);
+  return { yC, cutE, hC, kE: clamp(1 - cutE / tg.bh, 0.5, 1), kR: 1 - hC / tg.bv, z0: T ? 0 : hC, z1: T ? tg.bv - hC : tg.bv, top: T };
+}
+// ∫c_f dy, ∫c_f² dy und ∫c_f³ dy eines Ruders mit fester relativer Tiefe E zwischen η_a und η_b (Simpson je geradem Abschnitt, Knick
+// als Stützstelle: exakt für gerade Kanten, auch c_f³, elliptisch 16 Teilstücke); Gelenkmoment H = q·C_h·∫c_f² dy,
+// wirksame Rudertiefe c_f = ∫c_f² dy / ∫c_f dy; Drehträgheit des Ruders um seine Achse ∝ ∫c_f³ dy (vib.js, Ruderdrehfrequenz)
+function flapStrip(pf, E, ea, eb) {
+  const h = pf.b / 2, cuts = [ea, eb], K = pf.type === 'ellip' ? 16 : 1;
+  if (pf.type === 'rect_taper' && pf.e > ea && pf.e < eb) cuts.splice(1, 0, pf.e);
+  let S = 0, I2 = 0, I3 = 0;
+  for (let i = 0; i + 1 < cuts.length; i++) for (let k = 0; k < K; k++) {
+    const u = cuts[i] + (cuts[i + 1] - cuts[i]) * k / K, v = cuts[i] + (cuts[i + 1] - cuts[i]) * (k + 1) / K, dy = (v - u) * h, c = [u, (u + v) / 2, v].map(e => E * pf.chordAt(e));
+    S += dy * (c[0] + 4 * c[1] + c[2]) / 6; I2 += dy * (c[0] * c[0] + 4 * c[1] * c[1] + c[2] * c[2]) / 6; I3 += dy * (c[0] ** 3 + 4 * c[1] ** 3 + c[2] ** 3) / 6;
+  }
+  return { S, I2, I3, cf: S > 0 ? I2 / S : 0 };
+}
+// Seitenruder mit fester relativer Tiefe E auf dem flächentreuen Trapez des Seitenleitwerks (Tiefe linear über die Höhe) zwischen
+// z_a und z_b über dem Fuß: ∫c_f dz, ∫c_f² dz und ∫c_f³ dz exakt; über die ganze Höhe c_f = E·MAC
+function finStrip(tg, E, za, zb) {
+  const c = z => E * tg.cvR * (1 - (1 - VT_TAPER) * z / tg.bv), a = c(za), b = c(zb), dz = Math.max(0, zb - za);
+  const S = dz * (a + b) / 2, I2 = dz * (a * a + a * b + b * b) / 3, I3 = dz * (a + b) * (a * a + b * b) / 4;
+  return { S, I2, I3, cf: S > 0 ? I2 / S : 0 };
+}
 // Gelenkmomentbeiwerte (je rad, bezogen auf q·c_R² je Meter Spannweite), Auftrieb und Moment um c/4 je rad Ruderausschlag
 // Gelenkmomentbeiwerte hängen nur von E ab: einmal je Rudertiefe rechnen (die Reihe hat 4000 Glieder)
 const hingeCache = new Map();
@@ -92,10 +132,18 @@ function controlSurfaces(C, fd, opt = {}) {
   const P = C.P, pf = C.pf, tg = C.tail, bal = C.bal, np = C.np, d = fd.d, rho = C.rho, S = pf.S, b = pf.b, cb = pf.mac, m = C.m, W = m * G, mi = bal.mi;
   const Vs = C.vs, Va = Math.max(1.3 * Vs, 4), Vc = P.v, out = {};
   // Querruder
-  const e0 = clamp(P.ailEta0, 0.1, 0.95), e1 = clamp(P.ailEta1, e0 + 0.02, 1), Ea = clamp(P.ailCf, 0.05, 0.6), hA = hingeCoef(Ea), tauA0 = flapTau(Ea);
+  const rg = ctrlGeom(P), e0 = rg.e0, e1 = rg.e1, Ea = rg.E, hA = hingeCoef(Ea), tauA0 = flapTau(Ea);
   const av = aileronVLM(C, e0, e1), dAm = P.ailMax * DEG;
-  const ClDa = av.Cl * tauA0 * flapEta(5), CnDa = av.Cn * tauA0 * flapEta(5);       // je rad, klein ausgeschlagen
-  const ClMax = av.Cl * tauA0 * flapEta(P.ailMax) * dAm;                             // bei Vollausschlag
+  let ClDa = av.Cl * tauA0 * flapEta(5), CnDa = av.Cn * tauA0 * flapEta(5);         // je rad, klein ausgeschlagen
+  let ClMax = av.Cl * tauA0 * flapEta(P.ailMax) * dAm;                               // bei Vollausschlag
+  // Vorrang Digital DATCOM (ASYFLP, Flügel-Rumpf): Rollmoment je Ausschlag und negatives Wendemoment; Vollausschlag aus der DATCOM-Tabelle
+  const srcA = {}, altA = {}, qD = dcmNutzt(C, 'ail') ? dcmQuerruder(C) : null;
+  if (qD && fin(qD.ClDa)) {
+    altA.ClDa = ClDa; altA.ClMax = ClMax; ClDa = qD.ClDa; srcA.ClDa = 'd';
+    const cm = qD.tab.length ? dcmInterp(qD.tab.map(p => ({ x: p.dDeg, y: p.Cl })), P.ailMax) : NaN;
+    ClMax = fin(cm) ? cm : ClDa * flapEta(P.ailMax) / flapEta(5) * dAm; srcA.ClMax = 'd';
+    if (fin(qD.CnDa)) { altA.CnDa = CnDa; CnDa = qD.CnDa; srcA.CnDa = 'd'; }
+  }
   // elastische Wirksamkeit und Umkehr mit dem Balkenmodell
   let A = null, etaAil = 1, VR = Infinity;
   try { A = aeroelastic(C, { noFlutter: true, nEl: 12 }); const bm = A.bm, qM = 0.5 * rho * P.vmax ** 2; etaAil = aileronElastic(bm, P.vmax, qM, e0, e1, tauA0 * 0.85, hA.Cmd * 0.85); VR = aileronReversal(bm, P.vmax, rho, e0, e1, tauA0 * 0.85, hA.Cmd * 0.85, 0.5 * rho * (6 * Math.max(P.vmax, 10)) ** 2); } catch (e) { /* ohne Strukturmodell */ }
@@ -110,11 +158,21 @@ function controlSurfaces(C, fd, opt = {}) {
   const rB = roll(Vc, 60), rC = roll(Va, 30);
   // Zellen über dem Querruder: nur bei frei eingegebener Fläche oder wenn Zellen auf Rudern erlaubt sind
   const cellOverAil = C.solar.a > 0 && (C.solar.mode === 'area' || P.cellsOnCtrl) && (C.solarEta || 0) > e0 && (C.solar.mode === 'area' ? C.solar.x1 : clamp((P.cellX1 ?? 90) / 100, 0, 1)) > 1 - Ea + 1e-6;
-  out.ail = { cellOverAil, e0, e1, E: Ea, tau0: tauA0, ClDa, CnDa, adverse: CnDa / Math.abs(ClDa), ClMax, etaVmax: etaAil, VR, rB, rC, h: hA, segs: Math.max(1, Math.round(P.nAilSeg)),
+  out.ail = { src: srcA, alt: altA, cellOverAil, e0, e1, E: Ea, tau0: tauA0, ClDa, CnDa, adverse: CnDa / Math.abs(ClDa), ClMax, etaVmax: etaAil, VR, rB, rC, h: hA, segs: rg.nSeg,
     lvlB: rB.t <= 1.7 ? 1 : rB.t <= 2.5 ? 2 : rB.t <= 3.4 ? 3 : 4, lvlC: rC.t <= 1.3 ? 1 : rC.t <= 1.8 ? 2 : rC.t <= 2.6 ? 3 : 4, Va, Vc };
-  // Höhenruder: Bezug Reiseflug ohne Ausschlag (Einstellwinkel des Höhenleitwerks so gewählt)
-  const Ee = clamp(P.elevCf, 0.1, 1), allE = Ee >= 0.999, tauE0 = flapTau(Ee), hE = hingeCoef(Ee), ref = C.lvl, hPiv = clamp((P.elevPivot ?? 23) / 100, 0.1, 0.6);
+  // Höhenruder: Bezug Reiseflug ohne Ausschlag (Einstellwinkel des Höhenleitwerks so gewählt); Wirksamkeit ohne die Aussparung
+  const cut = ctrlCuts(C), Ee = rg.Ee, allE = rg.allE, tauE0 = flapTau(Ee) * cut.kE, ref = C.lvl, hPiv = rg.pivot;
+  let hE = hingeCoef(Ee);                                                // mit DATCOM-Vorrang: Gelenkmomentbeiwerte aus SYMFLP (unten)
   const ct = { CLh0: ref.CLh, CL0: ref.CL, Lt0: ref.Lt, tauE0, tauE: tauE0 * flapEta(5, allE), allE };
+  // Vorrang Digital DATCOM (SYMFLP am Höhenleitwerk): Ruderwirkung als Faktor auf τ, damit Trimmkurven und Lastfälle sie übernehmen.
+  // DATCOM rechnet starr und ohne Strahl: Faktor gegen die Formel starr und ohne Strahl (η = Nachlauf etaTail, k_Flex = 1, wie der
+  // starre Neutralpunkt); nachgiebigen Träger und Strahl rechnet elevatorFor selbst dazu. Im Reiseflug wirkt so C_mδ,DATCOM·k_Flex·η_H/η
+  // (früher gegen die Formel mit k_Flex und Strahl: wirksam blieb DATCOM starr, Schlussprüfung 06.12.2026).
+  // Gelenkmomentbeiwerte (je rad, bezogen auf Rudertiefe × Ruderfläche wie im Rechner): eigene Wahl (hinge), unabhängig von elev
+  const lt0 = np.xact - bal.xcg, cmEl = -np.at * np.etaT * (np.kFlex || 1) * tg.Sh * lt0 / (S * cb) * ct.tauE, cmStarr = -np.at * (P.etaTail / 100) * tg.Sh * lt0 / (S * cb) * ct.tauE;
+  const srcE = {}, altE = {}, eD = !allE && (dcmNutzt(C, 'elev') || dcmNutzt(C, 'hinge')) ? dcmHoehenruder(C) : null;
+  if (eD && dcmNutzt(C, 'elev') && fin(cmStarr) && Math.abs(cmStarr) > 1e-9) { const s = eD.Cmd / cmStarr; altE.CmDe = cmEl; altE.tauE = ct.tauE; ct.tauE0 *= s; ct.tauE *= s; srcE.CmDe = 'd'; srcE.tauE = 'd'; }
+  if (eD && dcmNutzt(C, 'hinge') && fin(eD.CHa) && fin(eD.CHd)) { altE.h = hE; hE = { ...hE, Ca: eD.CHa, Cd: eD.CHd }; srcE.h = 'd'; }
   const cg = climbGlide(C, opt.lite ? 12 : 30), Vmin = 1.1 * Vs, dx = P.cgTol / 100, nL = Math.max(P.nLimit, 2.5), VA = Math.min(P.vmax, Vs * Math.sqrt(nL));
   const curves = { off: [], on: [], full: [] }, NV = 24;
   for (let i = 0; i <= (opt.lite ? -1 : NV); i++) {
@@ -134,9 +192,10 @@ function controlSurfaces(C, fd, opt = {}) {
   const qc = 0.5 * rho * Vc * Vc, kF = np.kFlex || 1, CmDe = -np.at * np.etaT * kF * tg.Sh * (np.xact - bal.xcg) / (S * cb) * ct.tauE, CW = W / (qc * S);
   const dPerG = -CW * (-bal.sm + rho * S * cb * d.Cmq / (4 * m)) / CmDe;
   const ClhMax = (foilMeta(C.tfoil, 'free', Vc * tg.ch / C.nu).clmax || 0.9) + (allE ? 0 : 0.25);
-  out.elev = { E: Ee, all: allE, pivot: hPiv, tau0: tauE0, CmDe, CLhDe: np.at * ct.tauE, dPerG: dPerG * RAD, curves, cases, h: hE, ClhMax, VA, maxDeg: Math.max(...cases.map(c => Math.abs(c.deg))) };
-  // Seitenruder
-  const Er = clamp(P.rudCf, 0.1, 0.9), tauR0 = flapTau(Er), hR = hingeCoef(Er), tauR = tauR0 * flapEta(5, Er >= 0.999);
+  // CmDeStarr: Formel starr und ohne Strahl (Vergleich mit DATCOM)
+  out.elev = { src: srcE, alt: altE, E: Ee, all: allE, pivot: hPiv, tau0: tauE0, cut, CmDe, CmDeStarr: cmStarr, CLhDe: np.at * ct.tauE, dPerG: dPerG * RAD, curves, cases, h: hE, ClhMax, VA, maxDeg: Math.max(...cases.map(c => Math.abs(c.deg))) };
+  // Seitenruder (ohne die Aussparung für das Höhenruder)
+  const Er = rg.Er, tauR0 = flapTau(Er) * cut.kR, hR = hingeCoef(Er), tauR = tauR0 * flapEta(5, Er >= 0.999);
   const etaV = C.pw ? C.pw.etaV : 1, CYDr = d.av * etaV * d.kFlexV * tauR * tg.Sv / S, CnDr = -CYDr * d.lvv / b, ClDr = CYDr * d.zv / b;
   // Stationärer Schiebeflug bei Seitenwind im Anflug (Querlage φ, Quer- und Seitenruder), Nelson 1998
   const beta = Math.atan(Math.max(P.vCross, 0.2 * Vs) / Va), CWa = W / (0.5 * rho * Va * Va * S);
@@ -150,21 +209,26 @@ function controlSurfaces(C, fd, opt = {}) {
   } catch (e) { /* ohne Antriebsmodell */ }
   // Negatives Wendemoment beim Vollausschlag der Querruder: Seitenruder zum Ausgleich
   const drAdverse = -CnDa * dAm / CnDr;
-  out.rud = { E: Er, tau0: tauR0, CYDr, CnDr, ClDr, beta, cross: { da: x3[0], dr: x3[1], phi: Math.asin(clamp(x3[2], -1, 1)) }, pwTrim, drAdverse, h: hR,
+  out.rud = { E: Er, tau0: tauR0, cut, CYDr, CnDr, ClDr, beta, cross: { da: x3[0], dr: x3[1], phi: Math.asin(clamp(x3[2], -1, 1)) }, pwTrim, drAdverse, h: hR,
     maxDeg: Math.max(Math.abs(x3[1]), Math.abs(pwTrim.dr), Math.abs(drAdverse)) * RAD };
   // Gelenk- und Servomomente: Vollausschlag bei V_A, ein Drittel bei V_max; Sicherheitsfaktor 1,5
   if (opt.lite) { out.servo = []; return out; }
   const qA = 0.5 * rho * VA * VA, qM = 0.5 * rho * P.vmax ** 2, h = b / 2;
-  const segSpan = (e1 - e0) * h / out.ail.segs, cA = pf.chordAt((e0 + e1) / 2) * Ea, Sail = segSpan * cA;
+  // Querruder je Segment mit der örtlichen Tiefe: Sf·cf = ∫c_f² dy über das Segment (größtes Segment maßgebend)
+  const nS = out.ail.segs, aSeg = Array.from({ length: nS }, (_, k) => { const ea = e0 + (e1 - e0) * k / nS, eb = e0 + (e1 - e0) * (k + 1) / nS; return { ea, eb, ...flapStrip(pf, Ea, ea, eb) }; });
   const Hm = (hh, Sf, cf, dMax, aLoc) => Math.max(qA * Sf * cf * Math.abs(hh.Ca * aLoc + hh.Cd * dMax), qM * Sf * cf * Math.abs(hh.Ca * aLoc + hh.Cd * dMax / 3));
   const aW = C.lvl.CL / np.aw;
+  // Seitenruder auf dem gebauten Trapez (Wurzel c_W, Spitze 0,62·c_W): Sf·cf = ∫c_f² dz über die Ruderhöhe ohne die Aussparung
+  const rS = finStrip(tg, Er, cut.z0, cut.z1);
+  // src: Quelle der Gelenkmomentbeiwerte (d: Digital DATCOM, nur Höhenruder; f: Profiltheorie), Halt: Gelenkmoment mit der Formel
+  const sE = Ee * tg.Sh * cut.kE, cE = Ee * tg.ch;
   const servo = [
-    { name: `Querruder (je Segment, ${out.ail.segs} × 2)`, Sf: Sail, cf: cA, H: Hm(hA, Sail, cA, P.ailMax * DEG, aW) },
+    ...aSeg.map((s, k) => ({ name: nS > 1 ? `Querruder Segment ${k + 1} von ${nS} (${Math.round(s.ea * 100)}–${Math.round(s.eb * 100)} % b/2, je Seite)` : 'Querruder (je Seite)', Sf: s.S, cf: s.cf, H: Hm(hA, s.S, s.cf, P.ailMax * DEG, aW), src: 'f' })),
     // Pendelruder: Auftrieb am Neutralpunkt (c/4) mit dem Hebel zur Drehachse, mindestens 2 % der Tiefe (Lage des Neutralpunkts unsicher)
-    allE ? { name: `Pendelhöhenruder (Drehachse bei ${Math.round(hPiv * 100)} % der Tiefe)`, Sf: tg.Sh, cf: tg.ch, H: Math.max(qA, qM / 3) * tg.Sh * tg.ch * Math.max(Math.abs(0.25 - hPiv), 0.02) * ClhMax }
-      : { name: 'Höhenruder', Sf: Ee * tg.Sh, cf: Ee * tg.ch, H: Hm(hE, Ee * tg.Sh, Ee * tg.ch, P.elevMax * DEG, 6 * DEG) },
-    { name: tg.nFin > 1 ? 'Seitenruder (je Seitenleitwerk)' : 'Seitenruder', Sf: Er * tg.Svf, cf: Er * tg.cv, H: Hm(hR, Er * tg.Svf, Er * tg.cv, P.rudMax * DEG, Math.max(beta, 8 * DEG)) }
-  ].map(s => ({ ...s, req: 1.5 * s.H, kgcm: 1.5 * s.H / G * 100 }));
+    allE ? { name: `Pendelhöhenruder (Drehachse bei ${Math.round(hPiv * 100)} % der Tiefe)`, Sf: tg.Sh * cut.kE, cf: tg.ch, H: Math.max(qA, qM / 3) * tg.Sh * cut.kE * tg.ch * Math.max(Math.abs(0.25 - hPiv), 0.02) * ClhMax, src: 'f' }
+      : { name: 'Höhenruder', Sf: sE, cf: cE, H: Hm(hE, sE, cE, P.elevMax * DEG, 6 * DEG), src: srcE.h === 'd' ? 'd' : 'f', ...(srcE.h === 'd' ? { Halt: Hm(altE.h, sE, cE, P.elevMax * DEG, 6 * DEG) } : {}) },
+    { name: tg.nFin > 1 ? 'Seitenruder (je Seitenleitwerk)' : 'Seitenruder', Sf: rS.S, cf: rS.cf, H: Hm(hR, rS.S, rS.cf, P.rudMax * DEG, Math.max(beta, 8 * DEG)), src: 'f' }
+  ].map(s => ({ ...s, req: 1.5 * s.H, kgcm: 1.5 * s.H / G * 100, ...(fin(s.Halt) ? { kgcmAlt: 1.5 * s.Halt / G * 100 } : {}) }));
   out.servo = servo;
   return out;
 }

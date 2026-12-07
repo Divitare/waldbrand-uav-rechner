@@ -12,7 +12,7 @@ const ME = { name: '' };
 try { ME.name = localStorage.getItem(NAME_KEY) || ''; } catch (e) { /* ignorieren */ }
 function setMyName(n) { ME.name = String(n || '').trim().slice(0, 60); try { localStorage.setItem(NAME_KEY, ME.name); } catch (e) { /* ignorieren */ } }
 const myName = () => ME.name || 'unbekannt';
-const docOf = s => ({ v: s.v, params: s.params, comps: s.comps, gen: s.gen, wx: s.wx, req: s.req, notes: s.notes, meta: s.meta, preset: s.preset });
+const docOf = s => ({ v: s.v, params: s.params, comps: s.comps, gen: s.gen, wx: s.wx, req: s.req, notes: s.notes, meta: s.meta, preset: s.preset, dc: s.dc || null });
 function summaryOf(R) {
   if (!R) return null;
   const [, txt] = verdictOf(R), rs = typeof reqCounts === 'function' ? reqCounts(R) : null;
@@ -20,7 +20,7 @@ function summaryOf(R) {
 }
 const fileName = name => `${(name || 'Modell').normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/ß/g, 'ss').replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'Modell'}_${new Date().toISOString().slice(0, 10)}.uav.json`;
 function exportObj(name) {
-  return { format: FILE_FORMAT, version: FILE_VERSION, app: 'Waldbrand-UAV-Rechner v8', exported: new Date().toISOString(), name: name || S.meta.name || '', by: ME.name, doc: docOf(S), summary: summaryOf(R) };
+  return { format: FILE_FORMAT, version: FILE_VERSION, app: `Waldbrand-UAV-Rechner v${defaultState().v}`, exported: new Date().toISOString(), name: name || S.meta.name || '', by: ME.name, doc: docOf(S), summary: summaryOf(R) };
 }
 function downloadJSON(obj, fname) {
   const blob = new Blob([JSON.stringify(obj, null, 1)], { type: 'application/json' }), a = document.createElement('a');
@@ -46,7 +46,7 @@ function impPreview() {
   const when = x.exported ? new Date(x.exported) : null;
   const rows = [
     ['Name', x.name || '–'], ['Exportiert', when && !isNaN(when) ? `${when.toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' })}${x.by ? ' von ' + x.by : ''}` : x.legacy ? 'Text einer früheren Version' : '–'],
-    ['Inhalt', `${Object.keys(x.doc.params || {}).length} Eingaben, ${d.comps.length} Komponenten, ${nReq} Anforderungen, ${nNotes} Kommentare${d.wx ? ', Wetterdatei „' + d.wx.name + '“' : ''}`],
+    ['Inhalt', `${Object.keys(x.doc.params || {}).length} Eingaben, ${d.comps.length} Komponenten, ${nReq} Anforderungen, ${nNotes} Kommentare${d.wx ? ', Wetterdatei „' + d.wx.name + '“' : ''}${d.dc ? ', Ergebnis von Digital DATCOM' : ''}`],
     ...(sm && fin(sm.mass_kg) ? [['Stand beim Export', `${nf(sm.mass_kg, 2)} kg, ${nf(sm.power_w, 0)} W${sm.verdict ? ' · ' + sm.verdict : ''}`]] : [])
   ];
   box.innerHTML = `<div class="imp-card"><b>Bereit zum Übernehmen</b>${x.version > FILE_VERSION ? ' ' + pill('warn', 'aus einer neueren Version des Rechners') : ''}<dl>${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl></div>`;

@@ -40,6 +40,7 @@ const SEL = {
   propGeom: [['design', 'eigener Propeller (APC-Blattform skaliert)'], ['apc10x7', 'APC 10x7E (Messvergleich)']],
   motorPos: [['nose', 'Zugpropeller in der Nase'], ['pusher', 'Druckpropeller hinter dem Flügel (Pylon bzw. Gondelende)'], ['fin', 'Zugpropeller oben am Seitenleitwerk']],
   fusType: [['pod', 'Gondel mit Rohrträger'], ['glider', 'Segelflugzeugrumpf (Schale bis zum Leitwerk)'], ['twin', 'Gondel mit zwei Leitwerksträgern']],
+  // 'cross' ist der alte interne Schlüssel des Normalleitwerks (kein Kreuzleitwerk); der CAD-Export schreibt conventional
   tailType: [['cross', 'Normalleitwerk (Höhenleitwerk am Fuß)'], ['T', 'T-Leitwerk (Höhenleitwerk oben)']],
   landGear: [['skid', 'Kufe unter dem Rumpf (GFK-Blattfeder)'], ['belly', 'Bauchlandung auf verstärktem Rumpfboden']],
   launch: [['catapult', 'Katapult (Gummi oder Druckluft)'], ['hand', 'Handstart']],
@@ -48,6 +49,8 @@ const SEL = {
   splits: [['center', 'in der Mitte (am Rumpf)'], ['outer', 'außen (Mittelstück + 2 Außenflügel)'], ['both', 'Mitte und außen (4 Teile)'], ['none', 'ungeteilt']],
   structMode: [['model', 'Bauweisen-Modell'], ['fix', 'feste Masse']],
   sparType: [['caps', 'Gurte mit Steg'], ['tube', 'Rohrholm']],
+  capBed: [['web', 'auf Steg oder Holz gleicher Breite (I-Holm)'], ['box', 'zwischen zwei Stegen über Schaum (Kastenholm)'], ['foam', 'nur auf Schaum']],
+  capCore: Object.entries(CAP_CORE).map(([k, c]) => [k, c.name]),
   solarGeom: [['profil', 'aus Profilkontur (Wölbung, Einfallswinkel)'], ['flach', 'waagerecht mit Pauschalfaktor (ETH)']],
   stringLayout: [['span', 'Strings in Spannweitenrichtung'], ['chord', 'Strings in Tiefenrichtung']],
   bypass: [['cell', 'Bypassdiode je Zelle'], ['none', 'ohne Bypassdioden (Grenzfall)']],
@@ -76,7 +79,7 @@ const PM = {};
   ['fusL', 'Rumpfgondel Länge', 'm', 0.05, 0.2, 3], ['fusD', 'Rumpfgondel Durchmesser', 'm', 0.01, 0.04, 0.5], ['boomD', 'Leitwerksträger Durchmesser', 'm', 0.002, 0.008, 0.08],
   ['zTail', 'Leitwerksfuß über Flügelebene', 'm', 0.01, -0.5, 1, null, 'Höhe von Trägerende bzw. Rumpfröhre am Leitwerk. Beim Normalleitwerk sitzt dort das Höhenleitwerk, beim T-Leitwerk eine Seitenleitwerkshöhe darüber. Bestimmt den Abwind am Höhenleitwerk (DATCOM).'],
   ['clrRad', 'Freigang Blattspitze – Struktur', 'mm', 0.5, 0, 200, null, '14 CFR 23.925(d)(1): mindestens 1 Zoll (25,4 mm) zwischen den Blattspitzen und jedem feststehenden Teil, mehr, wenn Schwingungen es verlangen. Bestimmt Pylonhöhe, Trägerabstand und die Bauraumprüfung.'],
-  ['clrAx', 'Freigang Blattebene – feste Teile', 'mm', 0.5, 0, 200, null, '14 CFR 23.925(d)(2): mindestens ½ Zoll (12,7 mm) in Längsrichtung zwischen den Blättern und feststehenden Teilen. Die Blätter selbst reichen je nach Tiefe und Einstellwinkel 1–2 cm vor und hinter die Blattebene; das rechnet das Modell dazu.'],
+  ['clrAx', 'Freigang Blätter – feste Teile (längs)', 'mm', 0.5, 0, 200, null, '14 CFR 23.925(d)(2): mindestens ½ Zoll (12,7 mm) in Längsrichtung zwischen den Blättern und feststehenden Teilen. Die Blätter selbst reichen je nach Tiefe und Einstellwinkel 1–2 cm vor und hinter die Blattebene; das rechnet das Modell dazu.'],
   ['etaTail', 'Staudruckverhältnis am Leitwerk', '%', 1, 60, 110, null, 'Rumpf- und Flügelnachlauf senken den Staudruck. Freies Leitwerk 90–95 %, im Propellerstrahl über 100 %.'],
   ['fusFlow', 'Grenzschicht Rumpf', '', 0, 0, 0, 'fusFlow'], ['kInt', 'Interferenz und Spalte', '%', 1, 0, 50, null, 'Zuschlag auf Rumpf, Leitwerk und Anbauten für Übergänge, Spalte, Antennen.'],
   ['kDrag', 'Widerstandsreserve gesamt', '%', 1, 0, 50],
@@ -90,6 +93,8 @@ const PM = {};
   ['motorPos', 'Motoranordnung', '', 0, 0, 0, 'motorPos'], ['fusType', 'Rumpfform', '', 0, 0, 0, 'fusType'], ['tailType', 'Leitwerksform', '', 0, 0, 0, 'tailType'],
   ['coneD', 'Rumpfröhre am Leitwerk Durchmesser', 'm', 0.005, 0.015, 0.3], ['wCone', 'Rumpfröhre Mindest-Flächengewicht', 'kg/m²', 0.01, 0.1, 3, null, 'Schale aus CFK-Gewebe mit Harz. Wird auf Festigkeit und Beulen nachgerechnet und bei Bedarf verstärkt.'],
   ['zBatt', 'Akku Höhe über Rumpfachse', 'm', 0.01, -0.3, 0.3],
+  ['battL', 'Akku Länge (Hüllmaß)', 'mm', 1, 0, 1000, null, 'Nur für die Einbauprüfung in der Gondel. 0 bei Länge, Breite oder Höhe: Block aus 6S6P-21700-Zellen (235 × 72 × 92 mm), mit der Akkumasse skaliert.'],
+  ['battW', 'Akku Breite (Hüllmaß)', 'mm', 1, 0, 500], ['battH', 'Akku Höhe (Hüllmaß)', 'mm', 1, 0, 500],
   ['trimMode', 'Schwerpunkt einstellen über', '', 0, 0, 0, 'trimMode'], ['smTarget', 'Ziel-Stabilitätsmaß', '% MAC', 1, 2, 30, null, 'Abstand Schwerpunkt vor Neutralpunkt. Segler und Solarflugzeuge: 8–15 %. Weniger spart Trimmwiderstand, mehr macht ruhiger.'],
   ['payloadExtra', 'Zusätzliche Nutzlast', 'kg', 0.05, 0, 20, null, 'Reserve für weitere Sensorik. Sitzt im Schwerpunkt der eingeschalteten Sensorik und braucht keinen Strom. Die Entwurfsvorschläge können sie maximieren.'],
   ['xWingLE', 'Flügelvorderkante an der Wurzel', 'm ab Bug', 0.01, 0, 3], ['xBatt', 'Akku-Schwerpunkt', 'm ab Bug', 0.01, 0, 3],
@@ -110,17 +115,19 @@ const PM = {};
   ['ctrlXcg', 'Ruderschwerpunkt hinter der Drehachse', '% Rudertiefe', 1, 10, 80, null, 'Gleichmäßig dicke Platte 50 %, keilförmiges Ruder 33 %. Messen: Ruder auf einer Schneide in der Drehachse auswiegen.'],
   ['ctrlBal', 'Massenausgleich eingebaut', '%', 5, 0, 150, null, 'Anteil des statischen Ruder-Moments, den Gewichte vor der Drehachse ausgleichen. 100 % heißt statisch ausgewogen.'],
   ['kServo', 'Steifigkeit Servo und Gestänge', 'N·m/rad', 1, 0.5, 500, null, 'Drehsteifigkeit an der Ruderachse je Servo. Bestimmt die Ruderdrehfrequenz. Spielfreie Anlenkung, kurzes Gestänge: 10–50 N·m/rad.'],
-  ['gvtAil', 'Gemessen: Querruder-Drehfrequenz', 'Hz', 0.5, 0, 500, null, '0 heißt nicht gemessen, dann aus der Steifigkeit gerechnet. Messung: Servo eingeschaltet, Ruder anschlagen, Beschleunigungsaufnehmer an der Endleiste.'],
+  ['gvtAil', 'Gemessen: Querruder-Drehfrequenz', 'Hz', 0.5, 0, 500, null, '0 heißt nicht gemessen, dann aus der Steifigkeit gerechnet. Messung: Servo eingeschaltet, Ruder anschlagen, Beschleunigungsaufnehmer an der Endleiste. Mehrere Segmente: am Segment mit der tiefsten Frequenz messen (meist das innere); die übrigen werden im selben Verhältnis geeicht.'],
   ['gvtElev', 'Gemessen: Höhenruder-Drehfrequenz', 'Hz', 0.5, 0, 500], ['gvtRud', 'Gemessen: Seitenruder-Drehfrequenz', 'Hz', 0.5, 0, 500],
   ['gvtB1', 'Gemessen: 1. symmetrische Flügelbiegung', 'Hz', 0.05, 0, 100, null, 'Standschwingversuch am weich aufgehängten Flugzeug (Aufhängung deutlich unter der Messfrequenz). Eicht die Biegesteifigkeit des Flügels.'],
   ['gvtT1', 'Gemessen: 1. Flügeltorsion', 'Hz', 0.1, 0, 300, null, 'Eicht die Torsionssteifigkeit des Flügels.'],
   ['gvtFin', 'Gemessen: Seitenleitwerk quer', 'Hz', 0.1, 0, 300, null, 'Erste Querschwingung von Seitenleitwerk und Träger bzw. Rumpfröhre. Eicht deren Steifigkeit.'],
   ['gvtHT', 'Gemessen: Höhenleitwerk auf und ab', 'Hz', 0.1, 0, 300, null, 'Erste symmetrische Schwingung des Höhenleitwerks auf dem Träger.'],
   ['landGear', 'Landung', '', 0, 0, 0, 'landGear'], ['vSink', 'Sinkgeschwindigkeit beim Aufsetzen', 'm/s', 0.1, 0.3, 4, null, 'Auslegungswert für den Landestoß. Ruhige Wiesenlandung 0,8–1,2 m/s, harte Landung 1,5–2 m/s.'],
-  ['skidStroke', 'Federweg der Kufe', 'm', 0.005, 0.005, 0.2], ['bellyStroke', 'Eindrückweg Rumpfboden', 'm', 0.002, 0.003, 0.1, null, 'Schaumstoff-Bauchpolster: wenige Zentimeter. Wenig Weg heißt hohe Stoßlast auf Akku und Einbauten.'],
+  ['skidStroke', 'Federweg der Kufe', 'm', 0.005, 0.005, 0.2],
+  ['skidH', 'Höhe der Kufe unter dem Rumpf', 'm', 0.005, 0.01, 0.3, null, 'Abstand der unbelasteten Kufensohle von der Rumpfunterkante; muss den Federweg aufnehmen. Die Bauraumprüfung verlangt in der Landelage unbelastet 2 cm und voll eingefedert Abstand von Gondel und Heck zum Boden. Höhere Kufe: Widerstandsfläche anpassen.'],
+  ['bellyStroke', 'Eindrückweg Rumpfboden', 'm', 0.002, 0.003, 0.1, null, 'Schaumstoff-Bauchpolster: wenige Zentimeter. Wenig Weg heißt hohe Stoßlast auf Akku und Einbauten.'],
   ['skidCdA', 'Kufe Widerstandsfläche', 'cm²', 0.5, 0, 50], ['wBelly', 'Verstärkung Rumpfboden', 'kg/m²', 0.05, 0, 3],
   ['landPitch', 'Lage beim Aufsetzen (Nase hoch)', '°', 1, -5, 20],
-  ['launch', 'Start', '', 0, 0, 0, 'launch'], ['launchRail', 'Schienenlänge Katapult', 'm', 0.1, 0.5, 10], ['launchAngle', 'Neigung der Startschiene', '°', 1, 0, 30],
+  ['launch', 'Start', '', 0, 0, 0, 'launch'], ['launchRail', 'Schienenlänge Katapult', 'm', 0.1, 0.5, 10, null, 'Schienenanfang 1,2 m über Grund; das Flugzeug verlässt die Schiene um Länge × Sinus der Neigung höher. Längere Schiene heißt kleinere Startbeschleunigung.'], ['launchAngle', 'Neigung der Startschiene', '°', 1, 0, 30],
   ['vHand', 'Abwurfgeschwindigkeit Handstart', 'm/s', 0.5, 2, 15, null, 'Laufender Werfer mit Wurf: 6–9 m/s. Schwere Flugzeuge lassen sich kaum schneller werfen.'],
   ['vLaunchK', 'Startgeschwindigkeit / Mindestfahrt', '', 0.05, 1, 1.6], ['nLaunchMax', 'Zulässige Startbeschleunigung', 'g', 0.5, 2, 30, null, 'Grenze der Einbauten (Kameras, Akkuhalter). Kleinere Werte brauchen eine längere Schiene.'],
   ['htSolar', 'Zellen auf dem Höhenleitwerk', '% HLW', 5, 0, 95, null, 'Anteil der Höhenleitwerksfläche mit Zellen. Waagerecht, mit Schatten des Seitenleitwerks über alle Kurse gemittelt.'],
@@ -135,24 +142,39 @@ const PM = {};
   ['nCells', 'Zellen in Reihe', 's', 1, 1, 14], ['cellV', 'Zellspannung (Mittel)', 'V', 0.05, 2.5, 4.2, null, 'Li-Ion 3,6 V, LiPo 3,7 V. Begrenzt Höchstdrehzahl und Steigleistung.'], ['gearRatio', 'Getriebeuntersetzung', '', 0.1, 1, 10],
   // Struktur
   ['structMode', 'Strukturmasse', '', 0, 0, 0, 'structMode'], ['mZelle', 'Feste Strukturmasse', 'kg', 0.1, 0.2, 30],
+  ['fixWing', 'Anteil Flügel an der festen Strukturmasse', '%', 1, 0, 100, null, 'Sitzt bei 40 % der Wurzeltiefe und 42 % der Halbspannweite. Gewogene Teile eintragen; zusammen mit Leitwerk und Träger höchstens 100 %, der Rest ist der Rumpf.'],
+  ['fixTail', 'Anteil Leitwerk an der festen Strukturmasse', '%', 1, 0, 100, null, 'Sitzt bei 40 % der Tiefe des Höhenleitwerks.'],
+  ['fixBoom', 'Anteil Leitwerksträger bzw. Rumpfröhre', '%', 1, 0, 100, null, 'Träger in seiner Mitte bzw. Rumpfröhre als Schale; der Rumpf sitzt dann im Schwerpunkt der Gondelschale. 0: wie bisher Rumpf und Träger zusammen bei 55 % der Gondellänge.'],
   ['rugged', 'Zuschlag Robustheit (Feldbetrieb)', '%', 5, 0, 200, null, 'AtlantikSolar-Bauweise ist ein Rekordflugzeug. Für Feldeinsätze, Landungen auf Wiesen und häufigen Transport 15–50 % ansetzen.'],
   ['nLimit', 'Manöver-Lastvielfaches', 'g', 0.1, 2, 9], ['safety', 'Sicherheitsfaktor', '', 0.05, 1.2, 2.5], ['vGust', 'Böen-Auslegungsgeschwindigkeit', 'm/s', 0.5, 5, 60], ['gustU', 'Böengeschwindigkeit', 'm/s', 0.5, 3, 25],
+  ['gustFracD', 'Böe bei V_max (Anteil der Böengeschwindigkeit)', '%', 5, 0, 100, null, 'CS-23.333(c): bei V_D die halbe Böe (7,62 statt 15,24 m/s). Das größere Lastvielfache aus beiden Fällen gilt; 0 = aus.'],
   ['deflMax', 'Max. Durchbiegung der Spitze bei 1 g', '% b/2', 1, 2, 30], ['battInWing', 'Akku im Flügel verteilt (entlastet den Holm)', '', 0, 0, 0, 'bool'],
-  ['sparType', 'Holmbauweise', '', 0, 0, 0, 'sparType'], ['sparH', 'Holmhöhe / Profildicke', '%', 1, 50, 98],
+  ['sparType', 'Holmbauweise', '', 0, 0, 0, 'sparType'], ['sparH', 'Holmhöhe / Profildicke', '%', 1, 50, 98, null, 'Abstand der Gurtschwerpunkte in % der Profildicke am Holm (Gurte direkt unter der Haut ≈ 90–95 %).'],
   ['xSpar', 'Holmlage', '% Tiefe', 1, 15, 50, null, 'Die elastische Achse liegt knapp vor dem Holm. Liegt sie hinter dem Neutralpunkt der Profile (25 %), droht Divergenz; liegt der Profilschwerpunkt weit dahinter, sinkt die Flattergeschwindigkeit.'],
+  ['capBed', 'Auflage des Druckgurts', '', 0, 0, 0, 'capBed', 'Steg: Gurt liegt auf einem Steg oder Holz gleicher Breite (I-Holm) und knittert erst weit über der Festigkeit. Kasten: Gurt spannt zwischen zwei Stegen im Abstand der Gurtbreite, innen Schaum (Plattenbeulen mit Bettung). Schaum: Gurt liegt nur auf Schaum und knittert früh (XPS etwa 130 MPa).'],
+  ['capW', 'Gurtbreite', 'mm', 0.5, 2, 100, null, 'Breite eines Gurts, beim Kastenholm zugleich der Stegabstand. Mit dem Querschnitt folgt daraus die Gurtdicke.'],
+  ['capCore', 'Schaum unter dem Gurt', '', 0, 0, 0, 'capCore'],
   ['matCap', 'Holmgurte', '', 0, 0, 0, 'matCap'], ['matWeb', 'Holmsteg', '', 0, 0, 0, 'matWeb'], ['matSkin', 'Nasenbeplankung (Torsionsnase)', '', 0, 0, 0, 'matSkin', 'Bestimmt die Torsionssteifigkeit und damit Torsionsfrequenz, Flatter- und Divergenzgeschwindigkeit.'], ['matBoom', 'Leitwerksträger', '', 0, 0, 0, 'matBoom'],
   ['matKnock', 'Abminderung der Festigkeit', '%', 1, 20, 100, null, 'Zulässige Gurtspannung = Kennwert × Abminderung. Handlaminat, Feuchte, Temperatur, Kerben, Streuung: 45–60 %.'],
   ['splits', 'Flügelteilung', '', 0, 0, 0, 'splits'], ['splitEta', 'Lage der Außenteilung', '× b/2', 0.02, 0.2, 0.8],
   ['capMin', 'Mindest-Gurtquerschnitt', 'mm²', 0.5, 0, 50], ['wWeb', 'Holmsteg Flächengewicht', 'kg/m²', 0.05, 0, 3], ['ribSpacing', 'Rippenabstand', 'm', 0.01, 0.05, 0.6], ['wRib', 'Rippen Flächengewicht', 'kg/m²', 0.05, 0, 3],
   ['wLE', 'Nasenbeplankung', 'kg/m²', 0.01, 0, 2], ['wSkin', 'Bespannung', 'kg/m²', 0.005, 0, 1], ['wTE', 'Endleiste und Ruder', 'kg/m', 0.005, 0, 0.5], ['mJoint', 'Beschläge je Steckung', 'kg', 0.01, 0, 1, null, 'Zusätzlich zur rechnerischen Steckungszunge: Hülsen, Stifte, Stecker, Verriegelung.'],
-  ['wTail', 'Leitwerk Flächengewicht', 'kg/m²', 0.01, 0, 3], ['boomLin', 'Leitwerksträger', 'kg/m', 0.01, 0, 1], ['wFus', 'Gondel Flächengewicht', 'kg/m²', 0.05, 0, 5], ['mFusFix', 'Gondel Einbauten', 'kg', 0.01, 0, 5],
+  ['wTail', 'Leitwerk Flächengewicht', 'kg/m²', 0.01, 0, 3], ['boomLin', 'Leitwerksträger', 'kg/m', 0.01, 0, 1],
+  ['etaTailMin', 'Leitwerkswirkung bei V_max mindestens', '%', 1, 0, 95, null, 'Träger bzw. Rumpfröhre werden so steif bemessen, dass das Leitwerk bei V_max mindestens so wirkt (0 = aus).'],
+  ['wFus', 'Gondel Flächengewicht', 'kg/m²', 0.05, 0, 5], ['mFusFix', 'Gondel Einbauten', 'kg', 0.01, 0, 5],
   // Akku
-  ['mBatt', 'Akkumasse', 'kg', 0.05, 0, 20], ['battSpec', 'Energiedichte (Pack)', 'Wh/kg', 5, 50, 450, null, 'Ganzer Pack inkl. Verbinder und BMS. Li-Ion 18650/21700: 200–260 Wh/kg.'],
+  ['mBatt', 'Akkumasse', 'kg', 0.05, 0, 20], ['battSpec', 'Energiedichte (Pack)', 'Wh/kg', 5, 50, 450, null, 'Ganzer Pack inkl. Halter, Verbinder und BMS. Zelle 21700 5,0 Ah ≈ 70 g ≈ 257 Wh/kg, Molicel M65A 6,5 Ah ≈ 74,5 g ≈ 314 Wh/kg; der ganze Pack hat 8–15 % weniger. Genauer: Akku aus Zellen.'],
+  ['battNP', 'Akku aus Zellen: Zellen parallel', '', 1, 0, 20, null, '0: Akku als Masse × Energiedichte des ganzen Packs. Ab 1: Pack aus Zellen in Reihe (Zellen in Reihe, Antrieb) × Zellen parallel; Masse, Energie und Ladung folgen aus den Zelldaten. Beispiel 6S6P aus 21700-Zellen: 6.'],
+  ['battCellAh', 'Zellladung', 'Ah', 0.05, 0.1, 50, null, 'Nennladung einer Zelle laut Datenblatt. 21700: 4–5 Ah, Molicel M65A 6,5 Ah.'],
+  ['battCellG', 'Zellmasse', 'g', 0.5, 1, 2000, null, '21700: 68–75 g, Molicel M65A 74,5 g.'],
+  ['battPackG', 'Halter, BMS und Verbinder', 'g', 5, 0, 5000, null, 'Alles am Pack außer den Zellen: Zellhalter, Nickelstreifen, Schutzschaltung, Kabel, Stecker, Hülle.'],
   ['reserve', 'Reserve bei Landung', '%', 1, 0, 60], ['etaCharge', 'Ladewirkungsgrad', '%', 0.5, 70, 100], ['etaDischarge', 'Entladewirkungsgrad', '%', 0.5, 70, 100],
   ['battHealth', 'Alterung (Restkapazität)', '%', 1, 50, 100], ['battTempCoef', 'Kapazitätsverlust unter 20 °C', '%/K', 0.1, 0, 3], ['battHeat', 'Akku wärmer als Umgebung', 'K', 1, 0, 40, null, 'Isolierung, Eigenwärme und Heizung. Bestimmt Kapazität in der kältesten Nachtstunde.'],
   ['battRAh', 'Spezifischer Innenwiderstand', 'Ω·Ah', 0.01, 0.005, 2, null, 'Gleichstrom-Innenwiderstand einer Zelle mal ihrer Kapazität, bei 50 % Ladung und Akkutemperatur. Hochenergie-Rundzellen 0,1–0,2 Ω·Ah, Hochstrom-LiPo 0,02–0,05 Ω·Ah. Steigt bei Kälte stark an.'],
   ['hStore', 'Energie in der Höhe speichern bis', 'm über Einsatzhöhe', 10, 0, 2000, null, 'Solarüberschuss, den der Akku nicht mehr aufnimmt, hebt das Flugzeug; abends gleitet es zurück, bevor der Akku entladen wird. 0 heißt aus. Höhengrenze der Betriebsgenehmigung beachten.'],
   ['chargeC', 'Max. Laderate', 'C', 0.05, 0.1, 3], ['noColdCharge', 'Nicht unter 0 °C laden', '', 0, 0, 0, 'bool'],
+  ['etaBus', 'Wirkungsgrad der Spannungswandler (Bordnetz)', '%', 0.5, 50, 100, null, 'Bordgeräte hängen über Wandler (5 V, 12 V, Servo-BEC) am Akku. Ihre Leistung kommt mit diesem Wirkungsgrad aus dem Akku. Gute Schaltwandler 88–94 %. 100 heißt: Leistungen der Komponenten schon am Akku gemessen (so bei AtlantikSolar und Sky-Sailor).'],
+  ['pEscIdle', 'Leerlauf Motorregler', 'W', 0.1, 0, 20, null, 'Eigenverbrauch des Reglers (Logik, Treiber, Kühlung), läuft dauernd. Typisch 0,5–1,5 W. 0 heißt: im Reglerwirkungsgrad enthalten.'],
   // Solar
   ['solarMode', 'Zellbelegung', '', 0, 0, 0, 'solarMode', 'Ganze Zellen: so viele, wie im Zellband und zwischen den Freiräumen auf den Flügel passen. Das Zellband folgt aus der zulässigen Biegung der Zellen auf der Profiloberseite (je Profil und Flügeltiefe). Feste Anzahl: von der Wurzel nach außen. Fläche frei: nur für Vergleichsrechnungen, ohne Prüfung auf ganze Zellen.'],
   ['cellType', 'Zelle', '', 0, 0, 0, 'cellType', 'Nur quadratische Zellen, wie man sie bekommt. SunPower E60 (AtlantikSolar) und C60: 125 × 125 mm, Ecken vom 160-mm-Ingot abgeschnitten (153,3 cm²), 165 µm dick; C60 21,8–22,5 %, U_MPP 0,574–0,582 V; AtlantikSolar maß 23,7 % auf Modulebene. Eigene Zelle: Kantenlänge, Ingot-Durchmesser und Dicke eingeben.'],
@@ -166,7 +188,7 @@ const PM = {};
   ['cellMount', 'Einbau der Module', '', 0, 0, 0, 'cellMount', 'Gebogen: jede Zelle folgt der gewölbten Oberseite, die Kontur bleibt glatt; Grenzen sind Stich und Randdehnung der Zelle. Eben: jedes Modul liegt als gerade Sehne auf der Oberseite (Vorder- und Hinterkante auf der Kontur), das Profil bekommt ebene Abschnitte mit Knicken an den Modulkanten. Die Polaren dieses Facettenprofils rechnet NeuralFoil im Browser nach; angenommen wird Umschlag an der Vorderkante des ersten Moduls. Der Vergleich in der Ansicht Solar zeigt beide Einbauarten nebeneinander.'],
   ['facetDev', 'Ebenes Modul: größte Abweichung von der Kontur', '% der Tiefe', 0.1, 0.1, 5, null, 'Stich zwischen ebenem Modul und Profiloberseite. Je größer, desto weiter vorn und hinten passen Module, desto stärker ändert sich aber das Profil (dünner, weniger gewölbt, größere Knicke). 1,5 % sind bei 30 cm Tiefe 4,5 mm. Bei einem Modul der Länge l folgt der Knick an seinen Kanten etwa zu 4·δ/l.'],
   ['cellBend', 'Biegung je Zelle höchstens', '% Stich/Länge', 0.5, 0.5, 50, null, 'Stich der gebogenen Zelle (größter Abstand von der Sehne) bezogen auf ihre Länge in Flugrichtung. 10 % entspricht einem Biegeradius von 1,25 Zelllängen (156 mm bei 125 mm). Bestimmt mit der Dehnung, wie weit vorn und hinten auf jedem Profil Zellen liegen können.'],
-  ['cellStrain', 'Zulässige Randdehnung der Zelle', '%', 0.01, 0.01, 2, null, 'Örtliche Biegung: ε = κ·t/2 mit der Krümmung κ über ein Zwölftel der Zelllänge (rund 1 cm). 0,10 % entspricht 136 MPa bei E = 130 GPa, der Spannung, die 95 % der Siliziumzellen aushalten (Rion u. a. 2009); bei 165 µm Dicke ein Biegeradius von 83 mm. Begrenzt die Zellen vor allem an der Profilnase.'],
+  ['cellStrain', 'Zulässige Randdehnung der Zelle', '%', 0.01, 0.01, 2, null, 'Örtliche Biegung: ε = κ·t/2 mit der größten örtlichen Krümmung κ der Oberseite über die Zelle. 0,10 % entspricht 136 MPa bei E = 130 GPa, der Spannung, die 95 % der Siliziumzellen aushalten (Rion u. a. 2009); bei 165 µm Dicke ein Biegeradius von 83 mm. Begrenzt die Zellen vor allem an der Profilnase.'],
   ['cellOrient', 'Ausrichtung der Zellen', '', 0, 0, 0, 'cellOrient'],
   ['nCellsWing', 'Zellen auf dem Flügel (gesamt)', '', 2, 0, 4000, null, 'Beide Hälften zusammen, von der Wurzel nach außen belegt.'],
   ['cellGap', 'Zellabstand', 'mm', 0.5, 0, 20, null, 'Platz für Verbinder und Wärmedehnung, laminiert meist 1–3 mm.'],
@@ -207,23 +229,24 @@ const FORMS = {
   wing: ['span', 'area', 'planform', 'taper', 'centerFrac', 'washout', 'dihedral', 'sweep', 'airfoil', 'transition', 'cellMount', 'reTipMin'],
   tail: ['tailAirfoil', 'tailArm', 'vH', 'vV', 'arH', 'arV', 'zTail', 'etaTail', 'fusL', 'fusD', 'boomD', 'fusFlow', 'kInt', 'kDrag'],
   config: ['fusType', 'motorPos', 'tailType', 'zTail', 'fusL', 'fusD', 'coneD', 'boomD', 'tailArm', 'clrRad', 'clrAx'],
-  layout: ['trimMode', 'smTarget', 'xWingLE', 'xBatt', 'zBatt', 'battInWing', 'mAntrieb', 'payloadExtra'],
+  layout: ['trimMode', 'smTarget', 'xWingLE', 'xBatt', 'zBatt', 'battL', 'battW', 'battH', 'battInWing', 'mAntrieb', 'payloadExtra'],
   layout2: ['htSolar', 'zTail', 'etaTail', 'tailArm', 'vH', 'fusL'],
   wire: ['wireModel', 'mWireFix', 'wireExtra', 'wireDropSol', 'nAilSeg', 'ailEta0', 'ailEta1'],
   ctrl: ['ailEta0', 'ailEta1', 'ailCf', 'ailMax', 'nAilSeg', 'elevCf', 'elevPivot', 'elevMax', 'rudCf', 'rudMax', 'vCross', 'cgTol', 'nCtrl', 'vH', 'vV'],
-  ground: ['landGear', 'vSink', 'skidStroke', 'bellyStroke', 'skidCdA', 'wBelly', 'landPitch', 'launch', 'launchRail', 'launchAngle', 'vHand', 'vLaunchK', 'nLaunchMax'],
+  ground: ['landGear', 'vSink', 'skidStroke', 'skidH', 'bellyStroke', 'skidCdA', 'wBelly', 'landPitch', 'launch', 'launchRail', 'launchAngle', 'vHand', 'vLaunchK', 'nLaunchMax'],
   dyn: ['dihedral', 'sweep', 'vV', 'arV', 'vH', 'tailArm', 'smTarget', 'v'],
   flight: ['v', 'vmax', 'mtomLimit', 'turnFrac', 'bank', 'hAGL', 'alt', 'turbDay', 'powerModel', 'pMeas', 'mMeas', 'rhoMeas', 'zuschlag'],
   prop: ['propModel', 'etaTotal', 'propD', 'nProp', 'etaProfile', 'etaMotor', 'etaEsc', 'etaGear', 'mAntrieb'],
   propb: ['propModel', 'propGeom', 'propD', 'propPitch', 'propChord', 'propBlades', 'propFoil'],
   motor: ['motKv', 'motR', 'motI0', 'motImax', 'nCells', 'cellV', 'gearRatio', 'etaEsc', 'etaGear', 'mAntrieb'],
-  struct: ['structMode', 'mZelle', 'rugged', 'nLimit', 'safety', 'vGust', 'gustU', 'deflMax', 'battInWing'],
-  struct2: ['sparType', 'sparH', 'xSpar', 'capMin', 'wWeb', 'ribSpacing', 'wRib', 'wLE', 'wSkin', 'wTE', 'mJoint', 'wTail', 'boomLin', 'wFus', 'wCone', 'mFusFix'],
-  mat: ['matCap', 'matWeb', 'matSkin', 'matBoom', 'matKnock', 'sparType', 'xSpar', 'vmax'],
+  struct: ['structMode', 'mZelle', 'fixWing', 'fixTail', 'fixBoom', 'rugged', 'nLimit', 'safety', 'vGust', 'gustU', 'gustFracD', 'deflMax', 'battInWing'],
+  struct2: ['sparType', 'sparH', 'xSpar', 'capBed', 'capW', 'capCore', 'capMin', 'wWeb', 'ribSpacing', 'wRib', 'wLE', 'wSkin', 'wTE', 'mJoint', 'wTail', 'boomLin', 'etaTailMin', 'wFus', 'wCone', 'mFusFix'],
+  mat: ['matCap', 'matWeb', 'matSkin', 'matBoom', 'matKnock', 'sparType', 'xSpar', 'capBed', 'capW', 'capCore', 'vmax'],
   split: ['splits', 'splitEta', 'mJoint'],
   vib: ['wCtrl', 'ctrlXcg', 'ctrlBal', 'kServo', 'gvtAil', 'gvtElev', 'gvtRud', 'gvtB1', 'gvtT1', 'gvtFin', 'gvtHT'],
   env: ['date', 'tz', 'lat', 'lon', 'alt', 'hAGL', 'tMax', 'tMin', 'sky'],
-  batt: ['mBatt', 'battSpec', 'reserve', 'battHealth', 'etaCharge', 'etaDischarge', 'battTempCoef', 'battHeat', 'chargeC', 'noColdCharge', 'nCells', 'cellV', 'battRAh', 'hStore'],
+  batt: ['battNP', 'mBatt', 'battSpec', 'battCellAh', 'battCellG', 'battPackG', 'reserve', 'battHealth', 'etaCharge', 'etaDischarge', 'battTempCoef', 'battHeat', 'chargeC', 'noColdCharge', 'nCells', 'cellV', 'battRAh', 'hStore', 'etaBus', 'pEscIdle'],
+  bus: ['etaBus', 'pEscIdle'],
   solar: ['solarMode', 'cellType', 'cellA', 'cellD', 'cellThk', 'cellVmp', 'modType', 'modCells', 'modMin', 'modRows', 'modEdge', 'modGap', 'nCellsWing', 'solarArea', 'cellMount', 'facetDev', 'cellBend', 'cellStrain', 'cellX0', 'cellX1', 'cellGap', 'cellRootGap', 'cellTipGap', 'cellJointGap', 'cellsOnCtrl', 'cellEff', 'solarAreal', 'solarGeom', 'camberEta', 'stringLayout', 'bypass'],
   solar2: ['mpptEff', 'laminateLoss', 'wiringLoss', 'soiling', 'tempCoef', 'cellHeat', 'albedo'],
   wx: ['weather', 'genYears', 'genSeed'],
@@ -240,7 +263,7 @@ const SHOW_IF = {
   taper: P => P.planform === 'taper' || P.planform === 'rect_taper', centerFrac: P => P.planform === 'rect_taper',
   pMeas: P => P.powerModel === 'mess', mMeas: P => P.powerModel === 'mess', rhoMeas: P => P.powerModel === 'mess',
   etaTotal: P => P.propModel === 'eta', propD: P => P.propModel !== 'eta' && P.propGeom !== 'apc10x7', nProp: P => P.propModel === 'model', etaProfile: P => P.propModel === 'model', etaMotor: P => P.propModel === 'model', etaEsc: P => P.propModel !== 'eta', etaGear: P => P.propModel !== 'eta',
-  mZelle: P => P.structMode === 'fix', rugged: P => P.structMode !== 'fix', nLimit: P => P.structMode !== 'fix', safety: P => P.structMode !== 'fix', vGust: P => P.structMode !== 'fix', gustU: P => P.structMode !== 'fix', deflMax: P => P.structMode !== 'fix', battInWing: P => P.structMode !== 'fix',
+  mZelle: P => P.structMode === 'fix', fixWing: P => P.structMode === 'fix', fixTail: P => P.structMode === 'fix', fixBoom: P => P.structMode === 'fix', rugged: P => P.structMode !== 'fix', nLimit: P => P.structMode !== 'fix', safety: P => P.structMode !== 'fix', vGust: P => P.structMode !== 'fix', gustU: P => P.structMode !== 'fix', gustFracD: P => P.structMode !== 'fix', deflMax: P => P.structMode !== 'fix',
   camberEta: P => P.solarGeom === 'flach', stringLayout: P => P.solarGeom !== 'flach',
   cellX0: P => P.solarGeom !== 'flach' || P.solarMode !== 'area', cellX1: P => P.solarGeom !== 'flach' || P.solarMode !== 'area',
   solarArea: P => P.solarMode === 'area', nCellsWing: P => P.solarMode === 'count',
@@ -251,12 +274,15 @@ const SHOW_IF = {
   modRows: P => P.solarMode !== 'area' && P.modType === 'custom', modEdge: P => P.solarMode !== 'area' && P.modType !== 'cell', modGap: P => P.solarMode !== 'area' && P.modType !== 'cell', cellGap: P => P.solarMode !== 'area', cellRootGap: P => P.solarMode !== 'area', cellTipGap: P => P.solarMode !== 'area',
   cellJointGap: P => P.solarMode !== 'area' && (P.splits === 'outer' || P.splits === 'both'), cellsOnCtrl: P => P.solarMode !== 'area',
   genYears: P => P.weather === 'gen', genSeed: P => P.weather === 'gen',
-  coneD: P => P.fusType === 'glider', wCone: P => P.fusType === 'glider', boomD: P => P.fusType !== 'glider', boomLin: P => P.fusType !== 'glider',
+  coneD: P => P.fusType === 'glider', wCone: P => P.fusType === 'glider', boomD: P => P.fusType !== 'glider', boomLin: P => P.fusType !== 'glider', etaTailMin: P => P.structMode !== 'fix',
+  capBed: P => P.structMode !== 'fix' && P.sparType !== 'tube', capW: P => P.structMode !== 'fix' && P.sparType !== 'tube', capCore: P => P.structMode !== 'fix' && P.sparType !== 'tube' && P.capBed !== 'web',
   mWireFix: P => P.wireModel === 'fix', wireExtra: P => P.wireModel !== 'fix', wireDropSol: P => P.wireModel !== 'fix',
-  skidStroke: P => P.landGear === 'skid', skidCdA: P => P.landGear === 'skid', bellyStroke: P => P.landGear === 'belly', wBelly: P => P.landGear === 'belly',
+  skidStroke: P => P.landGear === 'skid', skidH: P => P.landGear === 'skid', skidCdA: P => P.landGear === 'skid', bellyStroke: P => P.landGear === 'belly', wBelly: P => P.landGear === 'belly',
   launchRail: P => P.launch === 'catapult', launchAngle: P => P.launch === 'catapult', nLaunchMax: P => P.launch === 'catapult', vHand: P => P.launch === 'hand',
+  battL: P => !P.battInWing, battW: P => !P.battInWing, battH: P => !P.battInWing,
   xWingLE: P => P.trimMode !== 'wing', xBatt: P => !(P.trimMode === 'battery' || P.battInWing), smTarget: P => P.trimMode !== 'none',
   splitEta: P => P.splits === 'outer' || P.splits === 'both',
+  mBatt: P => !(P.battNP > 0), battSpec: P => !(P.battNP > 0), battCellAh: P => P.battNP > 0, battCellG: P => P.battNP > 0, battPackG: P => P.battNP > 0,
   propPitch: P => P.propGeom !== 'apc10x7', propChord: P => P.propGeom !== 'apc10x7', propBlades: P => P.propGeom !== 'apc10x7'
 };
 function selOptions(key) {
@@ -312,7 +338,7 @@ document.addEventListener('input', e => {
   S.params[el.dataset.k] = v;
   // gleiche Größe in anderen Formularen nachziehen
   $$(`[data-k="${el.dataset.k}"]`).forEach(o => { if (o !== el) { if (o.type === 'checkbox') o.checked = !!v; else o.value = String(v); } });
-  if (['planform', 'powerModel', 'propModel', 'structMode', 'solarGeom', 'weather', 'motorPos', 'fusType', 'tailType', 'landGear', 'launch', 'wireModel', 'trimMode', 'battInWing', 'splits', 'propGeom', 'solarMode', 'cellType', 'modType', 'cellMount'].includes(el.dataset.k)) fillForms();
+  if (['planform', 'powerModel', 'propModel', 'structMode', 'solarGeom', 'weather', 'motorPos', 'fusType', 'tailType', 'landGear', 'launch', 'wireModel', 'trimMode', 'battInWing', 'splits', 'propGeom', 'solarMode', 'cellType', 'modType', 'cellMount', 'sparType', 'capBed', 'battNP'].includes(el.dataset.k)) fillForms();
   if (el.dataset.k === 'weather') onWeatherChange();
   markPreset(); schedule();
 });
@@ -322,7 +348,9 @@ document.addEventListener('change', e => { const el = e.target; if (el.dataset &
 const STORE_KEY = 'waldbrand-uav-v5', OLD_KEY = 'waldbrand-uav-budget-v1', VIEW_KEY = 'waldbrand-uav-v5-view';
 let S = null;
 // Zustand (Dokument): Eingaben, Komponenten, Wettergenerator, eigene Wetterdatei, Anforderungen, Kommentare, Angaben zum Modell
-function defaultState() { return { v: 8, params: { ...DEFAULT_PARAMS }, comps: DEFAULT_COMPS.map(c => ({ ...c })), gen: null, wx: null, req: {}, notes: {}, meta: { name: '', knapp: 5 }, preset: 'design' }; }
+// dc: Ergebnis von Digital DATCOM (ui-datcom.js, kompakt; nie die STEP-Datei selbst)
+// Version 9: Bordnetz mit Wandlerwirkungsgrad und Reglerleerlauf, Grundlast p0 der Komponenten
+function defaultState() { return { v: 9, params: { ...DEFAULT_PARAMS }, comps: DEFAULT_COMPS.map(c => ({ ...c })), gen: null, wx: null, req: {}, notes: {}, meta: { name: '', knapp: 5 }, preset: 'design', dc: null }; }
 const TXT = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
 const REQ_KEY = /^(p|m):[A-Za-z0-9_]{1,40}$/, NOTE_KEY = /^((p|m|c):[A-Za-z0-9_-]{1,60}|model)$/;
 function sanitizeReq(raw) {
@@ -375,11 +403,14 @@ function migrateParams(p) {
 function sanitizeComp(c) {
   const o = {
     id: String(c.id || 'own-' + Math.random().toString(36).slice(2, 8)).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 60) || 'own-' + Math.random().toString(36).slice(2, 8), name: String(c.name || 'Komponente').slice(0, 120), group: GROUPS.some(g => g[0] === c.group) ? c.group : 'own',
-    m: fin(Number(c.m)) ? Number(c.m) : 0, p: fin(Number(c.p)) ? Number(c.p) : 0, d: fin(Number(c.d)) ? clamp(Number(c.d), 0, 100) : 100, on: c.on !== false,
+    m: fin(Number(c.m)) ? Number(c.m) : 0, p: fin(Number(c.p)) ? Number(c.p) : 0, p0: fin(Number(c.p0)) ? clamp(Number(c.p0), 0, Math.max(0, Number(c.p) || 0)) : 0, d: fin(Number(c.d)) ? clamp(Number(c.d), 0, 100) : 100, on: c.on !== false,
     sched: SCHED.some(x => x[0] === c.sched) ? c.sched : 'always', cda: fin(Number(c.cda)) ? Number(c.cda) : 0,
     x: fin(Number(c.x)) ? clamp(Number(c.x), -0.5, 6) : compX(c.id), y: fin(Number(c.y)) ? Number(c.y) : 0, z: fin(Number(c.z)) ? clamp(Number(c.z), -0.5, 1) : compZ(c.id)
   };
   if (typeof c.note === 'string' && c.note) o.note = c.note.slice(0, 1000);
+  // Hüllmaß L × B × H in mm (Einbauprüfung in der Gondel; fehlt es, gilt ein Würfel aus der Masse) und außen angebaut
+  if (Array.isArray(c.box) && c.box.length === 3 && c.box.every(v => fin(Number(v)) && Number(v) >= 0)) o.box = c.box.map(v => Math.min(5000, Number(v)));
+  if (c.ext === true) o.ext = true;
   return o;
 }
 function sanitize(raw) {
@@ -394,19 +425,26 @@ function sanitize(raw) {
     else s.params[k] = String(v);
   }
   if (Array.isArray(raw.comps)) s.comps = raw.comps.filter(c => c && typeof c === 'object').map(sanitizeComp);
-  s.wx = sanitizeWx(raw.wx); s.req = sanitizeReq(raw.req); s.notes = sanitizeNotes(raw.notes);
+  s.wx = sanitizeWx(raw.wx); s.req = sanitizeReq(raw.req); s.notes = sanitizeNotes(raw.notes); s.dc = sanitizeDc(raw.dc);
   if (raw.meta && typeof raw.meta === 'object') s.meta = { name: TXT(raw.meta.name, 120), knapp: fin(Number(raw.meta.knapp)) ? clamp(Number(raw.meta.knapp), 0.5, 50) : 5 };
   if (raw.gen && Array.isArray(raw.gen.months) && raw.gen.months.length === 12) s.gen = { src: String(raw.gen.src || ''), months: raw.gen.months.map(m => ({ kt: clamp(Number(m.kt) || 0.4, 0.05, 0.8), T: Number(m.T) || 10, amp: Number(m.amp) || 8, ws: Number(m.ws) || 2 })) };
-  // Stände bis Version 7 hatten eine frei eingegebene Zellfläche: so lassen, damit sich ihre Ergebnisse nicht ändern
-  if (!(Number(raw.v) >= 8) && p.solarMode === undefined) s.params.solarMode = 'area';
+  // Eingaben, die es damals noch nicht gab, wie damals gerechnet, damit sich die Ergebnisse alter Stände nicht ändern (defaults.js
+  // paramsOld: frei eingegebene Zellfläche bis Version 7, Kufe fest 5 cm unter dem Rumpf, ohne Wandlerverluste und Reglerleerlauf bis Version 8)
+  Object.assign(s.params, paramsOld(p, raw.v));
   if (!AF.map.has(s.params.airfoil)) s.params.airfoil = DEFAULT_PARAMS.airfoil;
   if (!AF.map.has(s.params.tailAirfoil)) s.params.tailAirfoil = DEFAULT_PARAMS.tailAirfoil;
   s.preset = typeof raw.preset === 'string' ? raw.preset : '';
+  // Vorlage eines Stands aus einer früheren Version (vor Version 9 gab es η_Bus nicht): er rechnet weiter wie gespeichert, ist aber nicht
+  // mehr die heutige Vorlage (Antrieb, Kufe, Bordnetz). Vorlage leeren; altPreset merkt sie für den Hinweis in der Übersicht (wird nicht
+  // wieder eingelesen). Nicht über raw.v: Teamräume geben jeden Stand als Version 8 zurück, speichern aber alle Eingaben
+  if (s.preset && p.etaBus == null) { s.altPreset = s.preset; s.preset = ''; }
   return s;
 }
-// Längslage einer Komponente ohne gespeicherte Lage (ältere Stände): Vorgabe aus der Standardliste
-function compX(id) { const d = DEFAULT_COMPS.find(c => c.id === id); return d && fin(d.x) ? d.x : 0.5; }
-function compZ(id) { const d = DEFAULT_COMPS.find(c => c.id === id); return d && fin(d.z) ? d.z : 0; }
+// Längslage einer Komponente ohne gespeicherte Lage (ältere Stände): Vorgabe aus der Standardliste; der Fahrtmesser lag damals in der
+// Nase (ohne gespeicherte Lage dort lassen, die Seitenlage fehlt ebenso)
+const COMP_POS_OLD = { pitot: { x: 0.05, z: 0 } };
+function compX(id) { const d = COMP_POS_OLD[id] || DEFAULT_COMPS.find(c => c.id === id); return d && fin(d.x) ? d.x : 0.5; }
+function compZ(id) { const d = COMP_POS_OLD[id] || DEFAULT_COMPS.find(c => c.id === id); return d && fin(d.z) ? d.z : 0; }
 // Übernahme aus der Vorgängerversion des Rechners (gleiche Grundgrößen)
 function migrateOld(o) {
   const s = defaultState(), p = o.params || {};
@@ -445,7 +483,7 @@ function save() {
 function applyPreset(key) {
   const st = defaultState();
   if (key !== 'design' && REFS[key]) { st.params = { ...DEFAULT_PARAMS, ...REFS[key].params }; st.comps = REFS[key].comps.map(c => ({ ...c })); }
-  if (S) { st.gen = S.gen; st.wx = S.wx; st.req = S.req; st.notes = S.notes; st.meta = S.meta; }
+  if (S) { st.gen = S.gen; st.wx = S.wx; st.req = S.req; st.notes = S.notes; st.meta = S.meta; st.dc = S.dc; }
   for (const [k, r] of Object.entries(st.req)) if (r.fix && k.startsWith('p:') && r.val !== null && r.val !== undefined) st.params[k.slice(2)] = r.val;
   st.preset = key;
   S = st; refreshAll();
@@ -455,7 +493,7 @@ function refreshAll() { buildForms(); renderCompTable(); onWeatherChange(); inva
 function markPreset() { S.preset = ''; const el = $('#preset-sel'); if (el) el.value = ''; }
 
 /* ---------- Ansichten ---------- */
-const VIEWS = ['uebersicht', 'flugzeug', 'konfiguration', 'schwerpunkt', 'struktur', 'antrieb', 'flugdynamik', 'ruder', 'profile', 'komponenten', 'energie', 'wetter', 'einsatz', 'robustheit', 'sora', 'anforderungen', 'entwurf', 'validierung', 'formeln', 'team'];
+const VIEWS = ['uebersicht', 'flugzeug', 'konfiguration', 'schwerpunkt', 'struktur', 'antrieb', 'flugdynamik', 'ruder', 'profile', 'komponenten', 'energie', 'wetter', 'einsatz', 'robustheit', 'sora', 'anforderungen', 'entwurf', 'validierung', 'datcom', 'formeln', 'team'];
 let VIEW = 'uebersicht';
 function showView(v) {
   if (!VIEWS.includes(v) || !document.getElementById('v-' + v)) v = 'uebersicht';
@@ -477,10 +515,18 @@ function schedule(now) {
   if (typeof enforceFixed === 'function') enforceFixed();
   recTimer = setTimeout(() => { recompute(); save(); }, now ? 0 : 140);
 }
-const computeBase = () => baseResult(S.params, S.comps);
+// Hauptrechnung: mit den Werten von Digital DATCOM, wenn ein passendes Ergebnis vorliegt und eingeschaltet ist
+const computeBase = () => baseResult(S.params, S.comps, dcOv());
 function recompute() {
   try { R = computeBase(); }
-  catch (err) { console.error(err); $('#strip').innerHTML = `<div style="grid-column:1/-1">${pill('crit', 'Rechenfehler: ' + err.message)}</div>`; return; }
+  catch (err) {
+    console.error(err);
+    // Scheitert die Rechnung mit DATCOM-Vorrang (z. B. beschädigtes Ergebnis), einmal nur mit den Formeln rechnen; die
+    // Übersicht und die Ansicht DATCOM melden das (R.dcFehler)
+    let ok = false;
+    if (dcOv()) { try { R = baseResult(S.params, S.comps, null); R.dcFehler = String(err.message || err); ok = true; } catch (e) { console.error(e); } }
+    if (!ok) { $('#strip').innerHTML = `<div style="grid-column:1/-1">${pill('crit', 'Rechenfehler: ' + err.message)}</div>`; return; }
+  }
   renderStrip(R);
   if (typeof reqUpdate === 'function') reqUpdate(R);
   renderView(false);
@@ -552,7 +598,7 @@ function sensitivity(fid, mk, box) {
       rows.sort((a, b) => Math.max(Math.abs(b.dm), Math.abs(b.dp)) - Math.max(Math.abs(a.dm), Math.abs(a.dp)));
       const fm = v => (fin(v) ? nf(v, M.d) : '–'), fd = v => (fin(v) ? nfs(v, M.d) : '–');
       box.innerHTML = `<table class="data sens"><thead><tr><th>Stellgröße</th><th class="n">−</th><th class="n">+</th></tr></thead><tbody>${rows.map(r => `<tr><td><button type="button" class="linkish" data-jump="${r.k}">${esc(PM[r.k].l)}</button><div class="small muted">${esc(r.lab)}</div></td><td class="n">${fm(r.vm)}<div class="small muted">${fd(r.dm)}</div></td><td class="n">${fm(r.vp)}<div class="small muted">${fd(r.dp)}</div></td></tr>`).join('')}</tbody>` +
-        `<caption>${esc(M.l)} heute ${fm(base)}${M.u ? ' ' + esc(M.u) : ''}; jede Stellgröße allein um 10 % (ganzzahlige um einen Schritt) verändert.</caption></table>`;
+        `<caption>${esc(M.l)} heute ${fm(base)}${M.u ? ' ' + esc(M.u) : ''}; jede Stellgröße allein um 10 % (ganzzahlige um einen Schritt) verändert.${esc(dcOhne(R && R.C))}</caption></table>`;
       return;
     }
     const k = keys[i++], m = PM[k], v0 = P0[k], dv = m.step >= 1 && Number.isInteger(v0) ? m.step : Math.max(Math.abs(v0) * 0.1, m.step);

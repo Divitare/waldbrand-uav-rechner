@@ -47,7 +47,7 @@ async function api(path, opts = {}) {
 function teamLoggedOut(msg) { TM.ok = false; TM.key = ''; teamStore({ key: '' }); if (TM.room) teamCloseRoom(true); renderTeam(); tmSay(msg || '', '#tm-login-msg'); }
 
 /* ---------- Dokument als Pfad-Wert-Paare ---------- */
-const WXS = { ref: null, s: '' };
+const WXS = { ref: null, s: '' }, DCS = { ref: null, s: '' };
 function teamKV(s) {
   const kv = new Map();
   for (const [k, v] of Object.entries(s.params)) kv.set('p/' + k, JSON.stringify(v));
@@ -57,6 +57,7 @@ function teamKV(s) {
   for (const [t, l] of Object.entries(s.notes)) for (const n of l) kv.set(`n/${t}/${n.id}`, JSON.stringify(n));
   if (s.gen != null) kv.set('gen', JSON.stringify(s.gen));
   if (s.wx != null) { if (WXS.ref !== s.wx) { WXS.ref = s.wx; WXS.s = JSON.stringify(s.wx); } kv.set('wx', WXS.s); }
+  if (s.dc != null) { if (DCS.ref !== s.dc) { DCS.ref = s.dc; DCS.s = JSON.stringify(s.dc); } kv.set('dc', DCS.s); }
   for (const [k, v] of Object.entries(s.meta)) kv.set('meta/' + k, JSON.stringify(v));
   kv.set('preset', JSON.stringify(s.preset || ''));
   return kv;
@@ -104,6 +105,7 @@ function teamApply(path, val) {
   }
   if (a === 'gen') { S.gen = val === null ? null : sanitize({ params: S.params, gen: val }).gen; return 'w'; }
   if (a === 'wx') { S.wx = val === null ? null : sanitizeWx(val); return 'w'; }
+  if (a === 'dc') { S.dc = val === null ? null : sanitizeDc(val); return 'd'; }
   if (a === 'meta') { if (rest === 'knapp') S.meta.knapp = fin(Number(val)) ? clamp(Number(val), 0.5, 50) : 5; else if (rest === 'name') S.meta.name = TXT(val, 120); else return null; return 'm'; }
   if (a === 'preset') { S.preset = typeof val === 'string' ? val : ''; return 'm'; }
   return null;
@@ -121,7 +123,7 @@ function teamFlush() {
   teamSend({ t: 'ops', ops }); r.sumDirty = true;
   teamBar();
 }
-const UPDATERS = { p: () => { fillForms(); markPresetFromState(); }, c: () => teamComps(), r: () => reqRefresh(), w: () => onWeatherChange(), m: () => { markPresetFromState(); teamBar(); } };
+const UPDATERS = { p: () => { fillForms(); markPresetFromState(); }, c: () => teamComps(), r: () => reqRefresh(), w: () => onWeatherChange(), m: () => { markPresetFromState(); teamBar(); }, d: () => { invalidateAll(); if (VIEW === 'datcom') renderView(true); } };
 function teamComps() { const tb = $('#tbl-comps'); if (tb && tb.contains(document.activeElement)) { TM.compDirty = true; return; } TM.compDirty = false; renderCompTable(); }
 function teamOnOps(m) {
   const r = TM.room; if (!r || !r.kv) return;
@@ -321,8 +323,8 @@ function renderVers() {
   ul.innerHTML = TM.vers.length ? TM.vers.map(v => `<li data-vid="${v.id}"><span>${esc(v.name)}</span><span class="meta">${esc(when(v.ts))}${v.by ? ' · ' + esc(v.by) : ''}${v.auto ? ' · automatisch' : ''}</span><button type="button" class="btn sm${TM.armed === 'v' + v.id ? ' danger' : ''}" data-tmv="${v.id}">${TM.armed === 'v' + v.id ? 'Wirklich?' : 'Wiederherstellen'}</button></li>`).join('') : '<li class="empty">Noch keine gespeicherten Stände.</li>';
 }
 // Verlauf: aufeinanderfolgende Änderungen derselben Person innerhalb von zwei Minuten bündeln
-const CF_L = { m: 'Masse', p: 'Leistung', d: 'Einschaltdauer', on: 'an', sched: 'Zeitplan', cda: 'Widerstandsfläche', x: 'Lage x', y: 'Lage y', z: 'Lage z', name: 'Name', group: 'Gruppe', note: 'Notiz' };
-const CF_U = { m: ' g', p: ' W', d: ' %', cda: ' cm²', x: ' m', y: ' m', z: ' m' };
+const CF_L = { m: 'Masse', p: 'Leistung', p0: 'Grundlast', d: 'Einschaltdauer', on: 'an', sched: 'Zeitplan', cda: 'Widerstandsfläche', x: 'Lage x', y: 'Lage y', z: 'Lage z', name: 'Name', group: 'Gruppe', note: 'Notiz', box: 'Hüllmaß', ext: 'außen angebaut' };
+const CF_U = { m: ' g', p: ' W', p0: ' W', d: ' %', cda: ' cm²', x: ' m', y: ' m', z: ' m' };
 function histLabel(path, val, prev) {
   const i = path.indexOf('/'), a = i < 0 ? path : path.slice(0, i), rest = i < 0 ? '' : path.slice(i + 1);
   if (a === 'p') return PM[rest] ? PM[rest].l : rest;
@@ -330,10 +332,22 @@ function histLabel(path, val, prev) {
   if (a === 'co') return 'Reihenfolge der Komponenten';
   if (a === 'r') return 'Anforderung · ' + targetLabel(rest);
   if (a === 'n') return 'Kommentar · ' + targetLabel(rest.slice(0, rest.lastIndexOf('/')));
-  return { gen: 'Wettergenerator', wx: 'Eigene Wetterdatei', preset: 'Vorlage', 'meta/name': 'Name des Modells', 'meta/knapp': 'Knapp-Schwelle', 'meta/created': 'Modell' }[path] || path;
+  return { gen: 'Wettergenerator', wx: 'Eigene Wetterdatei', dc: 'Ergebnis von Digital DATCOM', preset: 'Vorlage', 'meta/name': 'Name des Modells', 'meta/knapp': 'Knapp-Schwelle', 'meta/created': 'Modell' }[path] || path;
+}
+// DATCOM-Ergebnis im Verlauf: Geometrie (mit Datei), Zeitpunkt der Rechnung, ausgeschaltet, eigene Wahl der Quelle (wo sie von
+// der Vorgabe abweicht – sonst sähe eine Änderung nur der Wahl links und rechts gleich aus); im Protokoll steht es nur als
+// Kurzfassung (worker/index.js bigEntry), ältere Einträge nur mit der Länge
+function histDc(v) {
+  if (v._big && !v.modus) return 'DATCOM-Ergebnis';
+  const t = v.at ? new Date(v.at) : null, wann = t && !isNaN(t) ? ', gerechnet ' + t.toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+  const datei = v._big ? v.datei : v.datei && v.datei.name;
+  const name = { np: 'Neutralpunkt', cla: 'Auftriebsanstieg', deda: 'Abwind', deriv: 'Ableitungen', elev: 'Höhenruder', ail: 'Querruder', hinge: 'Gelenkmomente', drag: 'Widerstand', clmax: 'c_A,max' };
+  const u = v.use && typeof v.use === 'object' ? v.use : {}, wahl = Object.keys(name).filter(k => (u[k] === 'd' || u[k] === 'f') && u[k] !== DCM_USE_STD[k]).map(k => name[k] + (u[k] === 'd' ? ' DATCOM' : ' Rechner'));
+  return (v.modus === 'catia' ? 'CATIA-Geometrie' + (datei ? ' (' + datei + ')' : '') : 'Geometrie des Rechners') + wann + (v.on === false ? ', ausgeschaltet' : '') + (wahl.length ? ', Quelle: ' + wahl.join(', ') : '');
 }
 function histVal(path, v) {
   if (v === null || v === undefined) return '–';
+  if (path === 'dc' && typeof v === 'object') return histDc(v);
   if (v && typeof v === 'object' && v._big) return 'Datei';
   const i = path.indexOf('/'), a = i < 0 ? path : path.slice(0, i), rest = i < 0 ? '' : path.slice(i + 1);
   if (a === 'p') return pvText(rest, v);
